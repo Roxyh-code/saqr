@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.local.example
+
+# Browser test output
+/playwright-report/
+/test-results/
+/playwright/.cache/

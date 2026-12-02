@@ -61,9 +61,10 @@ uv run ruff check .
 uv run mypy app
 
 # From web/
-npx tsc --noEmit
+npm test
 npm run lint
 npm run build
+npx tsc --noEmit
 ```
 
 **Working-directory requirement:** API settings load `.env` from the process working directory. The default database, upload, and ruleset paths are relative too. Start API commands from `api/`; start frontend commands from `web/` so the correct package manifest and `.env.local` are used.
@@ -123,7 +124,7 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 
 ## Additional proposal and workflow references
 
-- [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — proposal/source delta; the focused product and engineering documents remain authoritative for current requirements.
+- [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — historical delta pointer; the focused product and engineering documents remain authoritative.
 - [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
 - [`12-testing-strategy.md`](12-testing-strategy.md) — proposed quality gates and Definition of Done.
 - [`plans/PLAN.md`](plans/PLAN.md) — task IDs and backlog; its baseline PR references are scoped to the source planning fork.
@@ -134,9 +135,14 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 - [`17-accessibility-rtl.md`](17-accessibility-rtl.md) — accessibility and right-to-left layout foundations; validation remains required in real browsers.
 - [`18-component-preview.md`](18-component-preview.md) — local-only visual fixture and manual review checklist for shared components.
 - [`19-frontend-api-contract.md`](19-frontend-api-contract.md) — provisional frontend DTOs, transport, and runtime decoding; reconcile with backend OpenAPI before live integration.
+- [`20-query-state.md`](20-query-state.md) — query cache, polling and money/locale helpers.
+- [`21-mock-api.md`](21-mock-api.md) — explicit synthetic mock mode and limitations.
+- [`22-frontend-test-setup.md`](22-frontend-test-setup.md) — unit/component tests and CI commands.
+- [`23-e2e-testing.md`](23-e2e-testing.md) — mobile browser smoke tests and manual execution.
+- [`adr/0001-camera-validation.md`](adr/0001-camera-validation.md) — camera research and deferred device acceptance.
 - [`adr/README.md`](adr/README.md) and [`adr/TEMPLATE.md`](adr/TEMPLATE.md) — proposed decision-record convention and template.
 
-These are planning and process references. Read the relevant file when needed; they do not imply that proposed tooling, tests, or infrastructure are already implemented.
+These references mix implemented infrastructure and proposed feature contracts; check each file and actual CI evidence for validation status.
 
 ## Original design source and figure provenance
 

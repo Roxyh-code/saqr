@@ -4,11 +4,11 @@ This file is the **entry point for every AI coding agent** working in this repos
 
 ## Pull request scope
 
-One independently reviewable subtask per branch and PR. Do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
+One independently reviewable logical change per branch and PR. Related small tasks may be grouped; do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
 
 ## Current product and engineering references
 
-For product-flow or contract changes read `docs/10-dec-2-product-updates.md` first; its proposed delta supersedes conflicting v0.1 frontend guidance pending team confirmation. For frontend engineering read `docs/11-frontend-engineering.md`; for design tokens read `docs/16-design-tokens.md`; for accessibility and RTL read `docs/17-accessibility-rtl.md`; for component previews read `docs/18-component-preview.md`; for frontend API DTOs and runtime decoding read `docs/19-frontend-api-contract.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
+For product-flow or contract changes read the owning focused documents via `docs/README.md`; `docs/10-dec-2-product-updates.md` is a historical delta pointer, not an overriding specification. For frontend engineering read `docs/11-frontend-engineering.md`; for design tokens read `docs/16-design-tokens.md`; for accessibility and RTL read `docs/17-accessibility-rtl.md`; for component previews read `docs/18-component-preview.md`; for frontend API DTOs and runtime decoding read `docs/19-frontend-api-contract.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`; for query/mock implementation read `docs/20-query-state.md` and `docs/21-mock-api.md` as relevant; for test execution read `docs/22-frontend-test-setup.md` and `docs/23-e2e-testing.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
 
 ## 1. Read selectively — do not load every document
 
