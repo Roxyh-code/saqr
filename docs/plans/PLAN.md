@@ -1,6 +1,6 @@
-# Saqr — Master Development Plan v0.3
+# Saqr — Master Development Plan v0.4
 
-Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independent subtask per PR; settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
+Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
 
 ## Phase 0 — Engineering Foundation
 | ID | Task | Priority | Baseline status |
@@ -23,7 +23,7 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 | 0.16 | E2E Testing Setup | P1 | backlog |
 | 0.17 | Deployment & Monitoring Runbook | P1 | backlog |
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
-| 0.19 | Camera Proof of Concept | P0 | backlog |
+| 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 
 ## Subsequent phases
 
@@ -114,6 +114,6 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 - [ ] 9.13 PWA Standalone Experience Testing (P1)
 
 ## Critical path and acceptance
-- Prioritize 0.19 before full UI implementation: real HTTPS iPhone Safari and Android Chrome, permission prompt, rear camera preference, inline preview, clear capture, repeated capture, denied permission/fallback, release media tracks when leaving. Do not claim device support until tested. PoC is separate from production scanner.
+- Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
 - Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
 - Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.

@@ -25,11 +25,14 @@ Run the frontend from the `web/` directory (Terminal 2):
 ```bash
 cd web
 npm ci
+cp .env.local.example .env.local
 npm run dev
 ```
 
 API docs: <http://127.0.0.1:8000/docs><br>
 API health: <http://127.0.0.1:8000/api/v1/health><br>
 Frontend: <http://localhost:3000>
+
+For frontend-only development set NEXT_PUBLIC_API_MODE=mock in web/.env.local. The synthetic API is not a real VAT or OCR engine. Run npm test from web/ for unit/component checks; see the web README for browser tests. The product screens are still under development.
 
 See [`api/README.md`](api/README.md), [`web/README.md`](web/README.md), and [`docs/README.md`](docs/README.md) for details.
