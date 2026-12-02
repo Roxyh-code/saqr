@@ -1,6 +1,6 @@
 # Agentic build and validation loop
 
-One task, one branch, one PR. Human owns scope, architecture/legal decisions and merge. Agent owns bounded implementation and evidence.
+One logical change, one branch, one PR. Group related small tasks only when independently reviewable. Human owns scope, architecture/legal decisions and merge. Agent owns bounded implementation and evidence.
 
 1. Read task ID, acceptance criteria, actual main and relevant routed docs. Identify open decisions, dependency versions and smallest scope. Do not guess legal rules.
 2. Produce a brief plan and define failure/success cases before edits. For deterministic behavior write a failing test first where feasible and verify the expected failure. Do not weaken existing tests to pass.
@@ -9,4 +9,4 @@ One task, one branch, one PR. Human owns scope, architecture/legal decisions and
 5. Inspect full diff, check acceptance, unintended edits, accessibility, security, and regression coverage. Obtain independent review where available; don't label self-review independent.
 6. Open scoped PR with evidence, unresolved issues and dependencies; draft if unverified. Human approves merge. Update persistent task status from actual PR state.
 
-Never pretend to have run unavailable tools or tested a physical device. If execution is unavailable use CI evidence and disclose local validation gaps. Keep mock/live modes explicit. Separate test and implementation review when practical.
+Never pretend to have run unavailable tools or tested a physical device. If execution is unavailable use CI evidence and disclose local validation gaps. Keep mock/live modes explicit. Include relevant tests with feature implementation; separate review perspectives when practical.
