@@ -1,0 +1,119 @@
+# Saqr — Master Development Plan v0.4
+
+Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
+
+## Phase 0 — Engineering Foundation
+| ID | Task | Priority | Baseline status |
+|---|---|---|---|
+| 0.01 | Repository Configuration | P0 | merged #5 |
+| 0.02 | CI Workflow fix | P0 | merged #6; execution verification pending |
+| 0.03 | Dec 2 Design Updates | P0 | merged #8 |
+| 0.04 | AI-native Development Guidelines | P0 | merged #2 |
+| 0.05 | Frontend Architecture | P0 | merged #3; design only |
+| 0.06 | API Contract | P0 | merged #7; team agreement pending |
+| 0.07 | Testing Strategy & Definition of Done | P0 | merged #4; design only |
+| 0.08 | Persistent Execution Plan | P0 | review |
+| 0.09 | Agentic Build & Validation Loop | P0 | backlog |
+| 0.10 | GitHub Issue Templates | P0 | backlog |
+| 0.11 | Frontend Unit Testing Setup | P0 | backlog |
+| 0.12 | Independent AI Code Review Workflow | P0 | backlog |
+| 0.13 | PR Template & Quality Gates | P0 | backlog |
+| 0.14 | Agent Context Routing & Documentation Index | P0 | backlog |
+| 0.15 | Architecture Decision Records | P1 | backlog |
+| 0.16 | E2E Testing Setup | P1 | backlog |
+| 0.17 | Deployment & Monitoring Runbook | P1 | backlog |
+| 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
+| 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
+
+## Subsequent phases
+
+### Phase 1 — Design System
+- [ ] 1.01 Design Tokens (P0)
+- [ ] 1.02 Mobile-first App Shell & Layout (P0)
+- [ ] 1.03 Button & Interactive Controls (P0)
+- [ ] 1.04 Card & Surface Components (P0)
+- [ ] 1.05 Risk Badge & Status Components (P0)
+- [ ] 1.06 Progress & Loading Components (P0)
+- [ ] 1.07 Component Preview Page (P1)
+- [ ] 1.08 Accessibility & RTL Foundation (P0)
+- [ ] 1.09 Mobile Viewport & Safe Area Support (P0)
+
+### Phase 2 — Frontend API Foundation
+- [ ] 2.01 Typed DTOs & Runtime Validation (P0)
+- [ ] 2.02 API Client & Error Handling (P0)
+- [ ] 2.03 TanStack Query Provider (P0)
+- [ ] 2.04 Mock API Infrastructure (P0)
+- [ ] 2.05 Synthetic Demo Fixtures (P0)
+- [ ] 2.06 Invoice Lifecycle & Polling Logic (P0)
+- [ ] 2.07 Money Formatting & Locale Utilities (P0)
+
+### Phase 3 — Welcome & Client Setup
+- [ ] 3.01 Welcome Screen (P0)
+- [ ] 3.02 Choose Client Screen (P0)
+- [ ] 3.03 Recent Clients & Client Creation (P0)
+- [ ] 3.04 Demo Batch Entry Flow (P0)
+
+### Phase 4 — Invoice Scanner
+- [ ] 4.01 Live Camera Viewfinder (P0)
+- [ ] 4.02 Camera Permission Handling (P0)
+- [ ] 4.03 Native Camera Fallback (P0)
+- [ ] 4.04 Photo & PDF Upload (P0)
+- [ ] 4.05 Image Resize & Orientation Handling (P0)
+- [ ] 4.06 Upload Queue & 20-invoice Limit (P0)
+- [ ] 4.07 Animated Scan Frame (P1)
+- [ ] 4.08 iOS / Android Camera Compatibility (P0)
+
+### Phase 5 — Batch Processing
+- [ ] 5.01 Batch Progress Screen (P0)
+- [ ] 5.02 VAT-at-risk Counter (P0)
+- [ ] 5.03 Invoice Processing Status List (P0)
+- [ ] 5.04 Failed Upload & Processing Retry (P0)
+- [ ] 5.05 Batch Results & Risk Filters (P0)
+
+### Phase 6 — Invoice Review
+- [ ] 6.01 Invoice Detail Screen (P0)
+- [ ] 6.02 Invoice Image & PDF Viewer (P0)
+- [ ] 6.03 OCR Field Overlay (P0)
+- [ ] 6.04 Findings & Rule Evidence (P0)
+- [ ] 6.05 Manual Review Screen (P0)
+- [ ] 6.06 Agent Trace Visualization (P1)
+- [ ] 6.07 Finding Override (P1)
+
+### Phase 7 — Saqr Character
+- [ ] 7.01 Character Artwork & Asset Preparation (P0)
+- [ ] 7.02 Reusable Saqr Component (P0)
+- [ ] 7.03 Four Base Moods & Transitions (P0)
+- [ ] 7.04 Wave, Blink & Celebrate Animations (P0)
+- [ ] 7.05 Verified Explanation & Speech Bubble (P0)
+- [ ] 7.06 ElevenLabs Voice Integration (P1)
+- [ ] 7.07 Talking Animation & Audio Sync (P1)
+
+### Phase 8 — Client Report
+- [ ] 8.01 Client Report Screen (P0)
+- [ ] 8.02 Client Contact Selection (P0)
+- [ ] 8.03 Supplier Note Components (P0)
+- [ ] 8.04 Message Preview (P0)
+- [ ] 8.05 English & Arabic Message Support (P0)
+- [ ] 8.06 WhatsApp Integration (P0)
+- [ ] 8.07 Copy & Email Fallback (P0)
+- [ ] 8.08 CSV Export (P2)
+
+### Phase 9 — Integration, QA & Deployment
+- [ ] 9.01 Real API Integration (P0)
+- [ ] 9.02 End-to-end Workflow Testing (P0)
+- [ ] 9.03 Physical Mobile Device Testing (P0)
+- [ ] 9.04 Accessibility & Responsive QA (P0)
+- [ ] 9.05 Performance & Error Handling (P0)
+- [ ] 9.06 Frontend Deployment (P0)
+- [ ] 9.07 Production Smoke Test (P0)
+- [ ] 9.08 Evaluation Results Integration (P0)
+- [ ] 9.09 README & Product Screenshots (P0)
+- [ ] 9.10 Demo Video & Submission (P0)
+- [ ] 9.11 Forger vs Saqr Experience (P2)
+- [ ] 9.12 PWA Manifest & App Icon (P1)
+- [ ] 9.13 PWA Standalone Experience Testing (P1)
+
+## Critical path and acceptance
+- Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
+- Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
+- Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.

@@ -1,0 +1,62 @@
+/* Saqr design tokens: semantic roles, not invoice state logic. */
+:root {
+  --saqr-background: #F7EEDF;
+  --saqr-foreground: #123B3A;
+  --saqr-surface: #FFFDF8;
+  --saqr-surface-accent: #BFE3DC;
+  --saqr-primary: #123B3A;
+  --saqr-primary-foreground: #FFFFFF;
+  --saqr-muted: #49635F;
+  --saqr-border: #B4C2B7;
+  --saqr-risk-high: #A52A24;
+  --saqr-risk-high-surface: #FCE0DF;
+  --saqr-risk-medium: #805200;
+  --saqr-risk-medium-surface: #F9E7B7;
+  --saqr-risk-clear: #24623D;
+  --saqr-risk-clear-surface: #DCEDE0;
+  --saqr-whatsapp: #087B42;
+  --saqr-whatsapp-foreground: #FFFFFF;
+  --saqr-focus: #126B66;
+  --saqr-space-unit: 0.25rem;
+  --saqr-radius-control: 0.75rem;
+  --saqr-radius-card: 1.25rem;
+  --saqr-radius-pill: 9999px;
+  --saqr-text-caption: 0.75rem;
+  --saqr-text-body: 1rem;
+  --saqr-text-title: 1.5rem;
+  --saqr-text-display: 2rem;
+  --saqr-shadow-card: 0 4px 16px rgb(18 59 58 / 0.08);
+  --saqr-motion-fast: 200ms;
+  --saqr-touch-target: 44px;
+}
+
+@theme inline {
+  --color-background: var(--saqr-background);
+  --color-foreground: var(--saqr-foreground);
+  --color-surface: var(--saqr-surface);
+  --color-surface-accent: var(--saqr-surface-accent);
+  --color-primary: var(--saqr-primary);
+  --color-primary-foreground: var(--saqr-primary-foreground);
+  --color-muted: var(--saqr-muted);
+  --color-border: var(--saqr-border);
+  --color-risk-high: var(--saqr-risk-high);
+  --color-risk-high-surface: var(--saqr-risk-high-surface);
+  --color-risk-medium: var(--saqr-risk-medium);
+  --color-risk-medium-surface: var(--saqr-risk-medium-surface);
+  --color-risk-clear: var(--saqr-risk-clear);
+  --color-risk-clear-surface: var(--saqr-risk-clear-surface);
+  --color-whatsapp: var(--saqr-whatsapp);
+  --color-whatsapp-foreground: var(--saqr-whatsapp-foreground);
+  --color-focus: var(--saqr-focus);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  --spacing: var(--saqr-space-unit);
+  --radius-control: var(--saqr-radius-control);
+  --radius-card: var(--saqr-radius-card);
+  --radius-pill: var(--saqr-radius-pill);
+  --text-caption: var(--saqr-text-caption);
+  --text-body: var(--saqr-text-body);
+  --text-title: var(--saqr-text-title);
+  --text-display: var(--saqr-text-display);
+  --shadow-card: var(--saqr-shadow-card);
+}

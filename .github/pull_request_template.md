@@ -2,6 +2,17 @@
 
 <!-- What changed, and why? -->
 
+## Task and acceptance
+
+Task ID / issue:
+
+Scope and non-goals:
+
+- [ ] One independently reviewable subtask only.
+- [ ] Acceptance criteria are listed below with evidence.
+
+<!-- List observable acceptance criteria and outcomes. -->
+
 ## Change type
 
 - [ ] Feature
@@ -38,6 +49,16 @@
 ## Tests and evidence
 
 <!-- List commands actually run and summarize their results. Add screenshots only when useful. -->
+
+## Review and release gate
+
+- [ ] Relevant tests added or updated; explain when not applicable.
+- [ ] CI status checked at the current head SHA.
+- [ ] Independent review completed (or gap disclosed).
+
+Reviewed SHA / reviewer / unresolved findings:
+
+Human owner approves merge; do not merge automatically.
 
 ## Open decisions / risks
 

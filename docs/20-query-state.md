@@ -1,0 +1,3 @@
+# Query and presentation foundation (2.03, 2.06, 2.07)
+
+Depends on PR #26 (typed API boundary). Merge #26 then update branch before build. Provider owns one QueryClient per mounted client tree; mutation retry disabled. Batch polling at one second only while nonterminal invoices exist; no polling empty batches or after errors. Caller invalidates batch on upload/demo/retry and invoice/report after relevant mutations; do not invent endpoints. AbortSignal passed to transport. Report cache keyed by language. Money formatter displays server integer fils as AED; null displays dash; never recomputes VAT. Actual page integration, locale switching and tests pending. No dependency changes.

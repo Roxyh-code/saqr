@@ -10,20 +10,48 @@ permissions:
 
 jobs:
   dependency-review:
-    # Dependency Review is available on public repositories and on private
-    # repositories with GitHub Code Security enabled.
-    if: ${{ github.event.repository.private == false }}
     name: Review dependency changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Check newly introduced dependencies
+        if: ${{ !github.event.repository.fork && !github.event.repository.private }}
         uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
+
+      # The dependency graph diff API is unavailable on forks. Audit the
+      # complete locked dependency sets instead; do not suppress failures.
+      - name: Set up Node.js for fallback audit
+        if: ${{ github.event.repository.fork || github.event.repository.private }}
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Audit frontend locked dependencies
+        if: ${{ github.event.repository.fork || github.event.repository.private }}
+        working-directory: web
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Set up Python for fallback audit
+        if: ${{ github.event.repository.fork || github.event.repository.private }}
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: api/.python-version
+
+      - name: Set up uv for fallback audit
+        if: ${{ github.event.repository.fork || github.event.repository.private }}
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Audit backend locked dependencies
+        if: ${{ github.event.repository.fork || github.event.repository.private }}
+        working-directory: api
+        run: |
+          uv export --locked --all-groups --no-emit-project --no-hashes --format requirements-txt --output-file "${RUNNER_TEMP}/saqr-requirements.txt"
+          uvx pip-audit --no-deps --disable-pip -r "${RUNNER_TEMP}/saqr-requirements.txt"
