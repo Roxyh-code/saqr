@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §§6.7–6.9, pp.12–13 and Appendices A–B, p.20.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Agent role
 
 The investigator is a bounded reasoning layer that runs **after** deterministic rules create a finding. It helps answer:

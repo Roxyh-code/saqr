@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §4, pp.6–8.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Six visible product steps
 
 ![From a photo to a fix request in six steps](assets/six-step-product-workflow.png)
