@@ -1,0 +1,25 @@
+// Provisional frontend wire contract. Reconcile with backend OpenAPI before live integration.
+export const invoiceStatuses = ["UPLOADED", "EXTRACTING", "VALIDATING", "CHECKING_RULES", "INVESTIGATING", "READY", "NEEDS_MANUAL_REVIEW", "FAILED"] as const;
+export type InvoiceStatus = typeof invoiceStatuses[number];
+export type Locale = "en" | "ar";
+export type RiskLevel = "HIGH" | "MEDIUM" | "CLEAR";
+export type ClientInput = { display_name: string; contact_name?: string | null; contact_whatsapp?: string | null; contact_email?: string | null };
+export type Client = ClientInput & { id: string };
+export type InvoiceSummary = { id: string; invoice_number: string | null; status: InvoiceStatus; risk_level: RiskLevel | null; input_vat_fils: number | null };
+export type Batch = { id: string; status: string; currency: "AED"; progress: { total: number; ready: number; manual_review: number; failed: number }; vat_at_risk_fils: number; invoices: InvoiceSummary[] };
+export type FieldBox = { page: number; x: number; y: number; width: number; height: number };
+export type Finding = { id: string; rule_id: string; severity: "HIGH" | "MEDIUM"; status: "OPEN" | "ACCEPTED"; field_key: string | null; message: string; boxes: FieldBox[] };
+export type InvoiceDetail = { id: string; status: InvoiceStatus; extraction: Record<string, unknown> | null; findings: Finding[]; saqr: { mood: "calm" | "thinking" | "suspicious" | "alarmed"; line: string; line_verified: true } | null };
+export type UploadReceipt = { batch_id: string; accepted: number; invoices: { id: string; status: InvoiceStatus }[] };
+export type SupplierNote = { id: string; supplier_key: string; finding_ids: string[]; body: string };
+export type ClientReport = { id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
+export interface SaqrApi {
+  createClient(input: ClientInput, signal?: AbortSignal): Promise<Client>;
+  createBatch(clientId: string, signal?: AbortSignal): Promise<{ id: string }>;
+  loadDemo(batchId: string, signal?: AbortSignal): Promise<void>;
+  upload(batchId: string, files: readonly File[], signal?: AbortSignal): Promise<UploadReceipt>;
+  getBatch(batchId: string, signal?: AbortSignal): Promise<Batch>;
+  getInvoice(invoiceId: string, signal?: AbortSignal): Promise<InvoiceDetail>;
+  getReport(batchId: string, locale: Locale, signal?: AbortSignal): Promise<ClientReport>;
+  generateReport(batchId: string, locale: Locale, signal?: AbortSignal): Promise<ClientReport>;
+}
