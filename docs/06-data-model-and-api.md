@@ -1,6 +1,6 @@
 # 06 — Data model, persistence and API
 
-> Source: Saqr Technical Design Document v0.1, §§7–8, pp.13–15.
+> **Design basis:** The current persistence and API contracts. The active reporting model is `ClientReport` with child `SupplierNote` records; `SupplierMessage` is not part of the target design.
 
 ## Persistence baseline
 
@@ -14,14 +14,17 @@
 
 | Entity | Important fields | Relationship / notes |
 |---|---|---|
-| `Client` | `id`, `display_name`, `created_at` | One client has many batches. For demo this is a label/context, not a full account or tenant model. |
+| `Client` | `id`, `display_name`, `contact_name`, `contact_whatsapp`, `contact_email`, `created_at` | One client has many batches. Contact fields identify the client's finance contact (the report recipient), never a supplier contact. |
 | `Batch` | `id`, `client_id`, `status`, `currency`, `created_at`, `completed_at` | One batch contains up to 20 invoices; demo batch creates eight prepared invoices. |
 | `Invoice` | `id`, `batch_id`, `file_key`, `original_filename`, `mime_type`, `page_count`, `status`, `risk_level`, `extracted_data_json`, `input_vat_fils`, `created_at` | One batch has many invoices; keep file outside relational row. |
 | `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `evidence_json`, `source_ref`, `ruleset_version`, `risk_contribution_fils` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
 | `AgentRun` | `id`, `invoice_id`, `finding_id`, `status`, `action`, `explanation`, `provider`, `model`, `started_at`, `completed_at` | One run per finding attempt; retain retry/fallback outcome. |
 | `AgentToolCall` | `id`, `agent_run_id`, `sequence`, `tool_name`, `arguments_json`, `result_json`, `status`, `duration_ms` | Ordered agent trace; redact sensitive data where possible. |
-| `SupplierMessage` | `id`, `batch_id`, `supplier_key`, `language`, `body`, `status`, `created_at` | One consolidated draft per supplier and language. Status may include `DRAFT` and optionally `COPIED`/`OPENED` if tracked. |
+| `ClientReport` | `id`, `batch_id`, `language`, `body`, `status` (`DRAFT` / `OPENED` / `COPIED`), `created_at` | One per batch per language; unique constraint on (`batch_id`, `language`). Addressed to the client's finance contact. |
+| `SupplierNote` | `id`, `client_report_id`, `supplier_key`, `finding_ids`, `body` | One per supplier that needs supplier action under a report; unique constraint on (`client_report_id`, `supplier_key`). Client forwards it if appropriate. |
 | `FindingAuditEvent` | `id`, `finding_id`, `event_type`, `note`, `created_at` | Append-only audit record for accepted/overridden findings and notes. |
+
+`finding_ids` is the list of finding identifiers represented by the note. Persist it using the repository's chosen typed/relational representation; do not lose the logical link between a note and its source findings.
 
 ## Relationships
 
@@ -31,10 +34,12 @@ Client 1 ---- * Batch 1 ---- * Invoice 1 ---- * InvoiceFinding
                                                    |             +---- * FindingAuditEvent
                                                    +---- * AgentRun ---- * AgentToolCall
 
-Batch 1 ---- * SupplierMessage
+Batch 1 ---- * ClientReport 1 ---- * SupplierNote
 ```
 
-## Data representation rules
+The relationship above replaces `Batch 1 ---- * SupplierMessage`. A `SupplierNote` belongs to a `ClientReport`, not directly to a batch; this preserves language, report status and client-report context.
+
+## Data representation and constraints
 
 - **Money:** integer fils; 1 AED = 100 fils. Never use floating-point money storage.
 - **Dates:** invoice date as a date where known; created/updated timestamps in UTC; API timestamps in ISO 8601.
@@ -42,6 +47,10 @@ Batch 1 ---- * SupplierMessage
 - **Bounding boxes:** page index, normalized `x/y/width/height`, `field_key`, and match confidence.
 - **Source provenance:** every legal-rule finding stores `ruleset_version` and source reference. Product owner must review final source references.
 - **File storage:** persist `file_key` in DB, store content outside the public web root.
+- **Client contact:** `contact_name`, `contact_whatsapp` and `contact_email` belong to `Client`; never store supplier destination details on `SupplierNote` for the purpose of delivery.
+- **Report uniqueness:** at most one current report per (`batch_id`, `language`); regeneration must update or explicitly replace the existing report according to an agreed policy, never silently create duplicates.
+- **Supplier-note uniqueness:** at most one note per (`client_report_id`, normalized `supplier_key`), containing all eligible findings for that supplier in that report.
+- **Report status:** only `DRAFT`, `OPENED`, `COPIED`. These indicate local user actions, not actual delivery. Do not add `SENT` without a separate approved delivery integration.
 
 ## API conventions
 
@@ -52,13 +61,14 @@ Batch 1 ---- * SupplierMessage
 - Do not expose raw provider responses, stack traces or prompt contents in API errors.
 - Include a request ID to correlate public errors with sanitized server logs.
 
-## Proposed endpoint inventory
+## Endpoint inventory
 
 Paths below are relative to `/api/v1`.
 
 | Method | Path | Purpose | Priority |
 |---|---|---|---|
-| `POST` | `/clients` | Create client label/context | P0 |
+| `GET` | `/clients` | List recent/available clients for Choose client | P0 (supporting endpoint required by the screen) |
+| `POST` | `/clients` | Create client and save finance-contact fields | P0 |
 | `POST` | `/batches` | Create batch for a client | P0 |
 | `POST` | `/batches/{batch_id}/demo` | Create/process eight-invoice demo batch | P0 |
 | `POST` | `/batches/{batch_id}/invoices` | Upload photos/PDFs; return created IDs and `202` | P0 |
@@ -66,16 +76,29 @@ Paths below are relative to `/api/v1`.
 | `GET` | `/invoices/{invoice_id}` | Extraction, findings, fields, boxes, verified Saqr line and facts | P0 |
 | `GET` | `/invoices/{invoice_id}/trace` | Ordered agent tool trace | P1 |
 | `POST` | `/findings/{finding_id}/accept` | Accept finding with note and recalculate risk | P1 |
-| `GET` | `/batches/{batch_id}/messages` | List consolidated supplier drafts | P0 |
-| `POST` | `/batches/{batch_id}/messages/generate` | Generate/regenerate EN/AR drafts from verified findings | P0 |
+| `GET` | `/batches/{batch_id}/report?language=en` | Retrieve the selected language report, including supplier notes | P0 |
+| `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate English and Arabic client reports from eligible verified findings | P0 |
 | `GET` | `/batches/{batch_id}/export.csv` | Download CSV | P2 |
 
-## Example: upload accepted
+The message endpoints are explicitly renamed:
+
+| Old endpoint | New endpoint |
+|---|---|
+| `GET /batches/{id}/messages` | `GET /batches/{id}/report` |
+| `POST /batches/{id}/messages/generate` | `POST /batches/{id}/report/generate` |
+
+The product decision specifies report retrieval and generation paths but does not define the exact mutation endpoint/payload for persisting `OPENED` and `COPIED`. Decide that contract before implementing persisted status updates; do not invent a route by copying the old `/messages` endpoints.
+
+## Upload response example
+
+The upload endpoint returns `202 Accepted` after invoice records are created; processing may continue asynchronously.
 
 ```http
 HTTP/1.1 202 Accepted
 Content-Type: application/json
+```
 
+```json
 {
   "batch_id": "<uuid>",
   "accepted": 2,
@@ -88,7 +111,7 @@ Content-Type: application/json
 
 ## Example: batch response shape
 
-Illustrative only; values shown are sample data, not expected output for every batch.
+Illustrative response; the VAT-at-risk amount is computed by the API in integer fils.
 
 ```json
 {
@@ -110,6 +133,8 @@ Illustrative only; values shown are sample data, not expected output for every b
 ```
 
 ## Example: invoice detail response shape
+
+Illustrative response. `line_verified` must be true only when the displayed Saqr line has passed the server-side number guard.
 
 ```json
 {
@@ -133,7 +158,7 @@ Illustrative only; values shown are sample data, not expected output for every b
 }
 ```
 
-## Example: API error envelope
+## Error envelope
 
 ```json
 {
@@ -145,10 +170,90 @@ Illustrative only; values shown are sample data, not expected output for every b
 }
 ```
 
-## Contract design notes
+Do not expose stack traces, raw provider responses, or prompt contents in public errors. Include a request ID so the team can correlate a user-visible failure with sanitized server logs.
 
+## Example: client request shape
+
+Illustrative request for the client record; contact fields identify the report recipient.
+
+```json
+{
+  "display_name": "Example Trading LLC",
+  "contact_name": "Finance Manager",
+  "contact_whatsapp": "+9715XXXXXXXX",
+  "contact_email": "finance@example.invalid"
+}
+```
+
+The example contact values are placeholders only. The API must not infer or fabricate a contact. Confirm validation rules and whether each channel is optional or required before finalizing the schema.
+
+## Example: candidate response to report generation
+
+This illustrative candidate response is for `POST /batches/{batch_id}/report/generate`, which creates the English and Arabic reports. The exact request and response DTOs remain proposed implementation details. `GET /batches/{batch_id}/report?language=en` retrieves only the selected-language report. Values and wording below are sample data only.
+
+```json
+{
+  "batch_id": "<uuid>",
+  "client": {
+    "id": "<uuid>",
+    "display_name": "Example Trading LLC",
+    "contact_name": "Finance Manager",
+    "contact_whatsapp": "+9715XXXXXXXX",
+    "contact_email": "finance@example.invalid"
+  },
+  "reports": [
+    {
+      "id": "<uuid>",
+      "language": "en",
+      "body": "Please review the following invoice issues...",
+      "status": "DRAFT",
+      "created_at": "2026-12-02T12:00:00Z",
+      "supplier_notes": [
+        {
+          "id": "<uuid>",
+          "supplier_key": "normalized-supplier-key",
+          "finding_ids": ["<finding-uuid>"],
+          "body": "Please reissue invoice ... with the corrected tax details."
+        }
+      ]
+    },
+    {
+      "id": "<uuid>",
+      "language": "ar",
+      "body": "...",
+      "status": "DRAFT",
+      "created_at": "2026-12-02T12:00:00Z",
+      "supplier_notes": [
+        {
+          "id": "<uuid>",
+          "supplier_key": "normalized-supplier-key",
+          "finding_ids": ["<finding-uuid>"],
+          "body": "يرجى إعادة إصدار الفاتورة ... ببيانات ضريبية مصححة."
+        }
+      ]
+    }
+  ]
+}
+```
+
+The client report and supplier notes must be generated from verified facts and pass the number guard. The English and Arabic examples represent the same eligible finding in localized text. `supplier_notes` is a child collection in this proposed response shape for convenient rendering; persistence remains `ClientReport 1 ---- * SupplierNote`. The exact composition of the WhatsApp prefill is not settled; keep the summary and supplier-note records distinct until the product/API contract is confirmed.
+
+## Existing response contracts remain
+
+The upload, batch, invoice and error response examples above are illustrative. Keep these invariants:
+
+- `vat_at_risk_fils` is computed by the API and expressed in integer fils.
+- `line_verified` is a trust signal: never return/display raw unchecked text as if it were safe.
 - Keep rule findings and agent recommendations separate.
 - Prefer stable DTOs instead of exposing provider-specific response shapes.
-- The `line_verified` property is a trust signal: do not return/display raw unchecked text as if it were safe.
-- `vat_at_risk_fils` is computed by the API and expressed in integer fils.
-- Exact endpoint naming/response details are proposed by the TDD and should be reconciled with the actual repository before implementation.
+
+## Repository reconciliation — snapshot reviewed 2 December 2026
+
+The files in this repository snapshot are not yet proof of the new report flow being implemented:
+
+- `api/app/api/v1/router.py` currently registers only `/health`; the client/batch/invoice/finding route modules are placeholders or empty. The legacy message route is also an empty placeholder.
+- The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`.
+- The new report schema modules should be `api/app/schemas/client_report.py` and `api/app/schemas/supplier_note.py`; the `Client` model/schema must add `contact_name`, `contact_whatsapp`, and `contact_email`.
+- `web/src/app/` currently contains the Next.js starter page/layout only. The approved client, scan, report and supplier-note screens remain to be implemented. The target route/component mapping is specified in `03-frontend-and-experience.md`.
+
+This section distinguishes **approved target contracts** from the current code state. Re-scan the repository before implementation because code may have advanced after this snapshot.

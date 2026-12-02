@@ -8,7 +8,7 @@ This file is the **entry point for every AI coding agent** working in this repos
 2. Inspect the repository and the relevant implementation files before making changes. The codebase may differ from the proposed layout in the design documents.
 3. Read only the reference documents needed for the current task using the routing table below.
 4. Read another document only when the implementation crosses that boundary or a referenced decision requires it.
-5. Do not re-read the full `docs/` directory on every prompt. `docs/README.md` is the document map; the focused files are the references.
+5. Do not re-read the full `docs/` directory on every prompt. `docs/README.md` is the document map; the focused files are the maintained source of truth. Files under `docs/source/` are dated publication or provenance snapshots, not parallel maintained specifications.
 
 | Task | Read these references |
 |---|---|
@@ -17,7 +17,7 @@ This file is the **entry point for every AI coding agent** working in this repos
 | Change capture, extraction lifecycle, background processing, status transitions, retries | `docs/02-invoice-processing.md` |
 | Change pages, UI state, camera/upload UX, Saqr character, overlays, localization | `docs/03-frontend-and-experience.md` |
 | Change backend modules, extraction models, arithmetic, VAT rules, rule config, risk calculations | `docs/04-backend-and-vat-rules.md` |
-| Change LLM prompts/tools, agent orchestration, action selection, numeric validation, supplier drafts | `docs/05-agent-and-trust-guardrails.md` |
+| Change LLM prompts/tools, agent orchestration, action selection, numeric validation, client reports or supplier notes | `docs/05-agent-and-trust-guardrails.md` + `docs/06-data-model-and-api.md` |
 | Change SQLAlchemy models, persistence, relationships, API routes, request/response contracts | `docs/06-data-model-and-api.md` |
 | Change tests, evaluation fixtures, CI, file safety, secrets, deployment, environment configuration | `docs/07-quality-security-and-deployment.md` |
 | Plan work, confirm ownership, determine scope, resolve open questions or delivery gates | `docs/08-delivery-and-open-decisions.md` |
@@ -26,25 +26,19 @@ This file is the **entry point for every AI coding agent** working in this repos
 
 **Cross-cutting work:** read the primary document for the task plus only the directly connected reference(s). Examples: a new finding field may require `04-backend-and-vat-rules.md` and `06-data-model-and-api.md`; an end-to-end invoice change may require `02-invoice-processing.md`, `04-backend-and-vat-rules.md`, and `06-data-model-and-api.md`.
 
-## 1.1 Visual assets and original-source loading policy
+## 1.1 Visual asset policy
 
-The focused Markdown files are the **default, sufficient reference** for ordinary implementation work. The PNGs and original PDF are retained for traceability and targeted visual/source verification; they are not routine reading material.
+The focused Markdown files are the maintained design references. The two current diagrams are optional aids, not independent specifications.
 
-- **Do not open, inspect, OCR, or ask a vision model to analyze every PNG** at the start of a task. Do not analyze an image merely because it exists in `docs/assets/`.
-- **Do not read the original PDF by default**, and never read all 20 pages on every prompt. Do not use the PDF as a substitute for the focused Markdown docs.
-- First read the relevant focused Markdown document(s). They contain the intended text explanation and point to the associated figure/source page when useful.
-- Open a specific PNG only when the task genuinely depends on visual information that Markdown cannot fully express—for example, exact component connections/direction in the architecture diagram, spatial grouping/layout in a diagram, or visual comparison of the source figure.
-- Consult the original PDF only when a necessary detail is missing or ambiguous in the Markdown, when exact source wording/table content must be verified, or when tracing a statement back to its source page. Read **only the relevant page or small page range**, not the entire PDF.
-- If the question concerns a figure and the PNG is enough, do not also open the PDF. If the PDF page image is needed to verify the source figure, inspect only that page.
-- If the current AI/tool cannot inspect images or PDF page renders, say so when visual verification is material; continue from the Markdown description where safe instead of pretending the image was analyzed.
-- Do not invent details from a diagram that are not described in Markdown or visibly verified. When a diagram and Markdown seem inconsistent, report the discrepancy and prefer the documented source-of-truth/conflict rules below rather than silently guessing.
+- Do not open or analyze diagrams at the start of a task when the relevant Markdown contract is sufficient.
+- Open `docs/assets/architecture.png` only when component connections, direction, or grouping need visual confirmation.
+- Open `docs/assets/client-report-flow.png` only when the client hand-off or supplier-note grouping needs visual confirmation.
+- Do not infer requirements from a diagram that are not supported by the focused Markdown documents. When a visual detail is ambiguous, preserve the written contract and call out the uncertainty.
 
-| Asset | Text-first reference | Open the image only when… | Original PDF page |
-|---|---|---|---:|
-| `docs/assets/system-architecture.png` | `docs/01-system-architecture.md` | exact visual topology, arrows, grouping, or a connection needs confirmation | 5 |
-| `docs/assets/six-step-product-workflow.png` | `docs/02-invoice-processing.md` and `docs/00-product-context.md` | visual presentation/order in the supplied product workflow needs comparison | 6 |
-| `docs/assets/invoice-processing-lifecycle.png` | `docs/02-invoice-processing.md` | visual state-transition paths or arrow labels need confirmation | 7 |
-| `docs/source/Saqr_Technical_Design_Document_v0.1.pdf` | the focused Markdown file for the task | a specific source detail is absent, ambiguous, or needs exact verification | targeted page only |
+| Asset | Text-first reference | Open the image only when… |
+|---|---|---|
+| `docs/assets/architecture.png` | `docs/01-system-architecture.md` | current logical topology, arrows, grouping, or a connection needs confirmation |
+| `docs/assets/client-report-flow.png` | `docs/02-invoice-processing.md` and `docs/05-agent-and-trust-guardrails.md` | client hand-off, report composition, or supplier-note flow needs visual confirmation |
 
 ## 2. Live technical documentation and version compatibility
 
@@ -65,15 +59,16 @@ Use this precedence when information conflicts:
 
 1. The user's latest explicit instruction for the current task.
 2. The current repository implementation and its tests for **what exists today**.
-3. Approved, confirmed product decisions and requirements in the focused docs.
-4. Proposed implementation guidance from the Technical Design Document v0.1.
-5. Your own inference — never silently promote an inference to a fact or a legal requirement.
+3. Approved, confirmed product decisions and requirements in the owning focused documents.
+4. Proposed technical implementation guidance in the relevant focused documents. A proposal is not automatically a product approval.
+5. Explicitly listed open decisions; do not resolve them silently.
+6. Your own inference — never silently promote an inference to a fact or a legal requirement.
 
 The docs describe the intended design baseline; they do not prove that a feature already exists. Inspect actual files, routes, models, migrations, tests, dependency manifests, and deployment configuration before claiming implementation details.
 
 When code and docs disagree, do not make a broad corrective change silently. Explain the discrepancy, identify which behaviour is implemented and which behaviour is specified, and make the smallest change consistent with the user's request. Update the relevant docs when the team explicitly changes an accepted decision.
 
-The structured docs were derived from `docs/source/Saqr_Technical_Design_Document_v0.1.pdf` (version 0.1, dated 2 December 2026). Source-page references are included in the docs for traceability.
+The focused documents in `docs/` are the maintained product and engineering reference. They incorporate the supplied product brief and approved product decisions. Product behaviour, proposed implementation guidance, and unresolved choices are labelled distinctly. Dated files under `docs/source/` preserve publication or decision-record provenance; they are not maintained in parallel and do not override the focused documents or current implementation. Update the owning focused documents when a decision changes.
 
 ## 4. Non-negotiable product and engineering boundaries
 
@@ -83,7 +78,7 @@ These constraints apply to every implementation task unless the user explicitly 
 - The four VAT checks are deterministic, independently testable backend rules.
 - An LLM must **not** decide whether a VAT rule passed, create a finding, change a finding's severity, or calculate the authoritative risk amount.
 - Rule outcomes, evidence, severity, source reference, ruleset version, and computed facts must remain inspectable.
-- Exact UAE legal interpretations are **not finalized** in the source design. Never invent missing legal fields, exceptions, effective dates, evidence requirements, or severity mappings. See `docs/04-backend-and-vat-rules.md` and `docs/08-delivery-and-open-decisions.md` before touching rule semantics.
+- Exact UAE legal interpretations are **not finalized** in the current design documentation. Never invent missing legal fields, exceptions, effective dates, evidence requirements, or severity mappings. See `docs/04-backend-and-vat-rules.md` and `docs/08-delivery-and-open-decisions.md` before touching rule semantics.
 
 ### Extraction and money integrity
 - Treat model extraction as untrusted input. Validate it against typed schemas before using it.
@@ -106,11 +101,13 @@ These constraints apply to every implementation task unless the user explicitly 
 - Allow one text-generation retry. If validation still fails, use a deterministic template. Never display or speak rejected text.
 - Generate TTS only from the final checked line. Text and audio must match.
 
-### Risk counter and supplier actions
+### Risk counter and client report / supplier-note actions
 - The VAT-at-risk amount is computed by the API, not the browser.
 - Proposed aggregation counts an invoice once if it has at least one open HIGH or MEDIUM finding; multiple findings must not double-count that invoice. P1 overrides require recomputation from remaining open findings and an audit event.
-- Supplier messages are drafts. Opening WhatsApp (`wa.me`), copying, or opening an email draft is user-initiated. **Do not automatically send** supplier messages.
-- Supplier identity, TRN, invoice number, contact information, and message placeholders must come from verified data or explicit fixtures; never infer missing contact details.
+- A `ClientReport` is addressed to the selected client's finance contact. `ClientReport` is one per batch and language; `SupplierNote` is one per supplier that needs reissue/supporting-document action.
+- WhatsApp (`wa.me`) and `mailto:` must target `Client.contact_whatsapp` and `Client.contact_email`, never a supplier. Opening/copying is user-initiated. **Do not automatically send** reports or notes.
+- The client—not Saqr—decides whether to forward a `SupplierNote` to a supplier. Possible duplicates are mentioned as excluded in the client summary but receive no supplier note; bookkeeper-judgment and `NEEDS_MANUAL_REVIEW` items are excluded from the report.
+- Client contact fields, supplier identity, TRN, invoice number, and report placeholders must come from verified data or explicit user-entered fixtures; never infer missing contact details.
 
 ### Trust, errors, and privacy
 - `NEEDS_MANUAL_REVIEW` is a valid outcome, not a failure to hide.
@@ -118,11 +115,11 @@ These constraints apply to every implementation task unless the user explicitly 
 - Findings are review flags, not tax advice. UI copy must not imply a final legal/tax determination.
 - Never put provider credentials in frontend/public environment variables or commit secrets.
 - Validate file content/type and size; never trust user-provided filenames as storage paths. Keep uploads outside the public web root.
-- Avoid logging invoice images, full OCR content, TRNs, addresses, supplier messages, prompts, or secrets unless a controlled, redacted debugging process explicitly requires it.
+- Avoid logging invoice images, full OCR content, TRNs, addresses, client contact details, complete client reports, supplier notes, prompts, or secrets unless a controlled, redacted debugging process explicitly requires it.
 
 ## 5. Scope control
 
-- **P0 is the core hackathon product**: batch setup, capture, extraction, overlays, four rules, investigator, number guard, risk counter, Saqr reactions, supplier drafts, and test/evaluation set.
+- **P0 is the core hackathon product**: client setup/selection, capture, extraction, overlays, four rules, investigator, number guard, risk counter, Saqr reactions, bilingual client reports with forward-ready supplier notes, and test/evaluation set.
 - **P1 only after the P0 loop is stable**: voice, live trace UI, live scan line, finding override.
 - **P2 only if capacity remains**: Forger-vs-Saqr and CSV export.
 - Do not add authentication, production multi-tenant administration, tax filing, automatic supplier sending, or a production-grade durable job queue as assumed requirements. The PRD explicitly excludes these from P0 unless the team adds them.
