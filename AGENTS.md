@@ -6,6 +6,10 @@ This file is the **entry point for every AI coding agent** working in this repos
 
 One independently reviewable subtask per branch and PR. Do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
 
+## Current product and engineering references
+
+For product-flow or contract changes read `docs/10-dec-2-product-updates.md` first; its proposed delta supersedes conflicting v0.1 frontend guidance pending team confirmation. For frontend engineering read `docs/11-frontend-engineering.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
+
 ## 1. Read selectively — do not load every document
 
 1. Read this file first.
@@ -110,10 +114,10 @@ These constraints apply to every implementation task unless the user explicitly 
 - Allow one text-generation retry. If validation still fails, use a deterministic template. Never display or speak rejected text.
 - Generate TTS only from the final checked line. Text and audio must match.
 
-### Risk counter and supplier actions
+### Risk counter and client report
 - The VAT-at-risk amount is computed by the API, not the browser.
 - Proposed aggregation counts an invoice once if it has at least one open HIGH or MEDIUM finding; multiple findings must not double-count that invoice. P1 overrides require recomputation from remaining open findings and an audit event.
-- Supplier messages are drafts. Opening WhatsApp (`wa.me`), copying, or opening an email draft is user-initiated. **Do not automatically send** supplier messages.
+- Client reports and forward-ready supplier notes are drafts. WhatsApp targets the client contact; copying or opening an email draft is user-initiated. **Never automatically send or contact suppliers directly.**
 - Supplier identity, TRN, invoice number, contact information, and message placeholders must come from verified data or explicit fixtures; never infer missing contact details.
 
 ### Trust, errors, and privacy
@@ -126,7 +130,7 @@ These constraints apply to every implementation task unless the user explicitly 
 
 ## 5. Scope control
 
-- **P0 is the core hackathon product**: batch setup, capture, extraction, overlays, four rules, investigator, number guard, risk counter, Saqr reactions, supplier drafts, and test/evaluation set.
+- **P0 is the core hackathon product**: batch setup, capture, extraction, overlays, four rules, investigator, number guard, risk counter, Saqr reactions, client reports with supplier notes, and test/evaluation set.
 - **P1 only after the P0 loop is stable**: voice, live trace UI, live scan line, finding override.
 - **P2 only if capacity remains**: Forger-vs-Saqr and CSV export.
 - Do not add authentication, production multi-tenant administration, tax filing, automatic supplier sending, or a production-grade durable job queue as assumed requirements. The PRD explicitly excludes these from P0 unless the team adds them.
