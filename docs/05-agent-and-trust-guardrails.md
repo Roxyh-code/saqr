@@ -2,6 +2,8 @@
 
 > **Design basis:** The bounded investigator contract, numeric integrity requirements, and approved client-report responsibilities defined for Saqr. The client is the recipient; supplier notes are prepared for the client to forward.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Agent role
 
 The investigator is a bounded reasoning layer that runs **after** deterministic rules create a finding. It helps answer:

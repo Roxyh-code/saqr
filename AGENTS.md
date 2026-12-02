@@ -2,6 +2,14 @@
 
 This file is the **entry point for every AI coding agent** working in this repository. It is intentionally a routing guide, not a copy of the whole technical specification.
 
+## Pull request scope
+
+One independently reviewable subtask per branch and PR. Do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
+
+## Current product and engineering references
+
+For product-flow or contract changes read `docs/10-dec-2-product-updates.md` first; its proposed delta supersedes conflicting v0.1 frontend guidance pending team confirmation. For frontend engineering read `docs/11-frontend-engineering.md`; for design tokens read `docs/16-design-tokens.md`; for accessibility and RTL read `docs/17-accessibility-rtl.md`; for component previews read `docs/18-component-preview.md`; for frontend API DTOs and runtime decoding read `docs/19-frontend-api-contract.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
+
 ## 1. Read selectively — do not load every document
 
 1. Read this file first.
@@ -16,6 +24,9 @@ This file is the **entry point for every AI coding agent** working in this repos
 | Change system boundaries, framework choices, integrations, or architecture | `docs/01-system-architecture.md` |
 | Change capture, extraction lifecycle, background processing, status transitions, retries | `docs/02-invoice-processing.md` |
 | Change pages, UI state, camera/upload UX, Saqr character, overlays, localization | `docs/03-frontend-and-experience.md` |
+| Change design tokens, palette, spacing, typography, or semantic theme roles | `docs/16-design-tokens.md` + `docs/03-frontend-and-experience.md` |
+| Change accessibility, RTL, mobile safe areas, or the component preview | `docs/17-accessibility-rtl.md` + `docs/18-component-preview.md` |
+| Change frontend API DTOs, request transport, or runtime response decoding | `docs/19-frontend-api-contract.md` + `docs/06-data-model-and-api.md` |
 | Change backend modules, extraction models, arithmetic, VAT rules, rule config, risk calculations | `docs/04-backend-and-vat-rules.md` |
 | Change LLM prompts/tools, agent orchestration, action selection, numeric validation, client reports or supplier notes | `docs/05-agent-and-trust-guardrails.md` + `docs/06-data-model-and-api.md` |
 | Change SQLAlchemy models, persistence, relationships, API routes, request/response contracts | `docs/06-data-model-and-api.md` |

@@ -2,6 +2,8 @@
 
 > **Design basis:** The current persistence and API contracts. The active reporting model is `ClientReport` with child `SupplierNote` records; `SupplierMessage` is not part of the target design.
 
+> Proposed Dec 2 contract changes: pending team confirmation.
+
 ## Persistence baseline
 
 - SQLAlchemy models with UUID identifiers and UTC timestamps.

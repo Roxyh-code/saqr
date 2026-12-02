@@ -119,7 +119,28 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 
 ## Dated source snapshots
 
-Files under [`source/`](source/) preserve dated publication and decision-record artifacts, including the v0.1/v0.2 technical design documents and the 2 December 2026 decision addendum. They are archival snapshots, not maintained specifications. For current requirements, implementation status, and open decisions, use this document map and the focused `00`–`09` documents; check the repository and tests for what is implemented. Where a snapshot differs, the current source-of-truth order above applies.
+Files under [`source/`](source/) preserve dated publication and decision-record artifacts, including the v0.1/v0.2 technical design documents and the 2 December 2026 decision addendum. They are archival snapshots, not maintained specifications. For current requirements, implementation status, and open decisions, use this map and the relevant focused documents; check the repository and tests for what is implemented. Where a snapshot differs, the current source-of-truth order above applies.
+
+## Additional proposal and workflow references
+
+- [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — proposal/source delta; the focused product and engineering documents remain authoritative for current requirements.
+- [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
+- [`12-testing-strategy.md`](12-testing-strategy.md) — proposed quality gates and Definition of Done.
+- [`plans/PLAN.md`](plans/PLAN.md) — task IDs and backlog; its baseline PR references are scoped to the source planning fork.
+- [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
+- [`14-code-review.md`](14-code-review.md) — independent review protocol.
+- [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.
+- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source, palette, and static contrast calculations.
+- [`17-accessibility-rtl.md`](17-accessibility-rtl.md) — accessibility and right-to-left layout foundations; validation remains required in real browsers.
+- [`18-component-preview.md`](18-component-preview.md) — local-only visual fixture and manual review checklist for shared components.
+- [`19-frontend-api-contract.md`](19-frontend-api-contract.md) — provisional frontend DTOs, transport, and runtime decoding; reconcile with backend OpenAPI before live integration.
+- [`adr/README.md`](adr/README.md) and [`adr/TEMPLATE.md`](adr/TEMPLATE.md) — proposed decision-record convention and template.
+
+These are planning and process references. Read the relevant file when needed; they do not imply that proposed tooling, tests, or infrastructure are already implemented.
+
+## Original design source and figure provenance
+
+The archived **Saqr Technical Design Document v0.1** PDF is retained under `source/` for wording and visual comparison. Its figures are in `assets/`: `system-architecture.png` (page 5), `six-step-product-workflow.png` (page 6), and `invoice-processing-lifecycle.png` (page 7). Page numbers in the source notes refer to printed PDF pages.
 
 ## Maintenance rules
 

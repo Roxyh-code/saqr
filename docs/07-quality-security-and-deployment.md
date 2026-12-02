@@ -2,6 +2,8 @@
 
 > **Design basis:** The current upload, privacy, reliability, testing, and deployment requirements for the Saqr demo and its production-readiness boundaries.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Upload and file safety
 
 - Allow only explicitly supported image and PDF MIME types.

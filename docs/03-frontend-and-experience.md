@@ -2,6 +2,8 @@
 
 > **Design basis:** The approved product flow, Saqr character contract, and current frontend requirements. Keep implementation aligned with the client-recipient and client-forwarded supplier-note boundaries in the related reporting documents.
 
+> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md); the approved flow and component contract below remain the implementation reference unless the team confirms a change.
+
 ## Approved screen flow
 
 | Step | Screen | Primary UI | Key data/state |
@@ -166,3 +168,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 - UI only renders confirmed OCR boxes returned by the API.
 - UI only displays checked Saqr/report text; it must not render rejected raw model output.
 - The client finance contact is the recipient of the report; supplier notes are not supplier-addressed automated messages.
+
+### Dec 2 frontend proposal
+
+The product update explores separating the base risk mood from transient animation and speech. This remains a proposal; the approved `SaqrMood` contract above remains in force until the team confirms a change. Camera preference and fallback behaviour are described in [Camera and upload behaviour](#camera-and-upload-behaviour).

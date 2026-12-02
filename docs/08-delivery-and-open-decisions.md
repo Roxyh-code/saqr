@@ -2,6 +2,8 @@
 
 > **Planning basis:** The supplied delivery plan, current product requirements, repository state, and unresolved engineering/product choices.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Ownership baseline
 
 The product brief assigns Roxy to backend/AI and the teammate to invoice generator, frontend and deployment. The approved report-to-client screen replaces the former supplier-message deliverable. The split remains subject to team confirmation.

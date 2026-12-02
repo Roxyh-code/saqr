@@ -2,6 +2,8 @@
 
 > **Design basis:** The approved product flow and the current invoice/report contracts in this documentation set. The report recipient is always the client finance contact; supplier notes are content the client may forward.
 
+> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md). This document keeps the approved user-facing sequence and processing contract; backend contract changes still require team agreement.
+
 ## User-facing screen sequence
 
 The approved UI order is documented in [`00-product-context.md`](00-product-context.md) and [`03-frontend-and-experience.md`](03-frontend-and-experience.md). The main sequence is:
