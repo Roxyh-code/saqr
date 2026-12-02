@@ -1,6 +1,6 @@
 # 07 — Quality, security, evaluation and deployment
 
-> Source: Saqr Technical Design Document v0.1, §§9–11, pp.16–18.
+> **Design basis:** The current upload, privacy, reliability, testing, and deployment requirements for the Saqr demo and its production-readiness boundaries.
 
 ## Upload and file safety
 
@@ -12,24 +12,29 @@
 - Store uploaded files outside the public web root.
 - Resize phone images on-device while preserving orientation and legible text; avoid compression that harms OCR quality.
 - Set request/provider timeouts and bounded retries. Avoid duplicate work on repeated requests.
+- The preferred demo uses a live `getUserMedia` viewfinder. Camera denial/unsupported browsers must fall back to a visible upload path; do not make camera permission a hard requirement for scanning a PDF or uploaded image.
 
 ## Data protection
 
-- Invoice documents may include business identifiers and financial information.
+- Invoice documents may include business identifiers and financial information. Client contact name, WhatsApp number and email are also personal/business contact data and must be protected.
 - Use HTTPS, restricted storage access, server-side secrets and sanitized logs.
 - Never place LLM, OCR fallback, or TTS API keys in public Next.js environment variables.
-- Avoid logging full invoice images, raw OCR text, TRNs, addresses, complete supplier messages, prompts or provider credentials unless controlled redacted debugging explicitly requires it.
+- Avoid logging full invoice images, raw OCR text, TRNs, addresses, client contact details, complete client reports, supplier notes, prompts or provider credentials unless controlled redacted debugging explicitly requires it.
 - Retention, deletion, data residency and authentication are not specified by the PRD. Decide before real customer use.
 - A `client_id` is not a security boundary. Access control and tenant isolation need their own design before real multi-business deployment.
+- Never use a supplier's phone/email as the WhatsApp or email recipient. The report destination is the selected client's finance contact only.
 
 ## Reliability and fallbacks
 
 | Area | MVP control | Safe fallback |
 |---|---|---|
 | Photo-to-reaction | Target ≤10 seconds; measure each stage | Show processing state; never fabricate a partial result |
+| Camera | Live viewfinder for demo; verify on target phones | Camera-blocked guidance plus image/PDF upload; native camera picker if required |
 | LLM extraction | One retry; schema validation, token/time limits | `NEEDS_MANUAL_REVIEW` |
 | OCR alignment | Bound page resolution and OCR time | Show finding without a box |
 | Agent | At most five tools per finding; timeout; structured response | Deterministic action/template and visible trace status |
+| Client report generation | Deterministic EN/AR templates; normalized supplier grouping; number guard | Do not publish unsafe text; show generation error and keep verified batch results available |
+| Client contact | Validate the selected client's configured contact channel | Keep Copy available; explain missing/invalid destination; never guess a recipient |
 | TTS | P1; cache by checked text + voice + locale | Text-only checked Saqr line |
 | Background processing | FastAPI background tasks for demo | Stale-processing recovery policy required before production |
 
@@ -38,8 +43,10 @@
 - Use red/amber/green plus HIGH/MEDIUM/CLEAR text labels.
 - Show evidence and the exact field/rule behind each finding, with an approved source reference when confirmed.
 - State that findings are review flags, not tax advice.
-- Treat manual review as a legitimate result.
+- Treat manual review as a legitimate result and exclude it from client reports.
 - API computes VAT at risk; never double-count an invoice with multiple findings.
+- Possible duplicates may be mentioned as excluded in the client summary; they must not produce a supplier note.
+- Only reissue/correction and supporting-document findings produce forward-ready supplier notes. Bookkeeper-judgment findings remain internal.
 
 ## Test invoice generator
 
@@ -61,9 +68,14 @@ Keep generated evaluation documents separate from printed/camera tests so OCR/la
 | Unit — arithmetic | Correct totals, VAT mismatch, line rounding, missing totals, invalid numeric values | Integer-fils calculation matches approved examples; inconsistent data becomes manual review after retry |
 | Unit — rules | Positive/negative case for R1–R4, AED 10,000 boundary, duplicate near-match | Outcome, severity and evidence match fixture labels |
 | Unit — number guard | Allowed, altered, unsupported number, Arabic digits, date, invoice number | Unsupported claim rejected; deterministic fallback is safe |
+| Unit — report eligibility | Corrected invoice, missing support record, possible duplicate, judgment-required finding, manual-review invoice, clear invoice | Only supplier-action findings create notes; duplicate is marked excluded; judgment/manual-review/clear are omitted |
+| Unit — report language/grouping | EN/AR rendering, normalized supplier identity, repeated supplier findings, one batch with two languages | One report per batch/language; one note per actionable supplier; report facts match source findings |
+| Unit — report destinations | Client WhatsApp/email configured or missing; URL encoding; supplier contacts present in fixtures | WhatsApp/mailto target only client contact; Copy remains available; no automatic send |
 | Integration — pipeline | Upload → extract → validate → rules → agent → verify → persist → response | Correct terminal state and stage records persisted |
+| Integration — report | Batch findings → client summary + supplier notes → WhatsApp/Copy/email handoff | Correct client recipient, correct grouping and exclusions, verified text, no delivery claim |
 | Integration — resilience | LLM timeout/invalid JSON, empty OCR, invalid action, tool failure, TTS failure | No fabricated results; explicit fallback state is logged |
-| Frontend — mobile | Camera permission denied, image/PDF upload, polling, overlays, EN/AR | Works on phone viewport; no broken layout or inaccessible controls |
+| Frontend — mobile | Camera permission granted/denied, live viewfinder, native camera picker, image/PDF upload, polling, overlays, EN/AR | Works on phone viewport; camera denial does not block upload; no broken layout/accessibility issue |
+| Frontend — report | Contact preview, grouped suppliers, forward-ready notes, WhatsApp/copy/email, RTL | User can send the client summary manually and copy supplier notes; no supplier is contacted by Saqr |
 | Evaluation — 30 invoices | Clean invoices and representative injected defects | Per-rule accuracy and agent-action accuracy reported; demo targets met or gaps disclosed |
 
 ## Evaluation report format
@@ -79,6 +91,7 @@ Agent action:       accuracy <...> / findings
 Unsupported numbers: 0 (required)
 Latency p50 / p95: <...> / <...> seconds
 Failures by stage: extraction <...>, OCR <...>, agent <...>
+Client report: EN/AR generated; eligible supplier notes <...>; exclusions verified
 ```
 
 Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed and ruleset version with each report for reproducibility.
@@ -100,6 +113,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 | Database | SQLite for demo | Database file on persistent disk/volume, not ephemeral filesystem |
 | Invoice files | Persistent upload directory for demo | Keep outside source tree; private object storage is production direction |
 | LLM/OCR/TTS | External provider APIs/local Tesseract | Backend-only calls with timeouts and usage limits |
+| WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; prefill composition remains open; Saqr does not use an automated delivery API |
 
 ## Environment variable names from the design
 
@@ -134,11 +148,12 @@ Use platform secret settings or a secret manager. Keep the same Pydantic setting
 
 ## Deployment smoke test
 
-1. Open the public HTTPS URL on a real phone; test camera permission and capture.
-2. Load demo batch; confirm eight invoices and progressive states.
-3. Confirm completed invoices show findings, evidence, Saqr mood and checked line.
-4. Confirm the VAT-at-risk counter changes only when the API reports completed results.
-5. Open the trace and verify calls/results are ordered when P1 trace UI is enabled.
-6. Generate English and Arabic supplier drafts; test WhatsApp URL and Copy without automatic sending.
-7. Restart API service; confirm database and uploaded files persist.
-8. Run evaluation and capture the report for the demo/video.
+1. Open the public HTTPS URL on a real phone; test the live viewfinder and shutter.
+2. Deny camera permission; confirm the Camera blocked screen explains how to re-enable it and PDF/image upload remains usable.
+3. Load the demo batch; confirm eight invoices and progressive per-invoice states.
+4. Confirm completed invoices show findings, evidence, the correct Saqr mood and checked line; verify the needs-review path for an intentionally inconsistent invoice.
+5. Confirm the VAT-at-risk counter changes only when the API reports completed results.
+6. Generate the English and Arabic client reports; confirm each eligible supplier note is included and duplicates are mentioned as excluded; confirm manual-review and bookkeeper-judgment items are omitted.
+7. Test the WhatsApp link to the **client finance contact** and Copy; test email fallback where configured. Review the prefilled message but do not send automatically during the smoke test. Confirm no link opens a supplier chat.
+8. Restart the API service; confirm database and uploaded files persist.
+9. Run evaluation and capture the report for the demo/video.

@@ -1,6 +1,6 @@
 # 05 — Investigator agent and trust guardrails
 
-> Source: Saqr Technical Design Document v0.1, §§6.7–6.9, pp.12–13 and Appendices A–B, p.20.
+> **Design basis:** The bounded investigator contract, numeric integrity requirements, and approved client-report responsibilities defined for Saqr. The client is the recipient; supplier notes are prepared for the client to forward.
 
 ## Agent role
 
@@ -15,7 +15,7 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 
 | Tool | Input | Output and safety boundary |
 |---|---|---|
-| `supplier_lookup` | Normalized supplier name and/or TRN | Mock supplier record or explicit not-found result; read-only |
+| `supplier_lookup` | Normalized supplier name and/or TRN | Mock supplier record or explicit not-found result; read-only; does not provide an inferred contact recipient |
 | `similar_invoices` | Supplier key, invoice number, date and amount | Candidate invoice references and match features; never force a duplicate conclusion |
 | `rule_source_lookup` | Rule ID or source reference | Approved source excerpt/metadata only; unavailable source must be explicit |
 | `vat_calculator` | Amounts and rates from server fact table | Deterministic result; agent must not perform free-form authoritative arithmetic |
@@ -33,18 +33,18 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 
 ## Proposed fixed action enum
 
-The PRD requires a fixed action list but does not define its exact values. The following list is a **proposal** from Technical Design Document v0.1 and should be approved before user-facing copy is finalized.
+The product brief requires a fixed action list but does not define every enum value. The following list is a **proposed implementation contract**; the product owner must approve any changes before user-facing copy is finalized.
 
-| Action | Use when | User-facing intent |
+| Action | Use when | Report treatment |
 |---|---|---|
-| `REQUEST_CORRECTED_INVOICE` | Confirmed detail/arithmetic problem the supplier can correct | Ask supplier to issue a corrected invoice |
-| `REQUEST_MISSING_RECORD` | Required large-purchase verification/check record is missing, subject to approved interpretation | Ask for the supporting record |
-| `VERIFY_SUPPLIER_DETAILS` | Supplier identity/TRN or available supplier information needs confirmation | Confirm supplier details before relying on invoice |
-| `REVIEW_POSSIBLE_DUPLICATE` | Similar invoice candidate exists but duplication is not safe to conclude | Compare records manually |
-| `MANUAL_REVIEW` | Evidence is incomplete, conflicting or not safely actionable | Review manually; do not send supplier request yet |
-| `NO_ACTION` | No finding remains after deterministic checks | No correction request required under configured checks |
+| `REQUEST_CORRECTED_INVOICE` | Confirmed detail/arithmetic problem the supplier can correct | Include in client summary and create a forward-ready `SupplierNote` |
+| `REQUEST_MISSING_RECORD` | Required large-purchase verification/check record is missing, subject to approved interpretation | Include in client summary and create a forward-ready `SupplierNote` |
+| `REVIEW_POSSIBLE_DUPLICATE` | Similar invoice candidate exists but duplication is not safe to conclude | Mention in client summary as excluded; do not create a supplier note |
+| `VERIFY_SUPPLIER_DETAILS` | Supplier identity/TRN or available supplier information needs confirmation | Bookkeeper-only judgment; do not put in the client report until resolved |
+| `MANUAL_REVIEW` | Evidence is incomplete, conflicting or not safely actionable | Exclude from client report and supplier notes |
+| `NO_ACTION` | No finding remains after deterministic checks | Exclude from client report and supplier notes |
 
-Do not add arbitrary free-text actions. Keep rule findings and agent recommendations as separate objects in the API and database.
+Do not add arbitrary free-text actions. Keep rule findings and agent recommendations as separate objects in the API and database. The exact enum may be refined, but report eligibility must remain deterministic and explicit.
 
 ## Number integrity guard
 
@@ -52,15 +52,15 @@ A server-built fact table is the source of truth for every numeric claim. It may
 
 ### Required validation sequence
 
-1. Build allowed facts from validated extraction and deterministic rule results before agent generation.
-2. Validate the action against the approved enum.
-3. Scan generated explanation and Saqr line for numeric tokens, including currency amounts, percentages, dates and invoice numbers.
+1. Build allowed facts from validated extraction and deterministic rule results before agent/report generation.
+2. Validate the agent action against the approved enum.
+3. Scan generated explanation, Saqr line, client summary and every supplier note for numeric tokens, including currency amounts, percentages, dates and invoice numbers.
 4. Canonicalize tokens and compare them with the allowed fact table. Any unsupported or altered number fails validation.
 5. Retry generation once with the allowed facts and validation failure.
 6. If validation still fails, replace the text with a deterministic template. Never display or speak rejected text.
-7. Generate TTS only from the final checked text. Store the checked-text hash/version with the audio cache record.
+7. Generate TTS only from the final checked Saqr line. Store the checked-text hash/version with the audio cache record.
 
-### Preferred generation contract
+### Preferred agent generation contract
 
 Prefer structured agent output instead of unconstrained prose:
 
@@ -74,27 +74,57 @@ Prefer structured agent output instead of unconstrained prose:
 
 The backend resolves allowed fact IDs and renders the final localized sentence. Regex/token validation remains a final defensive check; it is not the only design safeguard.
 
-## Supplier correction drafts
+## 6.9 Client report generation
 
-- Group open findings by normalized supplier identity to create one consolidated draft per supplier per batch.
-- Populate deterministic templates using verified invoice and finding fields.
-- AI may suggest concise phrasing, but final message passes the same numeric/fact validation.
-- Provide English and Arabic variants.
-- Keep supplier name, invoice number and requested correction grounded in invoice records.
-- WhatsApp opens a URL-encoded `wa.me` click-to-chat link; the bookkeeper reviews and sends inside WhatsApp.
-- Provide Copy and `mailto:` fallbacks.
-- Do not automatically send messages. Do not include unrelated invoice data or another customer's information.
-- Do not infer supplier phone/email details; use explicit fixture/mock data until a real source is defined.
+- The bookkeeper does **not** contact suppliers directly. Saqr drafts one summary message per batch to the **client's finance contact**, grouping open findings by normalized supplier identity.
+- Generate one `ClientReport` per batch and language (`en` and `ar`). Each report contains a client-facing summary. For each supplier whose finding needs supplier action—reissue/correction or a supporting document—attach one short forward-ready `SupplierNote` that the client can pass on.
+- Possible duplicates are mentioned in the summary as excluded; they do not get a supplier note.
+- Findings marked as needing bookkeeper judgment and invoices in `NEEDS_MANUAL_REVIEW` are left out of the client report and supplier notes. Clear invoices are also omitted.
+- Use deterministic templates with placeholders populated only from verified invoice/finding fields. The final client summary and each supplier note must pass the same number guard used for agent/Saqr text.
+- Provide English and Arabic variants. Keep meaning and numeric facts equivalent across locales; do not translate or transform verified amounts/identifiers.
+- The WhatsApp action opens a `wa.me` link addressed only to the client's finance contact (`Client.contact_whatsapp`). It does **not** address any supplier. Whether the prefilled text contains only the summary or also concatenates supplier notes remains an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+- The user reviews and sends the WhatsApp message. Saqr never sends automatically. Copy and `mailto:` to `Client.contact_email` remain fallbacks.
+- Supplier notes are displayed as forward-ready text under the client report. The client chooses whether to forward a note to a supplier; Saqr does not open a supplier chat or send a supplier email.
+- Do not invent or infer client contact details. Use only the contact fields supplied on the selected `Client` record. If a contact channel is absent/invalid, keep Copy available and explain that the destination is not configured.
+- Never expose one client's report, contact details, supplier grouping or invoice facts in another client's batch.
+
+### Client contact fields
+
+`Client` adds:
+
+- `contact_name`
+- `contact_whatsapp`
+- `contact_email`
+
+These fields identify the **client's finance contact**, not supplier contacts. Validate/normalize them at the API boundary. The exact format, required/optional policy and missing-contact UX are tracked as open decisions; do not guess a phone number or email.
+
+### Report status semantics
+
+`ClientReport.status` is one of:
+
+- `DRAFT` — generated and ready for review.
+- `OPENED` — the user opened a WhatsApp or email handoff.
+- `COPIED` — the user copied the client summary.
+
+These values record user-initiated local actions only. They do not prove delivery or sending. There is no automated send operation and no `SENT` status. The approved product decisions do not specify the exact API mutation route for persisting these transitions; settle that route with the API contract before implementation.
+
+### Report data boundaries
+
+- One `SupplierNote` per normalized supplier per `ClientReport`, only when at least one eligible finding requires supplier action.
+- A note must identify the relevant supplier/invoice(s), requested correction or document, and concise forwardable wording.
+- A report summary may reference supplier groups and excluded duplicates; it must not contain raw OCR dumps, internal prompts, hidden chain-of-thought or unrelated client/supplier records.
+- Keep `ClientReport` and `SupplierNote` content deterministic and reproducible from the batch findings, template identity and locale.
 
 ## Trace and observability
 
 Persist:
 - provider and model metadata;
-- prompt/version metadata;
+- prompt and model-configuration identity;
 - action and explanation/fallback status;
 - ordered tool calls with arguments/result/status/duration, with sensitive fields redacted;
 - run start/completion times;
-- rule-set version and fact references needed to reproduce the result.
+- rule-set identifier and fact references needed to reproduce the result;
+- client-report template identity, language, and generation timestamp where report reproducibility is required.
 
 P1 trace UI may poll or stream the stored trace. The trace is an explanation of actual tool activity; never fabricate tool calls or results for a more impressive demo.
 
@@ -104,4 +134,4 @@ Audio must be generated from the exact final checked line displayed in the UI. C
 
 ## Test expectations
 
-At minimum, test valid/invalid actions, more than five requested tool calls, tool timeout/error, unavailable supplier/source results, similar-invoice ambiguity, allowed numbers, altered numbers, unsupported numbers, dates/invoice identifiers, Arabic digit normalization, retry and deterministic fallback.
+At minimum, test valid/invalid actions, more than five requested tool calls, tool timeout/error, unavailable supplier/source results, similar-invoice ambiguity, allowed numbers, altered numbers, unsupported numbers, dates/invoice identifiers, Arabic digit normalization, retry and deterministic fallback. For report generation also test EN/AR parity, one report per batch/language, normalized supplier grouping, inclusion/exclusion rules, missing client contact, URL encoding, copy/email fallbacks, and that WhatsApp/email destinations always point to the client contact—not a supplier.
