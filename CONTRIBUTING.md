@@ -7,3 +7,5 @@
 - Keep VAT checks deterministic. Do not move legal decisions into LLM prompts.
 - Update the relevant file under `docs/` when an accepted architecture or product decision changes.
 - Read the root `AGENTS.md` before using an AI coding agent. It routes the agent to task-specific docs.
+
+- One independent subtask per branch and PR; document scope, acceptance criteria, validation and gaps. Do not merge without approval.
