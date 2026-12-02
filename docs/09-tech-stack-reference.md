@@ -1,6 +1,6 @@
 # Saqr — Official Tech Stack Documentation
 
-**Purpose:** A curated directory of primary-source documentation for the technologies proposed in the Saqr Technical Design Document v0.1.
+**Purpose:** A curated directory of official primary-source documentation for the technologies used or considered by Saqr. The repository manifests and lockfiles—not this link directory—determine what is actually installed.
 
 **Reference checked:** 2 December 2026  
 **Status:** Documentation directory only. This file does not pin package versions, approve a provider, or authorize dependency upgrades.
@@ -24,7 +24,7 @@ Before writing or changing code that depends on a framework, library, provider A
 
 “Latest documentation” and “correct documentation for this repository” are not always the same thing. Use the latest official docs to discover current APIs, but use the version matching the installed dependency when implementing the project. Never copy code for a new major version into an older installed major version without checking its migration guide and compatibility notes.
 
-The original technical design is a proposed baseline. Its stack suggestions are not a mandate to use every listed technology. In particular:
+The proposed architecture is a baseline, not a mandate to use every listed technology. In particular:
 
 - TanStack Query is described as a reasonable option, not a mandatory requirement.
 - OpenAI and Anthropic are alternative provider examples. Keep the provider behind one adapter and choose one through an explicit project decision.
@@ -98,7 +98,7 @@ Check current plan limits, persistent storage behaviour, regional availability, 
 
 ## 7. Optional Python project and dependency management reference
 
-The source design does not mandate a specific Python package manager. If the repository chooses `uv`, use its official references rather than introducing it implicitly:
+The project design does not mandate a specific Python package manager. If the repository chooses `uv`, use its official references rather than introducing it implicitly:
 
 - [uv documentation](https://docs.astral.sh/uv/)
 - [Project and dependency management](https://docs.astral.sh/uv/concepts/projects/)
@@ -137,7 +137,7 @@ Use these only when the vendor publishes them. For other vendors, use their norm
 
 ## 10. Provenance and maintenance
 
-- This directory was created from the proposed stack in **Saqr Technical Design Document v0.1**, dated 2 December 2026.
+- The stack references reflect the current repository baseline and the proposed architecture documented in `01-system-architecture.md`.
 - The documentation links are official primary-source entry points checked on 2 December 2026. Vendors may move pages or change product names; follow official navigation if a URL redirects.
 - This file is a documentation index, not a package manifest, compatibility matrix, security review, or promise that every service has been selected.
 - When the team changes a technology or adopts a provider, update this page and the relevant architecture document in the same change.

@@ -1,43 +1,49 @@
 # 03 — Frontend and product experience
 
-> Source: Saqr Technical Design Document v0.1, §5, pp.8–9; PRD/concept visual guidance.
+> **Design basis:** The approved product flow, Saqr character contract, and current frontend requirements. Keep implementation aligned with the client-recipient and client-forwarded supplier-note boundaries in the related reporting documents.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md); the approved flow and component contract below remain the implementation reference unless the team confirms a change.
 
-## Screen responsibilities
+## Approved screen flow
 
-| Screen | Primary UI |
-|---|---|
-| Welcome | Start scanning; demo batch |
-| Choose client | Client name; recent clients |
-| Scan | Live viewfinder; scan frame; risk counter; shutter; PDF upload |
-| Camera blocked | Permission instructions; upload fallback |
-| Batch in progress | Progress; waiting/checking/ready/manual review/failed; retry |
-| Invoice detail | Highlights; checked line; voice; findings; trace; disclaimer |
-| Needs review | Explain uncertainty; retake or manual check |
-| Batch results | Risk-sorted list; filters; risk total |
-| Report to client | Client contact; findings grouped by supplier |
-| WhatsApp to client | Summary and forward-ready notes; EN/AR; WhatsApp/copy/email |
+| Step | Screen | Primary UI | Key data/state |
+|---|---|---|---|
+| 1 | **Welcome** | Saqr wave; Start scanning; Try demo batch | Welcome/demo actions |
+| 2 | **Choose client** | Client name; recent clients; create-client entry | Client list and selected client |
+| 3 | **Scan** | Live camera viewfinder, scan frame/line, VAT-at-risk counter, shutter, PDF upload | Camera stream/permission, batch ID, files, progress |
+| 3b | **Camera blocked** | How to re-enable camera; upload instead | Permission/unsupported-camera reason and upload fallback |
+| 4 | **Batch in progress** | Progress bar, live counter, invoice rows with ready/checking/waiting/needs-review/failed states and retry | Batch summary and per-invoice lifecycle states |
+| 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings, “How Saqr checked”, not-tax-advice note | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
+| 5b | **Needs review** | Why no conclusion was made (for example, line-vs-total mismatch); retake or check by hand | Validation warnings and safe recovery actions |
+| 6 | **Batch results** | Risk-sorted list, filters, total VAT at risk | Batch summary, invoice statuses, severities and totals |
+| 7 | **Report to client** | Client finance contact; problem invoices grouped by supplier | Client contact details, eligible findings, report generation state |
+| 8 | **WhatsApp to client** | Summary preview plus forward-ready supplier notes; EN/AR; WhatsApp, Copy, email | `ClientReport`, `SupplierNote[]`, client WhatsApp/email contacts |
+
+The supplier is not the destination of screen 8. The WhatsApp action is addressed to the **client's finance contact**. Supplier notes are displayed as forward-ready content for the client to pass on.
 
 ## Suggested frontend structure
 
-This is a proposed structure from the design document, not a requirement to restructure an existing codebase.
+This is the intended structure under the actual top-level `web/` project root. Use the client-report route and components; do not retain a supplier-addressed messaging flow.
 
 ```text
 web/src/
   app/
-    page.tsx
-    batches/[batchId]/page.tsx
-    clients/new/page.tsx
-    invoices/[invoiceId]/page.tsx
-    batches/[batchId]/report/page.tsx
+    page.tsx                              # Welcome
+    clients/
+      page.tsx                            # Choose client / recent clients
+      new/page.tsx                        # Add client and finance contact details
+    batches/[batchId]/
+      scan/page.tsx                       # Live viewfinder and upload
+      page.tsx                            # Batch progress / results entry
+      report/page.tsx                     # Report to client (replaces messages/page.tsx)
+    invoices/[invoiceId]/page.tsx         # Invoice detail / needs-review state
   components/
     saqr/Saqr.tsx
     invoice/InvoiceViewer.tsx
     invoice/FieldOverlay.tsx
     batch/RiskCounter.tsx
     batch/ProcessingStatus.tsx
-    report/ClientReport.tsx
+    report/ClientReport.tsx                # replaces messages/SupplierMessageCard.tsx
     report/SupplierNote.tsx
   lib/
     api-client.ts
@@ -46,50 +52,78 @@ web/src/
     locale.ts
 ```
 
+Required route/component names:
+
+- `batches/[batchId]/messages/page.tsx` → `batches/[batchId]/report/page.tsx`.
+- Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
+- `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
+
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. At the snapshot reviewed for this update, `web/src/app/` still contains only the starter home page/layout; implement the screens before treating the prototype flow as shipped.
+
 ## Client-state and refresh behaviour
 
-- **Server state:** batches, invoices, findings and traces belong in a query cache. TanStack Query is suggested but not mandated by the PRD.
-- Invalidate/refetch after upload, finding acceptance or message edits.
-- **Transient local state:** camera permission, selected files, active invoice, language choice, expanded trace group and animation state.
+- **Server state:** clients, batches, invoices, findings, traces, reports and supplier notes belong in a query cache. TanStack Query is present in the current package manifest; use it if consistent with the implementation.
+- Invalidate/refetch after client creation/selection, upload, finding acceptance, report generation or a report status update.
+- **Transient local state:** camera permission/stream, selected files, active invoice, report language, expanded trace, copied-note feedback and animation state.
 - Poll batch summary only while at least one invoice is non-terminal. Stop after all invoices are `READY`, `NEEDS_MANUAL_REVIEW` or `FAILED`.
 - The VAT-at-risk counter displays the API-computed amount. The browser may animate the value transition but must not calculate legal/risk totals.
+- Keep the generated client report and each supplier note distinct in UI state. Copying a supplier note must not mark the entire client report as copied unless the chosen API contract explicitly says so.
+
+## Camera and upload behaviour
+
+- The UI prototype prefers a live viewfinder implemented with `getUserMedia`, with a visible scan frame and animated scan line. This is the preferred demo experience, subject to mobile-browser validation.
+- Keep PDF upload available on the scan screen even when the camera works.
+- If permission is denied, the API/browser cannot supply a camera stream, or a target mobile browser behaves unreliably, show the dedicated `Camera blocked` state with short re-enable steps and the upload alternative.
+- Use the live viewfinder for the demo, with a native camera-picker fallback (`<input type="file" accept="image/*" capture="environment">` or equivalent JSX attributes) if target mobile-browser support is unreliable. See the validation risk in [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 
 ## Saqr component contract
 
 Example usage:
 
 ```tsx
-<Saqr mood="alarmed" talking size={128} />
+<Saqr mood="alarmed" size={128} />
 ```
 
-Conceptual props:
+Conceptual contract:
 
 ```ts
-type SaqrMood = "calm" | "thinking" | "suspicious" | "alarmed";
+type SaqrMood =
+  | "calm"
+  | "thinking"
+  | "suspicious"
+  | "alarmed"
+  | "talking"
+  | "blink"
+  | "celebrate"
+  | "wave";
 
 interface SaqrProps {
   mood: SaqrMood;
-  talking?: boolean;
   size?: number;
-  line: string; // checked, localized line supplied by trusted API/UI state
+  line?: string; // checked, localized line supplied by trusted API/UI state
 }
 ```
 
-| Mood | Trigger | Motion/presentation |
+| Mood | Trigger | Required visual treatment |
 |---|---|---|
-| Calm | Welcome screen or invoice passes all rules | Slow breathing bob; nod on pass; green check |
-| Thinking | Extraction or agent is running | Head tilt; three bouncing dots |
-| Suspicious | Worst finding is MEDIUM | Leans in; eyes narrow; amber field marker |
-| Alarmed | Any HIGH finding | Feathers up; quick shake; short swoop toward a confirmed box |
-| Talking overlay | While checked voice line plays | Mouth-open/mouth-closed frame synchronized with audio |
+| `calm` | A single invoice passes the configured checks / neutral settled state | Slow breathing bob; green clear indicator where appropriate |
+| `thinking` | Extraction or agent investigation is running | Head tilt; animated thinking/tool-call treatment |
+| `suspicious` | Medium-risk finding is the worst outstanding result | Amber `?` bubble; narrowed eyes / concerned posture |
+| `alarmed` | Any high-risk finding is present | Red `!` bubble and puffed red crest; short reaction toward a confirmed box when available |
+| `talking` | Saqr's checked line is being spoken | Mouth-open/mouth-closed animation synchronized with audio |
+| `blink` | Idle animation every few seconds | Brief blink; must not override a higher-priority task/risk mood for a meaningful duration |
+| `celebrate` | The whole batch is all clear | Positive celebration reaction; use only when every relevant invoice is clear (not merely one clear invoice) |
+| `wave` | Welcome screen | Greeting wave |
+
+Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood enum, not a separate risk level. Idle `blink` is a transient animation and should restore the underlying mood. The exact priority for overlapping states should be implemented consistently: high-risk alarmed, medium-risk suspicious, active processing thinking, all-clear batch celebrate, welcome wave, otherwise calm; talking/blink are short-lived presentation states. The drawn falcon in the prototype is a placeholder, not final artwork.
 
 ### Character artwork and animation
 
 - Use one approved original 3D clay-style falcon base image.
-- Mood variants should be transparent PNGs aligned to the same body position; include mouth-open frame for talking.
-- Mood changes cross-fade in approximately 200 ms.
-- The drawn falcon in the prototype is a placeholder, not final artwork.
-- Saqr's mood visualizes deterministic invoice status; it is not an independent tax judgement.
+- Mood variants should be transparent PNGs aligned to the same body position; include mouth-open/mouth-closed frames for `talking`.
+- Include distinct suspicious and alarmed treatments: amber question bubble versus red exclamation bubble plus puffed red crest.
+- Include welcome wave, all-clear celebrate, and a lightweight idle blink animation.
+- Saqr's mood visualizes deterministic invoice/batch state; it is not an independent tax judgement.
 
 ## Field-overlay coordinate contract
 
@@ -98,6 +132,15 @@ interface SaqrProps {
 - For PDFs, use one consistent page-rendering strategy; OCR and UI overlay must use matching page dimensions.
 - Normalize candidate text before matching: Unicode normalization, digit conversion, whitespace collapse and punctuation cleanup. Preserve the original displayed value.
 - If the match is partial, ambiguous, multiple, or below configured confidence, return no box. The textual finding remains visible.
+
+## Report actions and presentation
+
+- Show the selected client's finance contact clearly before opening an external app.
+- Use the selected client's `contact_whatsapp` field defined in [`06-data-model-and-api.md`](06-data-model-and-api.md#entities). The exact prefilled content (summary alone or summary plus supplier notes) remains open; keep supplier notes separately visible and copyable until that decision is made.
+- Email uses `Client.contact_email` and opens a `mailto:` draft.
+- Copy remains available when there is no valid contact, the external app is unavailable, or the user prefers not to open it.
+- Display supplier notes separately with clear supplier/invoice context and a copy/forward affordance. The client decides whether to forward each note.
+- Never claim that opening a link means a report was delivered or sent.
 
 ## Visual system and copy
 
@@ -114,16 +157,18 @@ interface SaqrProps {
 ## Accessibility requirements
 
 - Never convey risk by colour alone; include text labels.
-- Label camera and upload controls.
+- Label camera and upload controls; provide a visible camera-denied explanation and a keyboard-accessible upload alternative.
 - Saqr's spoken text remains visible and readable.
-- Make Arabic/English language selection explicit; preserve RTL behaviour for Arabic screens and content.
+- Make Arabic/English language selection explicit; preserve RTL behaviour for Arabic screens, reports and supplier notes.
+- Announce batch progress and status changes accessibly; do not rely only on animated scan lines or colour.
 
 ## Data ownership reminders
 
 - UI does not calculate or override VAT amounts, risk totals, rule outcomes or numeric claims.
 - UI only renders confirmed OCR boxes returned by the API.
-- UI only displays the final checked Saqr sentence; it must not render rejected raw model output.
+- UI only displays checked Saqr/report text; it must not render rejected raw model output.
+- The client finance contact is the recipient of the report; supplier notes are not supplier-addressed automated messages.
 
-### Dec 2 pose and camera updates
+### Dec 2 frontend proposal
 
-Eight visual poses: calm, thinking, suspicious, alarmed, talking, blink, celebrate, wave. Suspicious uses amber question bubble; alarmed red exclamation and crest; celebrate all-clear batch; wave welcome; blink idle. Proposed implementation separates base mood from transient animation and speech. Prefer live getUserMedia viewfinder with native capture/upload fallback.
+The product update explores separating the base risk mood from transient animation and speech. This remains a proposal; the approved `SaqrMood` contract above remains in force until the team confirms a change. Camera preference and fallback behaviour are described in [Camera and upload behaviour](#camera-and-upload-behaviour).

@@ -1,19 +1,24 @@
 # 00 — Product context and scope
 
-> Source: Saqr Technical Design Document v0.1, §§1–2, pp.2–4; source PRD and concept brief referenced by the technical design.
+> **Product basis:** The supplied product brief and the approved product decisions reflected throughout this documentation set. The client-report recipient, screen sequence, Saqr mood contract, and camera behaviour are defined here and in the related frontend, processing, and reporting documents.
 
 > Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
 
 ## Product summary
 
-**Saqr — The Falcon Who Audits Your Invoices** is a mobile-first web app for bookkeepers serving small UAE businesses. A bookkeeper creates a client batch, photographs or uploads purchase invoices, and receives a structured review result. The system extracts invoice fields, validates arithmetic, runs four deterministic VAT checks, investigates findings with a bounded AI agent, verifies generated numeric claims, and presents a Saqr falcon reaction. The final workflow drafts a correction request for the supplier in English or Arabic.
+**Saqr — The Falcon Who Audits Your Invoices** is a mobile-first web app for bookkeepers serving small UAE businesses. A bookkeeper selects a client, photographs or uploads purchase invoices, and receives a structured review result. The system extracts invoice fields, validates arithmetic, runs four deterministic VAT checks, investigates findings with a bounded AI agent, verifies generated numeric claims, and presents a Saqr falcon reaction.
+
+**The final action is a WhatsApp summary to the client's finance contact, listing which supplier needs to fix what, with a forward-ready note for each supplier.** The client—not the bookkeeper through Saqr—passes the relevant note to each supplier. Saqr never contacts suppliers directly and never sends a message automatically.
 
 The experience is a review assistant, not a tax filing system and not tax advice.
 
-## Users
+## Users and communication roles
 
-- **Primary:** bookkeeper at a small firm or freelancer serving several small UAE businesses. They review stacks of purchase invoices before VAT returns and need to identify issues and request corrections.
-- **Secondary:** supplier. The supplier only sees the correction request that the bookkeeper chooses to open/send through their own messaging app.
+- **Primary user — bookkeeper:** a bookkeeper at a small firm or freelancer serving several UAE businesses. They select the client whose books they are reviewing, scan purchase invoices, review findings, and prepare a report for the client's finance contact.
+- **Report recipient — client's finance contact:** the named contact for the business whose books are being reviewed. The client contact receives the consolidated batch summary and can forward the relevant supplier note to the relevant supplier.
+- **Supplier:** a third party mentioned in invoice findings. A supplier is **not** a Saqr message recipient or app user in this workflow. Supplier notes are prepared for the client to forward; Saqr does not open WhatsApp or email addressed to suppliers.
+
+A *client* is the business whose books the bookkeeper keeps. A *supplier* is the issuer of a purchase invoice belonging to that client. Do not reverse these roles.
 
 ## Product goals
 
@@ -21,38 +26,55 @@ The experience is a review assistant, not a tax filing system and not tax advice
 2. Show real, inspectable agent work: tool calls, verified numbers, and a visible trace.
 3. Make the flow memorable through the Saqr falcon and phone-based invoice scanning.
 4. Demonstrate engineering quality: tests, CI, typed contracts, and explicit error handling.
+5. Give the bookkeeper one clear report to share with the client's finance contact, with supplier-specific notes the client can forward.
 
-## User-facing journey
+## User-facing screen flow
 
-The product flow contains five screens:
+The following is the approved order from the approved UI/product decisions. `3b` and `5b` are alternate states, not additional mandatory steps in the happy path.
 
-| Screen | User action | System behaviour |
+| Step | Screen | Primary UI / behaviour |
 |---|---|---|
-| Welcome | Start scanning or load the demo batch | Create a batch for one client |
-| Scan | Capture with the phone camera or upload a PDF | Extract, validate, check rules, investigate findings, create field overlays where safe, update progress and VAT-at-risk total |
-| Invoice detail | Read issues, evidence and recommendation; listen to Saqr when voice is enabled | Show findings, rule/source information, agent recommendation, trace and verified Saqr line |
-| Batch results | Review invoices and filter by risk | Sort by risk and calculate the batch VAT-at-risk total |
-| Supplier message | Choose language and open/copy a draft | Produce one consolidated draft per supplier |
+| 1 | **Welcome** | Saqr waves; **Start scanning** and **Try demo batch** |
+| 2 | **Choose client** | Client name and recent clients; create a client when needed |
+| 3 | **Scan** | Live camera viewfinder, scan frame and line, VAT-at-risk counter, shutter, and PDF upload |
+| 3b | **Camera blocked** | Explain how to re-enable camera permission; keep upload available as the fallback |
+| 4 | **Batch in progress** | Progress bar, live counter, and per-invoice states: ready, checking, waiting, needs review, failed, with retry where safe |
+| 5 | **Invoice detail** | Field highlights, Saqr line and voice when enabled, findings, “How Saqr checked”, and “not tax advice” note |
+| 5b | **Needs review** | Explain why no conclusion was made (for example, line/total mismatch); offer retake or manual check |
+| 6 | **Batch results** | Risk-sorted list, filters, and total VAT at risk |
+| 7 | **Report to client** | Client finance contact; problem invoices grouped by supplier |
+| 8 | **WhatsApp to client** | Client summary preview plus forward-ready supplier notes; EN/AR; WhatsApp, Copy, and email actions |
 
-The six visible workflow steps are documented in [`02-invoice-processing.md`](02-invoice-processing.md) and shown in [`assets/six-step-product-workflow.png`](assets/six-step-product-workflow.png).
-
-## Feature scope
+## Processing capabilities and scope
 
 ### P0 — must ship
 
 | ID | Feature | Acceptance summary |
 |---|---|---|
 | F1 | Batch setup | Create a batch for one client; demo batch contains eight prepared invoices |
-| F2 | Capture | Camera photo or PDF; up to 20 invoices per batch; resize images on device before upload |
+| F2 | Capture | Camera photo or PDF; up to 20 invoices per batch; resize raster images on device before upload |
 | F3 | Extraction | Typed invoice fields; code normalizes Arabic digits; validate sums; one retry, then manual review |
 | F4 | Field highlights | Boxes only for fields located by OCR word positions and matched to extracted values; never guess a box |
 | F5 | Four VAT rules and risk | Required details, VAT arithmetic, AED 10,000+ check record, possible duplicate; pure functions and config-driven settings |
 | F6 | Investigator agent | Up to five tool calls per finding; one action from a fixed set; short explanation; log every call |
-| F7 | Number check | Validate every number in agent/Saqr text; one retry, then deterministic template |
+| F7 | Number check | Validate every number in agent/Saqr/report text; one retry, then deterministic template |
 | F8 | VAT-at-risk counter | Sum input VAT for high- and medium-risk invoices; update as each invoice finishes |
-| F9 | Saqr reactions | Mood follows invoice state; one short line per invoice, based on checked explanation |
-| F10 | Supplier message | One message per supplier, English or Arabic; WhatsApp click-to-chat, copy and email fallbacks |
+| F9 | Saqr reactions | Mood follows invoice/batch state; one short line per invoice, based on checked explanation |
+| F10 | Client report | One summary per batch and language, addressed to the client's finance contact, grouped by supplier; include a forward-ready note only for each supplier that needs action; EN/AR; WhatsApp to client, Copy, and email fallbacks |
 | F11 | Test invoices and evaluation | English and bilingual invoices with injected issues and known answers; report accuracy per rule and action |
+
+### F10 — report inclusion policy
+
+| Finding/action | In client summary? | Forward-ready `SupplierNote`? |
+|---|---|---|
+| Ask supplier to reissue (for example, missing/wrong TRN or VAT) | Yes | Yes |
+| Request a supporting document (for example, delivery proof for a large purchase) | Yes | Yes |
+| Possible duplicate | Yes, state that the duplicate was excluded | No |
+| Needs bookkeeper judgment | No; bookkeeper handles it first | No |
+| Invoice in `NEEDS_MANUAL_REVIEW` | No | No |
+| Clear invoice / no open finding | No | No |
+
+The report is not a list of all invoices. It is a client-facing summary of actionable open findings and explicitly excluded duplicates. Do not leak manual-review uncertainty or bookkeeper-only decisions into supplier-facing text.
 
 ### P1 — after the core loop is stable
 
@@ -72,7 +94,7 @@ The six visible workflow steps are documented in [`02-invoice-processing.md`](02
 
 ## Explicit P0 non-goals
 
-Do not assume the current PRD requires authentication, full multi-tenant administration, a tax filing workflow, automatic supplier sending, or a production-grade durable job queue. Add these only after an explicit scope decision.
+Do not assume the current PRD requires authentication, full multi-tenant administration, a tax filing workflow, automatic WhatsApp/email delivery, direct supplier contact by Saqr, or a production-grade durable job queue. Add these only after an explicit scope decision. The client finance contact is the recipient of the report; the supplier receives a note only if the client chooses to forward it.
 
 ## Demo acceptance targets
 
@@ -80,9 +102,9 @@ Do not assume the current PRD requires authentication, full multi-tenant adminis
 |---|---:|---|
 | Rule accuracy | ≥95% per rule | Labelled 30-invoice set; report each rule independently |
 | Correct agent action | ≥85% | Compare selected action with expected action for evaluated findings |
-| Unsupported numeric claims | 0 | Check all numeric tokens in agent explanation and Saqr line against computed facts |
+| Unsupported numeric claims | 0 | Check numeric tokens in agent explanations, Saqr lines, client report and supplier notes against computed facts |
 | Photo-to-reaction time | ≤10 seconds | Upload acceptance to first usable Saqr reaction for one invoice |
-| Live demo | End-to-end on phone | Public HTTPS URL; camera, result, trace when enabled, counter and supplier draft |
+| Live demo | End-to-end on phone | Public HTTPS URL; camera/fallback upload, results, client report and WhatsApp-to-client handoff |
 
 Do not report only one overall accuracy score. Include per-rule results and the ruleset/fixture version.
 
@@ -97,4 +119,4 @@ Do not report only one overall accuracy score. Include per-rule results and the 
 
 ## Trust promise
 
-The product must never trade correctness for a polished demo. Deterministic checks own rule outcomes; AI is advisory; numbers come from validated server facts; uncertain extraction becomes manual review; and missing OCR geometry means no box. See [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md).
+The product must never trade correctness for a polished demo. Deterministic checks own rule outcomes; AI is advisory; numbers come from validated server facts; uncertain extraction becomes manual review; and missing OCR geometry means no box. Client reports and supplier notes use verified fields and pass the same number guard. See [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md).

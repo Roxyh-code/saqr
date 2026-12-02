@@ -1,25 +1,35 @@
 # Saqr
 
-Mobile-first invoice auditing experience for UAE small businesses.
+Mobile-first invoice auditing experience for small UAE businesses.
 
 ## Repository layout
 
-- `web` — Next.js + TypeScript + Tailwind frontend.
-- `api` — FastAPI backend and deterministic invoice-processing domain.
-- `docs` — task-oriented product and technical reference library.
-- `AGENTS.md` — instructions for AI coding agents.
+- `api/` — FastAPI backend, invoice-processing domain, tests, and migrations.
+- `web/` — Next.js + TypeScript + Tailwind frontend.
+- `docs/` — maintained product and engineering reference for developers and AI agents.
+- `.github/` — CI workflows and repository automation.
+- `AGENTS.md` — repository-wide operating instructions for AI coding agents.
 
 ## Local development
 
-Run the API and frontend in separate terminals:
+Run the API from the `api/` directory (Terminal 1):
 
 ```bash
-make api
-make web
+cd api
+uv sync
+uv run fastapi dev app/main.py --host 127.0.0.1 --port 8000
 ```
 
-API docs: <http://127.0.0.1:8000/docs>
-API health: <http://127.0.0.1:8000/api/v1/health>
+Run the frontend from the `web/` directory (Terminal 2):
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+API docs: <http://127.0.0.1:8000/docs><br>
+API health: <http://127.0.0.1:8000/api/v1/health><br>
 Frontend: <http://localhost:3000>
 
-See `api/README.md`, `web/README.md`, and `docs/README.md` for details.
+See [`api/README.md`](api/README.md), [`web/README.md`](web/README.md), and [`docs/README.md`](docs/README.md) for details.

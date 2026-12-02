@@ -1,6 +1,6 @@
 # Saqr — Master Development Plan v0.3
 
-Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independent subtask per PR; settings-only tasks are exceptions. GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
+Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independent subtask per PR; settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
 
 ## Phase 0 — Engineering Foundation
 | ID | Task | Priority | Baseline status |
