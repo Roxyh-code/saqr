@@ -1,0 +1,51 @@
+import type { Batch, Client, ClientReport, InvoiceDetail, InvoiceSummary, Locale, SaqrApi } from "./contracts";
+import { ApiError } from "./http";
+import { demoCases, makeDemoInvoice } from "./fixtures";
+
+type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: number };
+type MockBatch = { clientId: string; items: RecordItem[]; reports: Map<Locale, ClientReport> };
+
+export function createMockApi(now = Date.now): SaqrApi {
+  const clients = new Map<string, Client>();
+  const batches = new Map<string, MockBatch>();
+  let sequence = 0;
+  const next = (kind: string) => "mock-" + kind + "-" + ++sequence;
+  const get = (id: string) => { const b = batches.get(id); if (!b) throw new ApiError("BATCH_NOT_FOUND", 404); return b; };
+  const check = (signal?: AbortSignal) => signal?.throwIfAborted();
+  const visible = (item: RecordItem): InvoiceSummary => now() >= item.readyAt ? { ...item.summary } : { id: item.summary.id, invoice_number: null, status: "EXTRACTING", risk_level: null, input_vat_fils: null };
+  const summary = (id: string): Batch => {
+    const b = get(id);
+    const invoices = b.items.map(visible);
+    const ready = invoices.filter(i => i.status === "READY").length;
+    const manual_review = invoices.filter(i => i.status === "NEEDS_MANUAL_REVIEW").length;
+    const failed = invoices.filter(i => i.status === "FAILED").length;
+    return { id, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed === invoices.length ? "COMPLETED" : "PROCESSING", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), invoices };
+  };
+  return {
+    async createClient(input, signal) { check(signal); const c = { ...input, id: next("client") }; clients.set(c.id, c); return { ...c }; },
+    async createBatch(clientId, signal) { check(signal); if (!clients.has(clientId)) throw new ApiError("CLIENT_NOT_FOUND", 404); const id = next("batch"); batches.set(id, { clientId, items: [], reports: new Map() }); return { id }; },
+    async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), readyAt: now() + (i + 1) * 600 })); },
+    async upload(id, files, signal) {
+      check(signal); const b = get(id);
+      if (!files.length || b.items.length + files.length > 20) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
+      if (files.some(f => !f.type.startsWith("image/") && f.type !== "application/pdf")) throw new ApiError("UPLOAD_TYPE_NOT_ALLOWED", 400);
+      // No OCR in mock mode: user uploads always end in manual review, never fake tax findings.
+      const items: RecordItem[] = files.map(() => {
+        const invoiceId = next("invoice");
+        return { readyAt: now() + 600, summary: { id: invoiceId, invoice_number: null, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null }, detail: { id: invoiceId, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null } };
+      });
+      b.items.push(...items); b.reports.clear();
+      return { batch_id: id, accepted: items.length, invoices: items.map(i => ({ id: i.summary.id, status: "UPLOADED" })) };
+    },
+    async getBatch(id, signal) { check(signal); return summary(id); },
+    async getInvoice(id, signal) { check(signal); for (const b of batches.values()) { const item = b.items.find(i => i.summary.id === id); if (item) return now() >= item.readyAt ? structuredClone(item.detail) : { id, status: "EXTRACTING", extraction: null, findings: [], saqr: null }; } throw new ApiError("INVOICE_NOT_FOUND", 404); },
+    async getReport(id, locale, signal) { check(signal); const report = get(id).reports.get(locale); if (!report) throw new ApiError("REPORT_NOT_FOUND", 404); return structuredClone(report); },
+    async generateReport(id, locale, signal) {
+      check(signal); const b = get(id);
+      if (summary(id).status !== "COMPLETED") throw new ApiError("BATCH_NOT_COMPLETE", 409);
+      const notes = b.items.flatMap(item => item.detail.findings.filter(f => f.rule_id === "R1_REQUIRED_DETAILS").map(f => ({ id: f.id + "-note", supplier_key: "synthetic-supplier", finding_ids: [f.id], body: locale === "ar" ? "مثال تجريبي: يرجى مراجعة بيانات المورد." : "Synthetic example: please review supplier details." })));
+      const report: ClientReport = { id: next("report"), batch_id: id, language: locale, status: "DRAFT", body: locale === "ar" ? "ملخص تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.", supplier_notes: notes };
+      b.reports.set(locale, report); return structuredClone(report);
+    },
+  };
+}
