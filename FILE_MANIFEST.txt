@@ -1,4 +1,4 @@
-AGENTS.md	15932 bytes
+AGENTS.md	16165 bytes
 README.md	975 bytes
 docs/00-product-context.md	9577 bytes
 docs/01-system-architecture.md	9704 bytes
@@ -19,7 +19,8 @@ docs/15-deployment-runbook.md	1759 bytes
 docs/16-design-tokens.md	2033 bytes
 docs/17-accessibility-rtl.md	893 bytes
 docs/18-component-preview.md	875 bytes
-docs/README.md	12035 bytes
+docs/19-frontend-api-contract.md	765 bytes
+docs/README.md	12218 bytes
 docs/adr/README.md	378 bytes
 docs/adr/TEMPLATE.md	199 bytes
 docs/assets/README.md	1329 bytes

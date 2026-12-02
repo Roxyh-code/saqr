@@ -1,0 +1,3 @@
+# Frontend API boundary (2.01–2.02)
+
+Provisional DTOs and runtime decoders mirror the documented example payloads; confirm create responses, upload field name files, report language parameter/body and nested supplier_notes with backend owner. Recent client retrieval, retry, preview, trace and audio are deliberately not invented. Add them when contracts are agreed. Extraction remains unknown-valued fields until its schema is finalized. Unverified Saqr line is discarded; invalid boxes omitted; malformed critical fields fail closed. Risk and amounts are server-owned. No implicit mock fallback, no automatic retries of mutations. API errors contain code/status/request ID rather than raw provider text. No dependencies added. Live integration remains pending.

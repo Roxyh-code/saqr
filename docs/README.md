@@ -133,6 +133,7 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 - [`16-design-tokens.md`](16-design-tokens.md) — semantic token source, palette, and static contrast calculations.
 - [`17-accessibility-rtl.md`](17-accessibility-rtl.md) — accessibility and right-to-left layout foundations; validation remains required in real browsers.
 - [`18-component-preview.md`](18-component-preview.md) — local-only visual fixture and manual review checklist for shared components.
+- [`19-frontend-api-contract.md`](19-frontend-api-contract.md) — provisional frontend DTOs, transport, and runtime decoding; reconcile with backend OpenAPI before live integration.
 - [`adr/README.md`](adr/README.md) and [`adr/TEMPLATE.md`](adr/TEMPLATE.md) — proposed decision-record convention and template.
 
 These are planning and process references. Read the relevant file when needed; they do not imply that proposed tooling, tests, or infrastructure are already implemented.
