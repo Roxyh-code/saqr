@@ -1,0 +1,190 @@
+# 04 — Backend design and deterministic VAT rules
+
+> Source: Saqr Technical Design Document v0.1, §6, pp.10–12; rule semantics require the open confirmations listed below.
+
+## Backend module proposal
+
+The source document proposes the following logical module boundaries. Adapt names to the actual repository rather than forcing a directory migration.
+
+```text
+api/
+  app/
+    main.py
+    api/v1/
+      clients.py
+      batches.py
+      invoices.py
+      findings.py
+      messages.py
+    core/
+      config.py
+      errors.py
+      logging.py
+    schemas/
+      invoice.py
+      batch.py
+      finding.py
+      agent.py
+    models/
+      client.py
+      batch.py
+      invoice.py
+      finding.py
+      agent_run.py
+      supplier_message.py
+    services/
+      processing.py
+      extraction.py
+      normalization.py
+      arithmetic.py
+      field_alignment.py
+      risk.py
+      messaging.py
+    rules/
+      engine.py
+      required_details.py
+      vat_arithmetic.py
+      check_record.py
+      duplicate.py
+      config.yaml
+    agent/
+      investigator.py
+      tools.py
+      number_guard.py
+      prompts/
+    integrations/
+      llm_provider.py
+      ocr_tesseract.py
+      tts_elevenlabs.py
+    repositories/
+  tests/
+  migrations/
+```
+
+## Extraction contract
+
+The vision model should return strict structured data, not prose. Validate using Pydantic. Unknown/unreadable fields remain `null` and must not be guessed. Raw provider output, if retained for debugging, must be access-restricted and sensitive values redacted.
+
+```text
+InvoiceExtraction = {
+    "document_label": str | None,
+    "supplier": {"name": str | None, "address": str | None, "trn": str | None},
+    "buyer": {"name": str | None, "address": str | None, "trn": str | None},
+    "invoice_number": str | None,
+    "invoice_date": date | None,
+    "currency": "AED" | "other" | None,
+    "line_items": [
+        {
+            "description": str | None,
+            "quantity": number | None,
+            "unit_price_fils": int | None,
+            "taxable_amount_fils": int | None,
+            "vat_rate": number | None,
+            "vat_amount_fils": int | None,
+        }
+    ],
+    "subtotal_fils": int | None,
+    "total_vat_fils": int | None,
+    "grand_total_fils": int | None,
+    "source_language": "en" | "ar" | "mixed" | "unknown",
+    "extraction_warnings": [str],
+}
+```
+
+The schema can be simplified for the demo only if all fields required by enabled rules remain available. Convert both Arabic-Indic and Eastern Arabic-Indic digits to canonical numeric values in backend code before arithmetic.
+
+## Normalization and arithmetic validation
+
+1. Preserve original source/display text.
+2. Normalize Unicode, Arabic digit forms, whitespace and punctuation in a separate canonical value.
+3. Recompute each line's taxable amount and VAT using extracted quantity, unit price and the configured VAT rate/rounding policy.
+4. Compare recomputed subtotal, VAT total and grand total with extracted totals.
+5. Keep tolerance and rounding policy explicit in configuration. Do not silently mutate extracted values to make totals match.
+6. On mismatch, retry extraction once with precise validation feedback.
+7. If still inconsistent, transition to `NEEDS_MANUAL_REVIEW` and show the exact mismatch as a review note.
+
+**Money representation:** 1 AED = 100 fils. Use integer fils through extraction DTOs, persistence, calculation, API values and risk aggregation. Format AED only at the presentation edge. Never use floating-point storage for money.
+
+**Open decision:** the applicable VAT rounding behaviour and tolerated arithmetic difference must be confirmed and encoded once.
+
+## Four deterministic rules
+
+The LLM does not determine whether any rule passes. Each rule should be a pure function over validated invoice facts plus a versioned rule configuration.
+
+| Rule | Design intent | Output |
+|---|---|---|
+| `R1_REQUIRED_DETAILS` | Check required invoice details, including required supplier/buyer identification fields such as TRN where applicable. Exact mandatory field list comes from approved configuration. | Finding or pass; field key; evidence; severity |
+| `R2_VAT_ARITHMETIC` | Compare recomputed taxable amounts, VAT and totals with invoice values. | Arithmetic mismatch finding with computed-vs-extracted facts |
+| `R3_CHECK_RECORD` | For purchases at or above AED 10,000, check whether the required verification/check record exists. | Missing-record finding or pass, subject to confirmed legal source |
+| `R4_POSSIBLE_DUPLICATE` | Compare supplier identity, invoice number/date, amount and configured signals against known invoices. | Possible-duplicate finding with candidate references and confidence |
+
+### Regulatory validation gate — do not bypass
+
+The source PRD refers to FTA Decision No. 13 of 2026, but the technical source does **not** provide every mandatory field, exception, effective date, required record format, threshold interpretation or severity mapping. Before treating R1–R4 as legal checks, the team must:
+
+- confirm the exact applicable authority text and relevant effective dates;
+- decide the exact rule cases and exceptions with the product/legal owner;
+- cite the authoritative source in configuration;
+- version the approved rule configuration; and
+- build tests from approved examples.
+
+Do not infer missing legal requirements from this file. This is an engineering design, not tax advice.
+
+## Proposed configuration example (placeholders only)
+
+The following values are copied as an illustrative baseline from the source design. They are **not final legal/product decisions**.
+
+```yaml
+ruleset_version: "demo-2026-12-01"
+currency: "AED"
+large_purchase_threshold_fils: 1000000 # AED 10,000 = 1,000,000 fils
+checks:
+  required_details:
+    enabled: true
+    source_ref: "PENDING_FTA_CONFIRMATION"
+  vat_arithmetic:
+    enabled: true
+    tolerance_fils: 0
+  check_record:
+    enabled: true
+    source_ref: "PENDING_FTA_CONFIRMATION"
+  possible_duplicate:
+    enabled: true
+    match_threshold: 0.90
+severity_map:
+  missing_required_tax_identifier: high
+  vat_total_mismatch: high
+  missing_large_purchase_record: medium
+  possible_duplicate: medium
+```
+
+Before evaluation/demo, confirm the threshold boundary, arithmetic tolerance, duplicate match threshold, mandatory fields and severity mapping. Each rule result should store `rule_id`, `outcome`, `severity`, `evidence`, `source_ref`, `ruleset_version`, and computed facts.
+
+## Risk aggregation
+
+The product counter represents input VAT on HIGH and MEDIUM invoices. Proposed aggregation: count an invoice **once**, not once per finding, when it has at least one open HIGH/MEDIUM finding. If P1 finding acceptance is enabled, recompute against the remaining open findings; remove the invoice's contribution only when no qualifying open finding remains. Keep accepted findings and notes in the audit trail.
+
+Illustrative pseudocode:
+
+```python
+batch_vat_at_risk_fils = sum(
+    invoice.input_vat_fils
+    for invoice in batch.invoices
+    if invoice.status == "READY"
+    and any(
+        finding.status == "OPEN"
+        and finding.severity in {"HIGH", "MEDIUM"}
+        for finding in invoice.findings
+    )
+)
+```
+
+The API owns this calculation; the client only displays the returned amount.
+
+## Separation requirements
+
+- The rule engine owns rule outcome and severity.
+- The agent owns only permitted action selection and concise explanation.
+- The number guard owns acceptance/rejection of generated numeric text.
+- The risk service owns the API-computed batch total.
+- The frontend owns presentation/animation only.

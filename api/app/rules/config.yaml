@@ -1,0 +1,5 @@
+# Legal rule semantics and severity mappings are NOT approved yet.
+# Confirm the applicable UAE FTA source and effective dates before enabling R1-R4.
+ruleset_version: "pending-fta-confirmation"
+currency: "AED"
+checks: {}
