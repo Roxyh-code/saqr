@@ -126,3 +126,14 @@ The source document explicitly leaves the legal meaning and exact application of
 ## December 2 product update
 
 - [Product design delta](10-dec-2-product-updates.md): proposed changes; supersedes conflicting v0.1 proposals for frontend planning pending team confirmation.
+
+## Engineering workflow references
+
+- [Frontend architecture](11-frontend-engineering.md) — frontend implementation boundaries.
+- [Testing strategy](12-testing-strategy.md) — quality gates and Definition of Done.
+- [Master plan](plans/PLAN.md) — stable task IDs and backlog.
+- [Agentic workflow](13-agentic-workflow.md) — implementation and validation loop.
+- [Independent review](14-code-review.md) — review protocol.
+- [ADR convention](adr/README.md) — consequential architecture decisions.
+
+The plan, workflow, review and ADR references require their respective PRs to be merged first. Read only those relevant to the current task.
