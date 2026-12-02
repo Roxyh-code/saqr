@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §§1.1 and 3, pp.2–6.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Architecture at a glance
 
 ![Saqr logical system architecture](assets/system-architecture.png)

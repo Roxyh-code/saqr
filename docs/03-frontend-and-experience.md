@@ -2,15 +2,22 @@
 
 > Source: Saqr Technical Design Document v0.1, §5, pp.8–9; PRD/concept visual guidance.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Screen responsibilities
 
-| Screen | Primary UI | Data needed |
-|---|---|---|
-| Welcome | Start scanning; Try demo batch | Client context/name and create-batch response |
-| Scan | Camera, PDF upload, upload queue, invoice progress, optional animated scan line | Batch ID, upload status, processing status |
-| Invoice detail | Original invoice, field boxes, risk label, issue summary, rule/source detail, “How Saqr checked” trace and Saqr line | Invoice DTO, findings, boxes, facts, trace, locale and mood |
-| Batch results | Risk-sorted list, filters, progress, at-risk total | Batch summary, invoice statuses, severities and totals |
-| Supplier message | One draft per supplier, EN/AR choice, WhatsApp/copy/email actions | Verified supplier grouping and approved templates |
+| Screen | Primary UI |
+|---|---|
+| Welcome | Start scanning; demo batch |
+| Choose client | Client name; recent clients |
+| Scan | Live viewfinder; scan frame; risk counter; shutter; PDF upload |
+| Camera blocked | Permission instructions; upload fallback |
+| Batch in progress | Progress; waiting/checking/ready/manual review/failed; retry |
+| Invoice detail | Highlights; checked line; voice; findings; trace; disclaimer |
+| Needs review | Explain uncertainty; retake or manual check |
+| Batch results | Risk-sorted list; filters; risk total |
+| Report to client | Client contact; findings grouped by supplier |
+| WhatsApp to client | Summary and forward-ready notes; EN/AR; WhatsApp/copy/email |
 
 ## Suggested frontend structure
 
@@ -21,15 +28,17 @@ web/src/
   app/
     page.tsx
     batches/[batchId]/page.tsx
+    clients/new/page.tsx
     invoices/[invoiceId]/page.tsx
-    batches/[batchId]/messages/page.tsx
+    batches/[batchId]/report/page.tsx
   components/
     saqr/Saqr.tsx
     invoice/InvoiceViewer.tsx
     invoice/FieldOverlay.tsx
     batch/RiskCounter.tsx
     batch/ProcessingStatus.tsx
-    messages/SupplierMessageCard.tsx
+    report/ClientReport.tsx
+    report/SupplierNote.tsx
   lib/
     api-client.ts
     types.ts
@@ -114,3 +123,7 @@ interface SaqrProps {
 - UI does not calculate or override VAT amounts, risk totals, rule outcomes or numeric claims.
 - UI only renders confirmed OCR boxes returned by the API.
 - UI only displays the final checked Saqr sentence; it must not render rejected raw model output.
+
+### Dec 2 pose and camera updates
+
+Eight visual poses: calm, thinking, suspicious, alarmed, talking, blink, celebrate, wave. Suspicious uses amber question bubble; alarmed red exclamation and crest; celebrate all-clear batch; wave welcome; blink idle. Proposed implementation separates base mood from transient animation and speech. Prefer live getUserMedia viewfinder with native capture/upload fallback.

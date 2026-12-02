@@ -122,3 +122,8 @@ The explanations in the focused Markdown files are the default source for implem
 ## Critical note about tax rules
 
 The source document explicitly leaves the legal meaning and exact application of R1–R4 open for confirmation against the relevant UAE authority text. Configuration values such as thresholds, tolerances, match scores, and severity mappings are placeholders until approved. Do not treat this documentation set as tax advice or as final statutory interpretation.
+
+## December 2 additions
+
+- [Product design delta](10-dec-2-product-updates.md): latest proposed product changes; takes precedence over conflicting v0.1 guidance for frontend planning.
+- [Frontend engineering](11-frontend-engineering.md): architecture, testing and quality gates.

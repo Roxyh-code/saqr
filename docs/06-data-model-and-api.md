@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §§7–8, pp.13–15.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Persistence baseline
 
 - SQLAlchemy models with UUID identifiers and UTC timestamps.
@@ -14,13 +16,14 @@
 
 | Entity | Important fields | Relationship / notes |
 |---|---|---|
-| `Client` | `id`, `display_name`, `created_at` | One client has many batches. For demo this is a label/context, not a full account or tenant model. |
+| `Client` | `id`, `display_name`, `contact_name`, `contact_whatsapp`, `contact_email`, `created_at` | One client has many batches. For demo this is a label/context, not a full account or tenant model. |
 | `Batch` | `id`, `client_id`, `status`, `currency`, `created_at`, `completed_at` | One batch contains up to 20 invoices; demo batch creates eight prepared invoices. |
 | `Invoice` | `id`, `batch_id`, `file_key`, `original_filename`, `mime_type`, `page_count`, `status`, `risk_level`, `extracted_data_json`, `input_vat_fils`, `created_at` | One batch has many invoices; keep file outside relational row. |
 | `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `evidence_json`, `source_ref`, `ruleset_version`, `risk_contribution_fils` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
 | `AgentRun` | `id`, `invoice_id`, `finding_id`, `status`, `action`, `explanation`, `provider`, `model`, `started_at`, `completed_at` | One run per finding attempt; retain retry/fallback outcome. |
 | `AgentToolCall` | `id`, `agent_run_id`, `sequence`, `tool_name`, `arguments_json`, `result_json`, `status`, `duration_ms` | Ordered agent trace; redact sensitive data where possible. |
-| `SupplierMessage` | `id`, `batch_id`, `supplier_key`, `language`, `body`, `status`, `created_at` | One consolidated draft per supplier and language. Status may include `DRAFT` and optionally `COPIED`/`OPENED` if tracked. |
+| `ClientReport` | `id`, `batch_id`, `language`, `body`, `status`, `created_at` | One per batch per language; DRAFT/OPENED/COPIED. |
+| `SupplierNote` | `id`, `client_report_id`, `supplier_key`, `finding_ids`, `body` | One per supplier needing action. |
 | `FindingAuditEvent` | `id`, `finding_id`, `event_type`, `note`, `created_at` | Append-only audit record for accepted/overridden findings and notes. |
 
 ## Relationships
@@ -31,7 +34,7 @@ Client 1 ---- * Batch 1 ---- * Invoice 1 ---- * InvoiceFinding
                                                    |             +---- * FindingAuditEvent
                                                    +---- * AgentRun ---- * AgentToolCall
 
-Batch 1 ---- * SupplierMessage
+Batch 1 ---- * ClientReport 1 ---- * SupplierNote
 ```
 
 ## Data representation rules
@@ -66,8 +69,8 @@ Paths below are relative to `/api/v1`.
 | `GET` | `/invoices/{invoice_id}` | Extraction, findings, fields, boxes, verified Saqr line and facts | P0 |
 | `GET` | `/invoices/{invoice_id}/trace` | Ordered agent tool trace | P1 |
 | `POST` | `/findings/{finding_id}/accept` | Accept finding with note and recalculate risk | P1 |
-| `GET` | `/batches/{batch_id}/messages` | List consolidated supplier drafts | P0 |
-| `POST` | `/batches/{batch_id}/messages/generate` | Generate/regenerate EN/AR drafts from verified findings | P0 |
+| `GET` | `/batches/{batch_id}/report` | Get client report and supplier notes | P0 |
+| `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate EN/AR client report from verified findings | P0 |
 | `GET` | `/batches/{batch_id}/export.csv` | Download CSV | P2 |
 
 ## Example: upload accepted

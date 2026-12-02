@@ -2,6 +2,10 @@
 
 This file is the **entry point for every AI coding agent** working in this repository. It is intentionally a routing guide, not a copy of the whole technical specification.
 
+## Phase 0 engineering baseline
+
+Read [Dec 2 product updates](docs/10-dec-2-product-updates.md) when changing product flows or contracts, and [frontend engineering standards](docs/11-frontend-engineering.md) for frontend tasks. The updates supersede conflicting v0.1 proposals for frontend planning, pending team confirmation. Do not implement unapproved backend contract changes silently.
+
 ## 1. Read selectively — do not load every document
 
 1. Read this file first.
