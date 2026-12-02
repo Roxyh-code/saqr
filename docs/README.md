@@ -119,7 +119,7 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 
 ## Dated source snapshots
 
-Files under [`source/`](source/) preserve dated publication and decision-record artifacts, including the v0.1/v0.2 technical design documents and the 2 December 2026 decision addendum. They are archival snapshots, not maintained specifications. For current requirements, implementation status, and open decisions, use this document map and the focused `00`–`09` documents; check the repository and tests for what is implemented. Where a snapshot differs, the current source-of-truth order above applies.
+Files under [`source/`](source/) preserve dated publication and decision-record artifacts, including the v0.1/v0.2 technical design documents and the 2 December 2026 decision addendum. They are archival snapshots, not maintained specifications. For current requirements, implementation status, and open decisions, use this map and the relevant focused documents; check the repository and tests for what is implemented. Where a snapshot differs, the current source-of-truth order above applies.
 
 ## Additional proposal and workflow references
 
@@ -130,6 +130,7 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 - [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
 - [`14-code-review.md`](14-code-review.md) — independent review protocol.
 - [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.
+- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source, palette, and static contrast calculations.
 - [`adr/README.md`](adr/README.md) and [`adr/TEMPLATE.md`](adr/TEMPLATE.md) — proposed decision-record convention and template.
 
 These are planning and process references. Read the relevant file when needed; they do not imply that proposed tooling, tests, or infrastructure are already implemented.
