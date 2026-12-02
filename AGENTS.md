@@ -2,6 +2,10 @@
 
 This file is the **entry point for every AI coding agent** working in this repository. It is intentionally a routing guide, not a copy of the whole technical specification.
 
+## Pull request scope
+
+One independently reviewable subtask per branch and PR. Do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
+
 ## 1. Read selectively — do not load every document
 
 1. Read this file first.
