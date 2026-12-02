@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §§12–13 and Appendices A–B, pp.18–20.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Ownership baseline
 
 The product brief assigns Roxy to backend/AI and the teammate to invoice generator, frontend and deployment. The split is subject to final team confirmation.

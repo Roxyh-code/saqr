@@ -2,6 +2,8 @@
 
 > Source: Saqr Technical Design Document v0.1, §§1–2, pp.2–4; source PRD and concept brief referenced by the technical design.
 
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
+
 ## Product summary
 
 **Saqr — The Falcon Who Audits Your Invoices** is a mobile-first web app for bookkeepers serving small UAE businesses. A bookkeeper creates a client batch, photographs or uploads purchase invoices, and receives a structured review result. The system extracts invoice fields, validates arithmetic, runs four deterministic VAT checks, investigates findings with a bounded AI agent, verifies generated numeric claims, and presents a Saqr falcon reaction. The final workflow drafts a correction request for the supplier in English or Arabic.
