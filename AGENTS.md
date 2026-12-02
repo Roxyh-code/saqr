@@ -8,7 +8,7 @@ This file is the **entry point for every AI coding agent** working in this repos
 2. Inspect the repository and the relevant implementation files before making changes. The codebase may differ from the proposed layout in the design documents.
 3. Read only the reference documents needed for the current task using the routing table below.
 4. Read another document only when the implementation crosses that boundary or a referenced decision requires it.
-5. Do not re-read the full `docs/` directory on every prompt. `docs/README.md` is the document map; the focused files are the maintained source of truth. For cross-system work, read the relevant focused documents together rather than relying on a separate master snapshot.
+5. Do not re-read the full `docs/` directory on every prompt. `docs/README.md` is the document map; the focused files are the maintained source of truth. Files under `docs/source/` are dated publication or provenance snapshots, not parallel maintained specifications.
 
 | Task | Read these references |
 |---|---|
@@ -68,7 +68,7 @@ The docs describe the intended design baseline; they do not prove that a feature
 
 When code and docs disagree, do not make a broad corrective change silently. Explain the discrepancy, identify which behaviour is implemented and which behaviour is specified, and make the smallest change consistent with the user's request. Update the relevant docs when the team explicitly changes an accepted decision.
 
-The focused documents in `docs/` are the maintained product and engineering reference. They incorporate the supplied product brief and approved product decisions. Product behaviour, proposed implementation guidance, and unresolved choices are labelled distinctly. There is no separate master snapshot or historical document set to consult; update the owning focused documents when a decision changes.
+The focused documents in `docs/` are the maintained product and engineering reference. They incorporate the supplied product brief and approved product decisions. Product behaviour, proposed implementation guidance, and unresolved choices are labelled distinctly. Dated files under `docs/source/` preserve publication or decision-record provenance; they are not maintained in parallel and do not override the focused documents or current implementation. Update the owning focused documents when a decision changes.
 
 ## 4. Non-negotiable product and engineering boundaries
 
@@ -106,7 +106,7 @@ These constraints apply to every implementation task unless the user explicitly 
 - Proposed aggregation counts an invoice once if it has at least one open HIGH or MEDIUM finding; multiple findings must not double-count that invoice. P1 overrides require recomputation from remaining open findings and an audit event.
 - A `ClientReport` is addressed to the selected client's finance contact. `ClientReport` is one per batch and language; `SupplierNote` is one per supplier that needs reissue/supporting-document action.
 - WhatsApp (`wa.me`) and `mailto:` must target `Client.contact_whatsapp` and `Client.contact_email`, never a supplier. Opening/copying is user-initiated. **Do not automatically send** reports or notes.
-- The client—not Saqr—decides whether to forward a `SupplierNote` to a supplier. Duplicates may be mentioned as excluded in the client summary but receive no supplier note; bookkeeper-judgment and `NEEDS_MANUAL_REVIEW` items are excluded from the report.
+- The client—not Saqr—decides whether to forward a `SupplierNote` to a supplier. Possible duplicates are mentioned as excluded in the client summary but receive no supplier note; bookkeeper-judgment and `NEEDS_MANUAL_REVIEW` items are excluded from the report.
 - Client contact fields, supplier identity, TRN, invoice number, and report placeholders must come from verified data or explicit user-entered fixtures; never infer missing contact details.
 
 ### Trust, errors, and privacy

@@ -72,7 +72,7 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Client finance-contact validation | The new `contact_name`, `contact_whatsapp` and `contact_email` fields need a safe UX and normalization policy | Decide required/optional fields, accepted phone format/country handling, email validation and behaviour when a channel is absent |
 | Report generation contract | The decision defines GET/generate paths and DRAFT/OPENED/COPIED statuses, but not request payload, regeneration/replacement policy or status mutation path | Finalize language selection, idempotency/regeneration policy and the route used to persist OPENED/COPIED |
 | Camera fallback on target phones | The UI prototype uses `getUserMedia` with a scan line; some mobile browsers may behave inconsistently | Use the live viewfinder for the demo; validate on target phones and fall back to native `<input type="file" accept="image/*" capture="environment">` only if support is unreliable |
-| Client-summary vs. supplier-note handoff | The screen shows one client summary plus separate forward-ready supplier notes | Confirm whether the WhatsApp prefill contains only `ClientReport.body` or also concatenates supplier notes; keep notes separately visible/copyable either way |
+| `ClientReport.body` composition | `SupplierNote` records remain separate child records, but the body composition is not settled | Decide whether the body contains only the client summary or also embeds supplier-note text. WhatsApp prefill uses `ClientReport.body` only; do not concatenate the notes a second time. Keep each note separately visible and copyable either way |
 
 ## Known technical risks
 

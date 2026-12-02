@@ -1,6 +1,6 @@
 # Saqr — Product and Technical Design Decisions (2 December 2026)
 
-> This addendum records the product decisions supplied on 2 December 2026. It is controlling wherever the original Technical Design Document v0.1 or the 1 December PRD describes an earlier report recipient, message entity, screen sequence, Saqr mood contract, or camera approach.
+> Archival decision record for product decisions supplied on 2 December 2026. These decisions have been incorporated into the focused documents under `docs/`; use those documents for current requirements and implementation guidance. This record preserves provenance and does not override the current source-of-truth order in [`../README.md`](../README.md).
 
 ## 1. Communication recipient and responsibility
 

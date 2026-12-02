@@ -187,9 +187,9 @@ Illustrative request for the client record; contact fields identify the report r
 
 The example contact values are placeholders only. The API must not infer or fabricate a contact. Confirm validation rules and whether each channel is optional or required before finalizing the schema.
 
-## Example: client report response shape
+## Example: candidate response to report generation
 
-Illustrative shape; values and wording are sample data only.
+This illustrative candidate response is for `POST /batches/{batch_id}/report/generate`, which creates the English and Arabic reports. The exact request and response DTOs remain proposed implementation details. `GET /batches/{batch_id}/report?language=en` retrieves only the selected-language report. Values and wording below are sample data only.
 
 ```json
 {
@@ -223,13 +223,20 @@ Illustrative shape; values and wording are sample data only.
       "body": "...",
       "status": "DRAFT",
       "created_at": "2026-12-02T12:00:00Z",
-      "supplier_notes": []
+      "supplier_notes": [
+        {
+          "id": "<uuid>",
+          "supplier_key": "normalized-supplier-key",
+          "finding_ids": ["<finding-uuid>"],
+          "body": "يرجى إعادة إصدار الفاتورة ... ببيانات ضريبية مصححة."
+        }
+      ]
     }
   ]
 }
 ```
 
-The client report and supplier notes must be generated from verified facts and pass the number guard. `supplier_notes` is a child collection in the response for convenient rendering; persistence remains `ClientReport 1 ---- * SupplierNote`. The exact composition of the WhatsApp prefill is not settled; keep the summary and supplier-note records distinct until the product/API contract is confirmed.
+The client report and supplier notes must be generated from verified facts and pass the number guard. The English and Arabic examples represent the same eligible finding in localized text. `supplier_notes` is a child collection in this proposed response shape for convenient rendering; persistence remains `ClientReport 1 ---- * SupplierNote`. The exact composition of the WhatsApp prefill is not settled; keep the summary and supplier-note records distinct until the product/API contract is confirmed.
 
 ## Existing response contracts remain
 

@@ -36,16 +36,9 @@ The processing pipeline preserves the separation between reading, deterministic 
 
 ## Client report inclusion policy
 
-| Finding/action | Client summary | Supplier note |
-|---|---|---|
-| Supplier must reissue/correct an invoice | Include the supplier, affected invoice(s), issue and requested action | Include a short forward-ready note |
-| Supplier must provide a supporting document | Include the supplier, affected invoice(s), missing document and requested action | Include a short forward-ready note |
-| Possible duplicate | Mention as excluded from the claim/review result | Do not create a note |
-| Needs bookkeeper judgment | Exclude; route back to the bookkeeper | Do not create a note |
-| `NEEDS_MANUAL_REVIEW` invoice | Exclude; keep in the batch review UI | Do not create a note |
-| Clear invoice / no open finding | Exclude | Do not create a note |
+Use the eligibility and inclusion policy in [F10 — report inclusion policy](00-product-context.md#f10--report-inclusion-policy). This processing stage generates a report only after invoice review and passes verified, eligible findings to the report generator.
 
-Only verified invoice/finding fields may populate report templates. Duplicate wording must say it was excluded; it must not ask a supplier to reissue anything. Manual-review and bookkeeper-judgment items must never leak into supplier notes.
+Populate report templates only from verified invoice/finding fields. Report generation must not add or change findings; it consumes the reviewed findings selected by the F10 policy.
 
 ## Invoice lifecycle
 

@@ -1,6 +1,6 @@
 # Saqr documentation map
 
-This directory is the maintained product and engineering reference for Saqr. The focused documents below contain the current design, implementation contracts, approved product behaviour, and unresolved decisions. Keep these focused documents as the single maintained documentation set.
+This directory is the maintained product and engineering reference for Saqr. The focused documents below contain the current design, implementation contracts, approved product behaviour, and unresolved decisions. Keep these focused documents as the single maintained documentation set. Dated files in [`source/`](source/) are publication or provenance snapshots, not a second maintained specification.
 
 ## Source of truth and conflict handling
 
@@ -113,9 +113,13 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 
 ## Diagram guide
 
-- [`assets/architecture.png`](assets/architecture.png) shows the current component and data-flow boundaries; see `01-system-architecture.md`.
+- [`assets/architecture.png`](assets/architecture.png) illustrates the proposed target component and data-flow boundaries; see `01-system-architecture.md` for what is implemented today.
 - [`assets/client-report-flow.png`](assets/client-report-flow.png) shows the client-recipient and client-forwarded supplier-note hand-off; see `02-invoice-processing.md` and `05-agent-and-trust-guardrails.md`.
 - [`assets/README.md`](assets/README.md) explains when to inspect diagrams. Do not load visual assets by default when the text contract is sufficient.
+
+## Dated source snapshots
+
+Files under [`source/`](source/) preserve dated publication and decision-record artifacts, including the v0.1/v0.2 technical design documents and the 2 December 2026 decision addendum. They are archival snapshots, not maintained specifications. For current requirements, implementation status, and open decisions, use this document map and the focused `00`–`09` documents; check the repository and tests for what is implemented. Where a snapshot differs, the current source-of-truth order above applies.
 
 ## Maintenance rules
 

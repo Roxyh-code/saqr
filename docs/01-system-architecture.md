@@ -6,7 +6,7 @@
 
 ![Saqr logical system architecture](assets/architecture.png)
 
-The diagram shows the current API-owned processing pipeline, report generation, `ClientReport` / `SupplierNote` persistence, and user-controlled hand-off to the client. Use the text below as the authoritative component and communication contract.
+The diagram shows the proposed target architecture: an API-owned processing pipeline, report generation, `ClientReport` / `SupplierNote` persistence, and user-controlled hand-off to the client. These report components are not yet implemented in the current repository; use the text below as the proposed component and communication contract.
 
 The system is split into six major areas:
 

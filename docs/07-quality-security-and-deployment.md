@@ -45,7 +45,7 @@
 - State that findings are review flags, not tax advice.
 - Treat manual review as a legitimate result and exclude it from client reports.
 - API computes VAT at risk; never double-count an invoice with multiple findings.
-- Possible duplicates may be mentioned as excluded in the client summary; they must not produce a supplier note.
+- Possible duplicates must be mentioned as excluded in the client summary; they must not produce a supplier note.
 - Only reissue/correction and supporting-document findings produce forward-ready supplier notes. Bookkeeper-judgment findings remain internal.
 
 ## Test invoice generator

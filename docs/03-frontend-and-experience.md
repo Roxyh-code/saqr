@@ -134,7 +134,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 ## Report actions and presentation
 
 - Show the selected client's finance contact clearly before opening an external app.
-- WhatsApp uses `Client.contact_whatsapp`; never substitute a supplier phone number. The exact prefilled content (summary alone or summary plus supplier notes) is still open; keep supplier notes separately visible and copyable until that decision is made.
+- Use the selected client's `contact_whatsapp` field defined in [`06-data-model-and-api.md`](06-data-model-and-api.md#entities). The exact prefilled content (summary alone or summary plus supplier notes) remains open; keep supplier notes separately visible and copyable until that decision is made.
 - Email uses `Client.contact_email` and opens a `mailto:` draft.
 - Copy remains available when there is no valid contact, the external app is unavailable, or the user prefers not to open it.
 - Display supplier notes separately with clear supplier/invoice context and a copy/forward affordance. The client decides whether to forward each note.
