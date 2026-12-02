@@ -1,0 +1,58 @@
+import { invoiceStatuses, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoiceStatus, type UploadReceipt } from "./contracts";
+
+export class ContractError extends Error {
+  constructor(field: string) { super("Invalid API response: " + field); this.name = "ContractError"; }
+}
+function object(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new ContractError("object");
+  return v as Record<string, unknown>;
+}
+function string(v: unknown): string { if (typeof v !== "string") throw new ContractError("string"); return v; }
+function nullable(v: unknown): string | null { return v === null ? null : string(v); }
+function optional(v: unknown): string | null | undefined { return v === undefined ? undefined : nullable(v); }
+function integer(v: unknown): number { if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new ContractError("nonnegative integer"); return v; }
+function oneOf<const T extends readonly string[]>(v: unknown, values: T): T[number] {
+  if (typeof v !== "string" || !values.some(item => item === v)) throw new ContractError("enum");
+  return v as T[number];
+}
+function array<T>(v: unknown, decode: (item: unknown) => T): T[] { if (!Array.isArray(v)) throw new ContractError("array"); return v.map(decode); }
+const status = (v: unknown): InvoiceStatus => oneOf(v, invoiceStatuses);
+export function decodeId(v: unknown) { return { id: string(object(v).id) }; }
+export function decodeClient(v: unknown): Client {
+  const o = object(v); return { id: string(o.id), display_name: string(o.display_name), contact_name: optional(o.contact_name), contact_whatsapp: optional(o.contact_whatsapp), contact_email: optional(o.contact_email) };
+}
+export function decodeBatch(v: unknown): Batch {
+  const o = object(v), p = object(o.progress);
+  const invoices = array(o.invoices, value => {
+    const i = object(value);
+    return { id: string(i.id), invoice_number: nullable(i.invoice_number), status: status(i.status), risk_level: i.risk_level === null ? null : oneOf(i.risk_level, ["HIGH", "MEDIUM", "CLEAR"]), input_vat_fils: i.input_vat_fils === null ? null : integer(i.input_vat_fils) };
+  });
+  return { id: string(o.id), status: string(o.status), currency: oneOf(o.currency, ["AED"]), progress: { total: integer(p.total), ready: integer(p.ready), manual_review: integer(p.manual_review), failed: integer(p.failed) }, vat_at_risk_fils: integer(o.vat_at_risk_fils), invoices };
+}
+function box(v: unknown): FieldBox | null {
+  try {
+    const o = object(v);
+    const coords = [o.x, o.y, o.width, o.height];
+    if (!coords.every(n => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)) return null;
+    const [x, y, width, height] = coords as number[];
+    if (width <= 0 || height <= 0 || x + width > 1 || y + height > 1) return null;
+    return { page: integer(o.page), x, y, width, height };
+  } catch (error) { if (error instanceof ContractError) return null; throw error; }
+}
+function finding(v: unknown): Finding {
+  const o = object(v);
+  return { id: string(o.id), rule_id: string(o.rule_id), severity: oneOf(o.severity, ["HIGH", "MEDIUM"]), status: oneOf(o.status, ["OPEN", "ACCEPTED"]), field_key: nullable(o.field_key), message: string(o.message), boxes: array(o.boxes, box).filter((b): b is FieldBox => b !== null) };
+}
+export function decodeInvoice(v: unknown): InvoiceDetail {
+  const o = object(v);
+  const s = o.saqr == null ? null : object(o.saqr);
+  return { id: string(o.id), status: status(o.status), extraction: o.extraction === null ? null : object(o.extraction), findings: array(o.findings, finding), saqr: s?.line_verified === true ? { mood: oneOf(s.mood, ["calm", "thinking", "suspicious", "alarmed"]), line: string(s.line), line_verified: true } : null };
+}
+export function decodeUpload(v: unknown): UploadReceipt {
+  const o = object(v);
+  return { batch_id: string(o.batch_id), accepted: integer(o.accepted), invoices: array(o.invoices, item => { const i = object(item); return { id: string(i.id), status: status(i.status) }; }) };
+}
+export function decodeReport(v: unknown): ClientReport {
+  const o = object(v);
+  return { id: string(o.id), batch_id: string(o.batch_id), language: oneOf(o.language, ["en", "ar"]), body: string(o.body), status: oneOf(o.status, ["DRAFT", "OPENED", "COPIED"]), supplier_notes: array(o.supplier_notes, v => { const n = object(v); return { id: string(n.id), supplier_key: string(n.supplier_key), finding_ids: array(n.finding_ids, string), body: string(n.body) }; }) };
+}

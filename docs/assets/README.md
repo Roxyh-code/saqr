@@ -1,9 +1,9 @@
-# Reference figures (optional visual verification)
+# Saqr diagrams
 
-These PNGs are extracted directly from the supplied `Saqr_Technical_Design_Document_v0.1.pdf` without redesigning the source figures.
+The diagrams in this directory are optional visual references. Read the linked Markdown contract first; open a diagram only when component relationships, arrows, grouping, or hand-off flow cannot be understood from the text alone.
 
-**AI/developer guidance:** Do not inspect these images by default. Read the linked Markdown explanation first. Open an individual PNG only when a task needs visual information that the Markdown cannot express (for example, exact arrows, spatial grouping, or state-transition paths). The PNGs are supporting evidence, not a replacement for the text specifications.
+- `architecture.png` — proposed target logical architecture, including the API-owned processing pipeline, deterministic rule engine, bounded investigator, report generator, `ClientReport` / `SupplierNote` persistence, and user-controlled client hand-off. Some report components are not yet implemented; see [`../01-system-architecture.md`](../01-system-architecture.md).
+- `architecture-v0.2.png` — versioned figure retained with the v0.2 technical-design publication snapshot; it is byte-identical to `architecture.png` and is not a separate maintained diagram.
+- `client-report-flow.png` — report recipient and client-to-supplier forwarding boundary. The client receives the summary and decides whether to pass each prepared note to a supplier. See [`../02-invoice-processing.md`](../02-invoice-processing.md) and [`../05-agent-and-trust-guardrails.md`](../05-agent-and-trust-guardrails.md).
 
-- `system-architecture.png` — Figure 1, original PDF page 5. Text-first reference: [`../01-system-architecture.md`](../01-system-architecture.md).
-- `six-step-product-workflow.png` — Figure 2, original PDF page 6. Text-first reference: [`../02-invoice-processing.md`](../02-invoice-processing.md) and [`../00-product-context.md`](../00-product-context.md).
-- `invoice-processing-lifecycle.png` — Figure 3, original PDF page 7. Text-first reference: [`../02-invoice-processing.md`](../02-invoice-processing.md).
+The Markdown files define the requirements and are authoritative when a visual detail is ambiguous. Do not infer behaviour from a diagram that the text contract does not support.

@@ -1,26 +1,29 @@
 # 01 — System architecture
 
-> Source: Saqr Technical Design Document v0.1, §§1.1 and 3, pp.2–6.
+> **Design basis:** The approved product requirements and current repository structure. This document defines the proposed system boundaries; unresolved implementation choices remain explicit in [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+
+> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
 
 ## Architecture at a glance
 
-![Saqr logical system architecture](assets/system-architecture.png)
+![Saqr logical system architecture](assets/architecture.png)
 
-**Figure source:** original PDF, page 5, Figure 1. Dashed connections represent optional P1 or user-initiated integrations.
+The diagram shows the proposed target architecture: an API-owned processing pipeline, report generation, `ClientReport` / `SupplierNote` persistence, and user-controlled hand-off to the client. These report components are not yet implemented in the current repository; use the text below as the proposed component and communication contract.
 
-The system is split into five major areas:
+The system is split into six major areas:
 
 1. Mobile web client.
 2. FastAPI application and invoice-processing orchestration.
 3. Deterministic domain modules (normalization, arithmetic, VAT rules, risk calculation, numeric guard).
-4. Persistence (SQLite/SQLAlchemy and invoice file storage for the hackathon demo).
-5. External AI/OCR/voice integrations.
+4. Bounded investigator agent and its read-only tools.
+5. Client-report generation (one report per batch and language, with supplier notes nested under the report).
+6. Persistence (SQLite/SQLAlchemy and private invoice file storage) plus external AI/OCR/voice integrations.
 
 The browser communicates with the API over HTTPS. Provider credentials stay on the server. The LLM client wrapper should centralize provider selection, request timeouts, bounded retries, and logging.
 
 ## Current repository placement
 
-The application directories are top-level siblings; there is no intermediate application-workspace directory. The current repository layout is:
+The application directories are top-level siblings; there is no intermediate application-workspace directory. The repository layout is:
 
 ```text
 saqr/
@@ -38,65 +41,76 @@ saqr/
     package-lock.json
     .env.local.example
   docs/                 # Product and engineering documentation
+  .github/              # GitHub Actions, Dependabot and PR template
   AGENTS.md             # Repository-wide AI-agent instructions
 ```
 
-Use `api/` and `web/` as the working-directory roots for their respective tools and commands. Do not recreate the former nested application-directory layout. The module trees in `03-frontend-and-experience.md` and `04-backend-and-vat-rules.md` are illustrative design structures beneath these actual roots.
+Use `api/` and `web/` as the working-directory roots for their respective tools and commands. Do not recreate the former nested application-directory layout. The module trees in `03-frontend-and-experience.md` and `04-backend-and-vat-rules.md` are design targets beneath these actual roots.
 
 ## Proposed technology baseline
 
 | Layer | Proposed technology | Status / reason |
 |---|---|---|
-| Frontend | Next.js, TypeScript, Tailwind CSS | Proposed baseline; mobile web is sufficient for the demo |
-| Animation | Framer Motion | Proposed baseline for Saqr mood transitions |
-| Backend | FastAPI, Pydantic, SQLAlchemy | Proposed baseline; typed contracts and independently testable Python logic |
-| Demo database | SQLite | Proposed for hackathon speed; store on persistent storage |
-| LLM | One provider wrapper supporting vision, structured output and tool calling | Provider intentionally left configurable (e.g. OpenAI or Anthropic in source design) |
-| OCR | Tesseract, `eng+ara`, word positions | Used for field geometry; cloud OCR is a contingency if quality is poor |
-| Voice | ElevenLabs multilingual TTS | P1, not a P0 dependency |
-| Frontend hosting | Vercel | Proposed target |
+| Frontend | Next.js, TypeScript, Tailwind CSS | Current repository baseline; mobile web is sufficient for the demo |
+| Animation | Motion for React (`motion`) | Installed in the current web manifest; use for Saqr mood transitions if needed |
+| Backend | FastAPI, Pydantic, SQLAlchemy | Current repository dependency baseline; typed contracts and independently testable Python logic |
+| Demo database | SQLite | Proposed for hackathon speed; database and uploads must use persistent storage |
+| LLM | One provider wrapper supporting vision, structured output and tool calling | Provider intentionally configurable; inspect the actual adapter and selected provider before implementation |
+| OCR | Tesseract, `eng+ara`, word positions | Repository has a Tesseract adapter; verify installed language data and coordinate behaviour |
+| Voice | ElevenLabs multilingual TTS | P1; repository has an adapter placeholder, not proof of a configured provider |
+| Frontend hosting | Vercel | Proposed target; not a confirmed deployment decision |
 | API hosting | Render, Railway or Fly | Choose one persistent FastAPI host |
-| CI | GitHub Actions | ruff, mypy, pytest, tsc, ESLint, production build |
+| CI | GitHub Actions | Current workflows target Ruff, mypy, pytest, TypeScript, ESLint and production build |
 
-These are design recommendations, not proof that the repository currently uses these technologies. Inspect the actual dependency manifests and deployment files before making changes.
+These are technology baselines, not proof that every end-to-end feature is implemented or deployed. Inspect the actual dependency manifests and provider configuration before making changes.
 
 ## Component responsibilities and boundaries
 
 | Component | Owns | Must not do |
 |---|---|---|
-| Next.js web app | Capture/upload, batch progress, invoice detail, overlays, Saqr reactions, language selection, supplier-draft actions | Hold provider secrets or decide VAT correctness |
-| FastAPI API | Request validation, record creation, orchestration, stable response DTOs | Expose raw provider responses as the public API contract |
+| Next.js web app | Client selection, capture/upload, batch progress, invoice detail, overlays, Saqr reactions, client report preview, client WhatsApp/copy/email actions | Hold provider secrets, decide VAT correctness, or address a supplier directly |
+| FastAPI API | Request validation, client/batch/invoice/report records, orchestration, stable response DTOs | Expose raw provider responses as the public API contract |
 | Extraction adapter | Call vision-capable model and parse structured output into Pydantic | Treat raw model output as trusted invoice facts |
 | OCR adapter | Recognized words and page-relative coordinates | Guess field boxes from text/layout |
 | Rule engine | Four deterministic checks and severity mapping from versioned config | Ask an LLM to determine rule outcomes |
-| Investigator | Bounded read-only investigation; one allowed action and concise explanation | Edit invoice fields, findings, severity, totals or risk |
-| Number guard | Validate numeric tokens against server-owned facts and apply retry/template fallback | Allow unsupported numbers into final UI text or audio |
-| Persistence | Store clients, batches, invoices, findings, traces and message drafts | Log invoice contents or provider secrets indiscriminately |
+| Investigator | Bounded read-only investigation; one allowed action and concise explanation | Edit invoice fields, findings, severity, totals or risk; write/send messages |
+| Number guard | Validate numeric tokens against server-owned facts and apply retry/template fallback | Allow unsupported numbers into final UI text, audio, client report or supplier note |
+| Client-report generator | Deterministic EN/AR client summary and forward-ready supplier notes from eligible findings | Contact suppliers, invent client contact data, include manual-review items, or bypass the number guard |
+| Persistence | Store clients/contact details, batches, invoices, findings, traces, client reports and supplier notes | Log invoice contents, contact details, complete reports or provider secrets indiscriminately |
+
+## Communication model — mandatory boundary
+
+- The report recipient is the **client's finance contact**, stored on the `Client` record.
+- WhatsApp opens a `wa.me` link addressed only to `Client.contact_whatsapp`; email opens a `mailto:` draft addressed only to `Client.contact_email`.
+- The exact WhatsApp prefill composition (summary alone or summary plus supplier notes) remains an open product/API detail; do not silently assume one.
+- Copy remains available even if a contact field or external app is unavailable.
+- `SupplierNote` is forward-ready text displayed under the client report. The client decides whether and when to forward it to a supplier.
+- Saqr does not send automatically and does not create WhatsApp/email links addressed to suppliers. No WhatsApp Business API is required for this click-to-chat handoff.
 
 ## External integrations
 
 | Integration | Purpose | Required fallback |
 |---|---|---|
-| Vision LLM | Structured extraction; later, agent tool calling | One extraction retry; then manual review if still invalid. Agent failure uses deterministic recommendation template |
+| Vision LLM | Structured extraction; bounded agent reasoning/tool calling | One extraction retry; then manual review if still invalid. Agent failure uses deterministic recommendation template |
 | Tesseract OCR | English/Arabic text and word coordinates | If text/coordinates are weak, omit box while retaining finding |
-| Mock supplier JSON | Hackathon supplier lookup | Explicit “supplier data unavailable”; do not infer status |
+| Mock supplier JSON | Hackathon supplier lookup for investigation | Explicit “supplier data unavailable”; do not infer supplier status or contact details |
 | Similar-invoice lookup | Read-only search of batch/fixture invoices | Return no match below configured confidence threshold |
 | FTA rule source | Approved legal-source excerpt/metadata for investigation trace | Source unavailable must remain explicit; agent must not invent legal citations |
 | ElevenLabs TTS | Speak checked Saqr line (P1) | Keep text visible; retry/replay or remain text-only |
-| WhatsApp/mailto | Open a prepared message in the user's chosen app | Copy fallback; no automated send and no WhatsApp Business API requirement |
+| WhatsApp / `mailto:` | Open a user-controlled hand-off to the **client finance contact** | Copy remains available. User reviews and sends; not automated delivery. Supplier notes are for the client to forward. WhatsApp prefill composition remains open. |
 
 ## Main request and processing boundary
 
-- The client uploads the file and receives created invoice IDs.
-- The API owns lifecycle state and processing orchestration.
-- The extraction provider returns untrusted structured data; Pydantic and deterministic validators gate it.
+- The client uploads an invoice file; the API owns lifecycle state and processing orchestration.
+- Extraction output is untrusted until Pydantic and deterministic validators accept it.
 - OCR provides geometry independently of extraction.
 - The deterministic rule engine runs before the investigator.
-- The investigator can only use bounded tools and return a permitted action.
-- The number guard verifies all user-facing numeric claims before returning them to the client.
+- The investigator can only use bounded read-only tools and return a permitted action.
+- The number guard verifies generated explanations and all report text against the server fact table.
+- The report service groups eligible open findings by normalized supplier identity, creates one client report per batch/language, and creates one supplier note per supplier that needs supplier action.
 - Risk totals are computed by the API.
 
-See [`02-invoice-processing.md`](02-invoice-processing.md) for the full lifecycle, [`04-backend-and-vat-rules.md`](04-backend-and-vat-rules.md) for deterministic domain logic, and [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md) for agent boundaries.
+See [`02-invoice-processing.md`](02-invoice-processing.md) for the lifecycle, [`04-backend-and-vat-rules.md`](04-backend-and-vat-rules.md) for deterministic domain logic, [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md) for report eligibility and agent boundaries, and [`06-data-model-and-api.md`](06-data-model-and-api.md) for the report schema and endpoints.
 
 ## Proposed deployment shape
 

@@ -1,10 +1,10 @@
 # 04 — Backend design and deterministic VAT rules
 
-> Source: Saqr Technical Design Document v0.1, §6, pp.10–12; rule semantics require the open confirmations listed below.
+> **Design basis:** The current backend contracts and the approved invoice/report behaviour documented across this directory.
 
 ## Backend module proposal
 
-The source document proposes the following logical module boundaries. Adapt names to the actual repository rather than forcing a directory migration.
+The design proposes logical module boundaries. Adapt names to the actual repository rather than forcing a directory migration. The report-related paths below replace the former supplier-message module names.
 
 ```text
 api/
@@ -15,23 +15,27 @@ api/
       batches.py
       invoices.py
       findings.py
-      messages.py
+      reports.py
     core/
       config.py
       errors.py
       logging.py
     schemas/
+      client.py
       invoice.py
       batch.py
       finding.py
       agent.py
+      client_report.py
+      supplier_note.py
     models/
       client.py
       batch.py
       invoice.py
       finding.py
       agent_run.py
-      supplier_message.py
+      client_report.py
+      supplier_note.py
     services/
       processing.py
       extraction.py
@@ -39,7 +43,7 @@ api/
       arithmetic.py
       field_alignment.py
       risk.py
-      messaging.py
+      client_report.py
     rules/
       engine.py
       required_details.py
@@ -120,7 +124,7 @@ The LLM does not determine whether any rule passes. Each rule should be a pure f
 
 ### Regulatory validation gate — do not bypass
 
-The source PRD refers to FTA Decision No. 13 of 2026, but the technical source does **not** provide every mandatory field, exception, effective date, required record format, threshold interpretation or severity mapping. Before treating R1–R4 as legal checks, the team must:
+The source PRD refers to FTA Decision No. 13 of 2026, but the current engineering design does **not** provide every mandatory field, exception, effective date, required record format, threshold interpretation or severity mapping. Before treating R1–R4 as legal checks, the team must:
 
 - confirm the exact applicable authority text and relevant effective dates;
 - decide the exact rule cases and exceptions with the product/legal owner;
@@ -132,7 +136,7 @@ Do not infer missing legal requirements from this file. This is an engineering d
 
 ## Proposed configuration example (placeholders only)
 
-The following values are copied as an illustrative baseline from the source design. They are **not final legal/product decisions**.
+The following values are an illustrative implementation baseline. They are **not final legal/product decisions**.
 
 ```yaml
 ruleset_version: "demo-2026-12-01"
@@ -185,6 +189,8 @@ The API owns this calculation; the client only displays the returned amount.
 
 - The rule engine owns rule outcome and severity.
 - The agent owns only permitted action selection and concise explanation.
-- The number guard owns acceptance/rejection of generated numeric text.
+- The number guard owns acceptance/rejection of generated numeric text, including the final client report and supplier notes.
+- The client-report service owns batch/supplier grouping, deterministic English/Arabic templates and report eligibility; it must not decide legal rule outcomes.
 - The risk service owns the API-computed batch total.
 - The frontend owns presentation/animation only.
+- Supplier notes are content for the client to forward. No backend service sends them to suppliers.
