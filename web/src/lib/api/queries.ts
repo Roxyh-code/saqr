@@ -19,7 +19,7 @@ export function clientsQuery(api: Pick<SaqrApi, "listClients">) {
   return queryOptions({ queryKey: queryKeys.clients(), queryFn: ({ signal }) => api.listClients(signal) });
 }
 
-export function batchQuery(api: SaqrApi, id: string) {
+export function batchQuery(api: Pick<SaqrApi, "getBatch">, id: string) {
   return queryOptions({
     queryKey: queryKeys.batch(id),
     queryFn: ({ signal }) => api.getBatch(id, signal),
