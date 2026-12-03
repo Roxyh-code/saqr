@@ -16,3 +16,17 @@ for (const route of ROUTES) {
     });
   }
 }
+
+// Dynamic batch route: create the fixture via the product action in the same browser session.
+for (const width of AUDIT_WIDTHS) {
+  test(`layout audit demo batch at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try demo batch" }).click();
+    await expect(page).toHaveURL(/\/batches\/[^/]+/);
+    await expect(page.getByText("8/8", { exact: true })).toBeVisible({ timeout: 15000 });
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await auditLayout(page)).toEqual([]);
+  });
+}
