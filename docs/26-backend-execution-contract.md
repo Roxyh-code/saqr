@@ -7,7 +7,7 @@ This is the normative MVP engineering contract for schema, APIs, services and te
 | ID | Decision | Contract |
 |---|---|---|
 | D1 | Supplier identity | Prefer a valid normalized UAE TRN; otherwise use a conservative normalized supplier name. Null identity never matches. |
-| D2 | R4 scope | Same client across all retained batches, including other invoices in the current batch. Exclude the current invoice and idempotent replays. Never compare across clients. |
+| D2 | R4 scope | Same client across all retained batches, including distinct invoices in the current batch. Exclude only the invoice resource under evaluation and idempotent replays of that same invoice resource; distinct invoice resources remain candidates even when created by the same batch or upload request. Never compare across clients. |
 | D3 | R3 input | A supporting check-record document is separately uploaded and attached to the invoice. Before R3 runs, the service derives a Boolean `check_record_attached` fact from the persisted records and the active ruleset's accepted document kinds; it is not an extracted invoice field. |
 | D4 | Ruleset | api/app/rules/config.yaml contains executable engineering fixtures only and is explicitly provisional. |
 | D5 | R2 risk principal | Use extracted input VAT (input_vat_fils), not recomputed VAT. Null remains unknown and increments an unquantified count. |
@@ -23,7 +23,7 @@ Preserve source display text. A normalized name is a matching aid, not proof of 
 
 ## 3. R4 duplicate policy
 - Candidate invoices must share a non-null supplier_key and client_id.
-- Search all batches for the client. Exclude the invoice under evaluation, rows from the same idempotent operation, soft-deleted/test-reset data and records without completed extraction facts.
+- Search all retained batches for the client, including distinct invoices created by the same batch or upload request. Exclude the invoice resource under evaluation and any duplicate representation that is only an idempotent replay of that same invoice resource. Do not exclude sibling invoice resources merely because they share a batch, request or idempotency scope. Also exclude soft-deleted/test-reset data and records without completed extraction facts.
 - Compare normalized invoice number, invoice date and grand total in integer fils. Require at least two comparable signals.
 - Provisional equality weights: invoice number 0.40, date 0.20, grand total 0.40; renormalize over available signals. Score >= 0.90 creates POSSIBLE_DUPLICATE.
 - Persist candidate invoice ID, score, compared fields and explanation. Never label confirmed fraud. Possible duplicates are excluded from supplier-action notes.
