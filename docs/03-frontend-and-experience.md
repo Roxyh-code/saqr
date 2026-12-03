@@ -55,7 +55,7 @@ Required route/component names:
 - Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
 - `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
 
-The paths above are a target design, not a claim that these screens exist in the current repository snapshot. The reviewed baseline contains a branded placeholder home, root layout and development component preview; business screens remain to be implemented.
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01 introduces the welcome screen using the existing shell, header, skip link and button primitives. The provisional decorative wave illustration is static; Phase 7 owns final clay artwork and full mood/animation support. Start scanning and Try demo batch remain explicitly disabled until the corresponding client/demo routes are implemented in 3.02–3.05. No backend calls occur on the welcome screen. See [task plan](plans/tasks/3.01-welcome-screen.md) for validation status.
 
 ## Client-state and refresh behaviour
 
