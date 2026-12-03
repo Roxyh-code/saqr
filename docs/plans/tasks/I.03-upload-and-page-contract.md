@@ -1,7 +1,7 @@
 # I.03 — Invoice upload, private storage and page contract
 
 **Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** I.01 and I.02  
-**Read:** 25 Backend contract, 02 Lifecycle, 06 API, 07 File safety.
+**Read:** 26 Backend contract, 02 Lifecycle, 06 API, 07 File safety.
 
 Accept one invoice per multipart file; PDF/JPEG/PNG/WebP; defaults 20 MiB/file, 30 PDF pages, 20 invoices/batch. Validate signature/content, not just extension/MIME. A multipage PDF is one invoice; split PDFs with multiple invoices before upload. Persist InvoicePage with zero-based index, canonical pixel dimensions, private key and MIME. Implement private page streaming and separate R3 CheckRecord upload.
 

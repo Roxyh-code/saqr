@@ -46,6 +46,7 @@ checks:
       invoice_date: 0.20
       grand_total_fils: 0.40
 severity_map:
+  # Missing supplier/buyer TRN is HIGH; every other configured R1 required detail is MEDIUM.
   missing_required_tax_identifier: "HIGH"
   missing_required_detail: "MEDIUM"
   vat_total_mismatch: "HIGH"

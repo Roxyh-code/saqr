@@ -2,7 +2,7 @@
 
 > **Design basis:** The current persistence and API contracts. The active reporting model is `ClientReport` with child `SupplierNote` records; `SupplierMessage` is not part of the target design.
 
-> Proposed Dec 2 contract changes: pending team confirmation.
+> The 2 December product decisions are incorporated in the maintained focused documents. Remaining report-generation and legal-interpretation choices are tracked in [08](08-delivery-and-open-decisions.md); this document owns the data and API inventory.
 
 ## Persistence baseline
 
@@ -62,7 +62,7 @@ The relationship above replaces `Batch 1 ---- * SupplierMessage`. A `SupplierNot
 
 ## Processing identity and consistency (proposed)
 
-B.05 requires agreed operation identity and atomic uniqueness for retried mutations, attempt identity for stale-result rejection, and report uniqueness; see [02](02-invoice-processing.md#idempotency-and-pipeline-recovery). B.02 run events, B.03 role-bound fact references and B.04 budget usage are internal persistence contracts; choose concrete columns/schema with the backend owner. Do not expose raw model requests, private prompts or unrestricted traces. Header names, conflict response and retention/recovery policy remain to be agreed; do not silently change public DTOs.
+B.05 requires operation identity and atomic uniqueness for retried mutations, attempt identity for stale-result rejection, and report uniqueness; see [02](02-invoice-processing.md#idempotency-and-pipeline-recovery). B.02 run events, B.03 role-bound fact references and B.04 budget usage are internal persistence contracts; choose concrete columns/schema with the backend owner. Do not expose raw model requests, private prompts or unrestricted traces. General mutation endpoints still need operation-specific header, conflict, retention and recovery decisions. The report-event endpoint is the exception: its `Idempotency-Key`, scope, replay and conflict semantics are normative in [26](26-backend-execution-contract.md).
 
 ## API conventions
 
@@ -92,7 +92,7 @@ Paths below are relative to `/api/v1`.
 | `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate report(s) from eligible verified findings; exact per-language versus dual-language request/response remains open | P0 |
 | `GET` | `/batches/{batch_id}/export.csv` | Download CSV | P2 |
 
-Additional endpoints required by [25](25-backend-execution-contract.md): GET /invoices/{invoice_id}/pages/{page_index} (private page retrieval), POST /invoices/{invoice_id}/check-records (R3 evidence), POST /invoices/{invoice_id}/retry (retryable FAILED only), and POST /reports/{report_id}/events (OPENED/COPIED local actions).
+Additional endpoints required by [26](26-backend-execution-contract.md): GET /invoices/{invoice_id}/pages/{page_index} (private page retrieval), POST /invoices/{invoice_id}/check-records (R3 evidence), POST /invoices/{invoice_id}/retry (retryable FAILED only), and POST /reports/{report_id}/events (OPENED/COPIED local actions).
 
 The message endpoints are explicitly renamed:
 

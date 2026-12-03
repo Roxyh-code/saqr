@@ -1,6 +1,6 @@
 # 04 — Backend design and deterministic VAT rules
 
-> **Design basis:** The current backend contracts and the approved invoice/report behaviour documented across this directory. Implementation decisions that close schema ambiguities are centralized in [25 — Backend execution contract](25-backend-execution-contract.md).
+> **Design basis:** The current backend contracts and the approved invoice/report behaviour documented across this directory. Implementation decisions that close schema ambiguities are centralized in [26 — Backend execution contract](26-backend-execution-contract.md).
 
 ## Backend module proposal
 

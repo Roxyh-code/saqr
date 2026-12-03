@@ -1,7 +1,7 @@
 # I.01 — PostgreSQL foundation and migrations
 
 **Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** None  
-**Read:** 25 Backend contract, 06 Data/API, 07 Deployment.
+**Read:** 26 Backend contract, 06 Data/API, 07 Deployment.
 
 Goal: use PostgreSQL only for local development, CI and deployment, with shared SQLAlchemy sessions and working Alembic metadata.
 

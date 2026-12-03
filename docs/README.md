@@ -155,7 +155,7 @@ The archived **Saqr Technical Design Document v0.1** PDF is retained under `sour
 ## Canonical ownership of cross-cutting contracts
 
 - Product inclusion/exclusion policy: 00; user-facing screens/interaction: 03.
-- Backend schema, normalization, PostgreSQL transaction/concurrency and upload/API decisions: 25; wire model inventory: 06.
+- Backend schema, normalization, PostgreSQL transaction/concurrency and upload/API decisions: 26; wire model inventory: 06.
 - Extraction reliability/R2 and risk computation: 04; lifecycle and mutation recovery (B.05): 02; wire and persistence contracts: 06.
 - Investigator constraints B.01–B.04 and checked text: 05; pipeline metrics and evaluation: 07.
 - Unresolved choices and ownership: 08; task IDs and implementation backlog: PLAN.

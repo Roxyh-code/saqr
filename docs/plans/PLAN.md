@@ -80,12 +80,14 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 - [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
 
 ### Ibrahim — Backend and deterministic business logic
-- [ ] I.01 DB/session/models/migrations and client/batch/demo API contracts (P0).
-- [ ] I.02 Safe file storage/upload, atomic 20-invoice cap, job lifecycle and AI service integration (P0).
-- [ ] I.03 Normalization, Arabic digits, integer-fils arithmetic, R1–R4, evidence and rule tests; agree legal sources (P0).
-- [ ] I.04 Risk classification/aggregation, duplicate queries, batch/invoice/retry APIs (P0).
-- [ ] I.05 Persist results/traces/checkpoints, B.05 recovery/idempotency, report grouping/persistence/API (P0).
-- [ ] I.06 Synthetic invoice generator and 30-invoice golden dataset preparation, backend tests/OpenAPI/deployment (P0).
+- [ ] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0).
+- [ ] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0).
+- [ ] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0).
+- [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0).
+- [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0).
+- [ ] I.06 API/DTO/error contracts, report events, frontend integration and end-to-end backend validation (P0).
+
+See the I.01–I.06 task plans below for sequencing, dependencies and acceptance criteria. Do not use the older task boundaries from the historical phase checklist.
 
 ## Subsequent phases
 

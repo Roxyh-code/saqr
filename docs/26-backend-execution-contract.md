@@ -1,4 +1,4 @@
-# 25 — Backend execution contract
+# 26 — Backend execution contract
 
 **Baseline:** 3 December 2026 · **Owner:** Ibrahim · **Priority:** P0  
 This is the normative MVP engineering contract for schema, APIs, services and tests. It does not constitute UAE tax/legal approval. R1–R4 remain provisional until the product/legal owner confirms the applicable FTA source, effective dates, exceptions and examples.
@@ -8,7 +8,7 @@ This is the normative MVP engineering contract for schema, APIs, services and te
 |---|---|---|
 | D1 | Supplier identity | Prefer a valid normalized UAE TRN; otherwise use a conservative normalized supplier name. Null identity never matches. |
 | D2 | R4 scope | Same client across all retained batches, including other invoices in the current batch. Exclude the current invoice and idempotent replays. Never compare across clients. |
-| D3 | R3 input | A supporting check-record document is separately uploaded and attached to the invoice. R3 receives a persisted check_record_attached fact; it is not an extracted invoice field. |
+| D3 | R3 input | A supporting check-record document is separately uploaded and attached to the invoice. Before R3 runs, the service derives a Boolean `check_record_attached` fact from the persisted records and the active ruleset's accepted document kinds; it is not an extracted invoice field. |
 | D4 | Ruleset | api/app/rules/config.yaml contains executable engineering fixtures only and is explicitly provisional. |
 | D5 | R2 risk principal | Use extracted input VAT (input_vat_fils), not recomputed VAT. Null remains unknown and increments an unquantified count. |
 
@@ -92,10 +92,11 @@ All paths are relative to /api/v1.
 | POST | /reports/{report_id}/events | Persist OPENED or COPIED local action; no delivery claim |
 
 Report event contract:
-- Require an `Idempotency-Key` request header scoped by `(client_id, operation=report_event, report_id)`. Persist the report ID as `scope_resource_id` so the same key may safely be reused for a different report. The JSON body is {"event_type":"OPENED"} or {"event_type":"COPIED"}.
-- Return HTTP 201 for a newly recorded event and HTTP 200 for an exact idempotent replay. Response: {"report_id":"<uuid>","event_id":"<uuid>","event_type":"OPENED|COPIED","status":"OPENED|COPIED","recorded_at":"<UTC ISO-8601>","replayed":false}. For replay, return the original event with the current non-regressing report status and replayed=true.
-- A reused key with a different event body returns IDEMPOTENCY_KEY_REUSED (409). Distinct keys represent distinct local actions and may append distinct events.
-- Status transitions are monotonic: DRAFT → OPENED → COPIED, or DRAFT → COPIED. A later OPENED event never downgrades COPIED. Neither event implies WhatsApp/email delivery; SENT is not a valid status.
+- Require an `Idempotency-Key` request header scoped by `(client_id, operation=report_event, report_id)`. Persist the report ID as `scope_resource_id` so the same key may safely be reused for a different report. The JSON body MUST be one of `{"event_type":"OPENED"}` or `{"event_type":"COPIED"}`.
+- Return HTTP 201 for a newly recorded event and HTTP 200 for an exact idempotent replay. Example response for a new OPENED event: `{"report_id":"<uuid>","event_id":"<uuid>","event_type":"OPENED","status":"OPENED","recorded_at":"<UTC ISO-8601>","replayed":false}`. For a new COPIED event, `event_type` and `status` are `COPIED`.
+- Status transitions are monotonic: DRAFT → OPENED → COPIED, or DRAFT → COPIED. A later OPENED event is still appended but never downgrades COPIED; its response has `event_type: OPENED` and `status: COPIED`.
+- For an exact replay, return the original event with the current non-regressing report status and `replayed: true`. Reusing a key with a different event body returns `IDEMPOTENCY_KEY_REUSED` (409). Distinct keys represent distinct local actions and may append distinct events.
+- Append the event, update the report's denormalized status, and persist the idempotency result in one database transaction. Neither event implies WhatsApp/email delivery; `SENT` is not a valid status.
 
 Keep existing client/batch/invoice/report/trace endpoints. Stable error catalogue and HTTP mapping:
 REQUEST_VALIDATION_FAILED 422; UPLOAD_TYPE_NOT_ALLOWED 415; UPLOAD_INVALID_CONTENT 422; UPLOAD_TOO_LARGE 413; PDF_PAGE_LIMIT_EXCEEDED 422; BATCH_LIMIT_REACHED 409; IDEMPOTENCY_KEY_REUSED 409; DEMO_BATCH_NOT_EMPTY 409; INVOICE_NOT_RETRYABLE 409; RESOURCE_NOT_FOUND 404; REPORT_EVENT_INVALID 422; PROVIDER_TIMEOUT 504; PROVIDER_UNAVAILABLE 503; RATE_LIMITED 429; INTERNAL_ERROR 500.
