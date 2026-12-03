@@ -33,7 +33,7 @@ test("denied camera offers native and regular file selection without upload", as
   await expect(page.getByText("example.pdf", { exact: true })).toBeVisible();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review batch" })).toBeDisabled();
-  await page.getByLabel("Choose photos or PDFs").setInputFiles(Array.from({ length: 20 }, (_, index) => ({ name: `example-${index}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\\n%%EOF") })));
+  await page.getByLabel("Choose photos or PDFs").setInputFiles(Array.from({ length: 20 }, (_, index) => ({ name: `example-${index}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") })));
   await expect(page.getByText("You can add up to 20 invoices per batch.")).toBeVisible();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await expect(page.getByText(/mock mode|coming next/i)).toHaveCount(0);
