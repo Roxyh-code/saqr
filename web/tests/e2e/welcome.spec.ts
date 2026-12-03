@@ -5,7 +5,7 @@ test("welcome renders the approved mobile entry without overflow", async ({ page
   await expect(page.getByRole("heading", { name: "One wrong digit. Thousands lost." })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Start scanning" })).toHaveAttribute("href", "/clients");
-  await expect(page.getByRole("button", { name: "Try demo batch" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Try demo batch" })).toBeEnabled();
   await expect(page.getByText(/coming next/i)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   for (const name of ["Start scanning", "Try demo batch"]) {

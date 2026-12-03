@@ -2,8 +2,9 @@ import { AppShell } from "@/components/layout/AppShell";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { SaqrStage } from "@/components/saqr/SaqrStage";
-import { Button, IconButton } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/Button";
 import { PrimaryCTALink } from "@/components/ui/PrimaryCTA";
+import { DemoEntry } from "@/components/batch/DemoEntry";
 
 export default function Home() {
   return (
@@ -24,9 +25,7 @@ export default function Home() {
       footer={
         <div className="grid gap-2">
           <PrimaryCTALink href="/clients">Start scanning</PrimaryCTALink>
-          <Button disabled title="Demo batch is not available" variant="text" className="w-full">
-            Try demo batch
-          </Button>
+          <DemoEntry />
         </div>
       }
     >
