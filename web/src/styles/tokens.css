@@ -1,6 +1,12 @@
 /* Saqr design tokens: semantic roles, not invoice state logic. */
 :root {
   --saqr-background: #F7EEDF;
+  --saqr-desktop-background: #E2E5E0;
+  --saqr-app-max-width: 26.875rem;
+  --saqr-page-gutter: 1.5rem;
+  --saqr-page-gutter-compact: 1rem;
+  --saqr-section-gap: 1.5rem;
+  --saqr-primary-action-height: 3.75rem;
   --saqr-foreground: #123B3A;
   --saqr-surface: #FFFDF8;
   --saqr-surface-accent: #BFE3DC;

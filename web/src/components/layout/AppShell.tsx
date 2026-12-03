@@ -8,12 +8,12 @@ interface AppShellProps {
 
 export function AppShell({ children, header, footer }: AppShellProps) {
   return (
-    <div className="mx-auto flex min-h-0 w-full flex-1 max-w-screen-md flex-col bg-background text-foreground">
-      {header != null && <header className="px-4 py-3 sm:px-6">{header}</header>}
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-4 outline-none sm:px-6">
+    <div className="saqr-app-shell mx-auto flex w-full flex-1 flex-col bg-background text-foreground">
+      {header != null && <header className="saqr-app-header">{header}</header>}
+      <main id="main-content" tabIndex={-1} className="saqr-app-main flex min-w-0 flex-1 flex-col outline-none">
         {children}
       </main>
-      {footer != null && <footer className="px-4 py-3 sm:px-6">{footer}</footer>}
+      {footer != null && <footer className="saqr-app-footer">{footer}</footer>}
     </div>
   );
 }

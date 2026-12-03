@@ -21,3 +21,65 @@ body {
   padding-left: env(safe-area-inset-left, 0px);
   box-sizing: border-box;
 }
+
+/* The app owns a phone-sized content grid, even on a desktop browser. */
+@media (min-width: 431px) {
+  body {
+    background: var(--saqr-desktop-background);
+  }
+}
+
+.saqr-app-shell {
+  max-width: var(--saqr-app-max-width);
+  container-type: inline-size;
+  --page-gutter: var(--saqr-page-gutter);
+}
+
+@media (max-width: 359px) {
+  .saqr-app-shell {
+    --page-gutter: var(--saqr-page-gutter-compact);
+  }
+}
+
+.saqr-app-header,
+.saqr-app-main,
+.saqr-app-footer {
+  padding-inline: var(--page-gutter);
+}
+
+.saqr-app-header {
+  padding-block: 1.5rem 0.75rem;
+}
+
+.saqr-app-main {
+  padding-block: 1rem;
+}
+
+.saqr-app-footer {
+  padding-block: 0.5rem 1.25rem;
+}
+
+/* Hero uses intrinsic height on short screens and gives extra space to artwork. */
+.saqr-welcome-hero {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--saqr-section-gap);
+  min-width: 0;
+}
+
+.saqr-welcome-heading {
+  font-size: 2.5rem;
+  font-size: clamp(2rem, 13.333cqi, 3.25rem);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.saqr-welcome-art {
+  display: grid;
+  flex: 1 0 auto;
+  align-items: center;
+  min-width: 0;
+}

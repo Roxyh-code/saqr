@@ -19,6 +19,10 @@
 
 The supplier is not the destination of screen 8. The WhatsApp action is addressed to the **client's finance contact**. Supplier notes are displayed as forward-ready content for the client to pass on.
 
+## Shared visual layout
+
+All product screens follow [24 — UI layout standards](24-ui-layout-standards.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
+
 ## Suggested frontend structure
 
 This is the intended structure under the actual top-level `web/` project root. Use the client-report route and components; do not retain a supplier-addressed messaging flow.
