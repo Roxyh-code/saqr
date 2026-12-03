@@ -85,7 +85,7 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 | [`07-quality-security-and-deployment.md`](07-quality-security-and-deployment.md) | File safety, privacy, tests, evaluation, CI and deployment | Test matrix, 9.05 observability, 9.08 evaluation harness, environment variables, smoke test |
 | [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md) | Ownership, delivery plan, definition of done and unresolved choices | Critical path, risks, product/legal/API decisions that require confirmation |
 | [`09-tech-stack-reference.md`](09-tech-stack-reference.md) | Official external technology references | Frontend/backend frameworks, OCR/LLM/TTS, tests, CI, hosting, documentation retrieval |
-| [`25-backend-execution-contract.md`](25-backend-execution-contract.md) | Normative backend execution and persistence contract | Supplier identity, R2/R3/R4 decisions, schema/statuses, API additions, uploads, PostgreSQL transactions and Alembic |
+| [`26-backend-execution-contract.md`](26-backend-execution-contract.md) | Normative backend execution and persistence contract | Supplier identity, R2/R3/R4 decisions, schema/statuses, API additions, uploads, PostgreSQL transactions and Alembic |
 
 ## Task-based routing
 
@@ -98,7 +98,7 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 | Change extraction, arithmetic, VAT rules or risk calculation | `04-backend-and-vat-rules.md` + `02-invoice-processing.md` |
 | Change agent tools, prompts, action selection or numeric claims | `05-agent-and-trust-guardrails.md`; add `04-backend-and-vat-rules.md` for rule semantics |
 | Generate reports or supplier notes | `05-agent-and-trust-guardrails.md` + `06-data-model-and-api.md`; add `02-invoice-processing.md` for eligibility/timing |
-| Change models, migrations, endpoints or DTOs | `06-data-model-and-api.md` + `25-backend-execution-contract.md` + the owning domain document |
+| Change models, migrations, endpoints or DTOs | `06-data-model-and-api.md` + `26-backend-execution-contract.md` + the owning domain document |
 | Add tests or evaluation fixtures | `07-quality-security-and-deployment.md` + the feature document under test |
 | Change hosting, environment, logs or secrets | `07-quality-security-and-deployment.md` + `01-system-architecture.md` |
 | Plan delivery or resolve open decisions | `00-product-context.md` + `08-delivery-and-open-decisions.md` |

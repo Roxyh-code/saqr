@@ -129,4 +129,4 @@ See [`02-invoice-processing.md`](02-invoice-processing.md) for the lifecycle, [`
 - Invoice files: persistent upload volume for demo; private object storage is the proposed production direction.
 - LLM/OCR/TTS: invoked from backend only, with timeouts and usage limits.
 
-PostgreSQL is the only supported relational database. Session, migration and concurrency requirements are defined in [25 — Backend execution contract](25-backend-execution-contract.md). Deployment details are in [07](07-quality-security-and-deployment.md).
+PostgreSQL is the only supported relational database. Session, migration and concurrency requirements are defined in [26 — Backend execution contract](26-backend-execution-contract.md). Deployment details are in [07](07-quality-security-and-deployment.md).

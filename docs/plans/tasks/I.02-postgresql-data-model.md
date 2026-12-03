@@ -1,6 +1,6 @@
 # I.02 — PostgreSQL data model and constraints
 
-**Owner:** Ibrahim · P0 · **Status:** Pending  
+**Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** I.01  
 **Read:** 25 Backend contract, 06 Data/API.
 
 Implement Client, Batch, Invoice, InvoicePage, CheckRecord, InvoiceFinding, AgentRun, AgentToolCall, ProcessingAttempt, IdempotencyRecord, ClientReport, SupplierNote, ReportStatusEvent and FindingAuditEvent on the shared Declarative Base.

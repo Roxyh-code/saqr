@@ -20,7 +20,7 @@
 | `Client` | `id`, `display_name`, `contact_name`, `contact_whatsapp`, `contact_email`, `created_at` | One client has many batches. Contact fields identify the client's finance contact (the report recipient), never a supplier contact. |
 | `Batch` | `id`, `client_id`, enum `status`, `currency`, `created_at`, `completed_at`, `demo_seed_version` | One batch contains up to 20 invoices; demo batch creates eight prepared invoices. |
 | `Invoice` | `id`, `batch_id`, file metadata, enum `status`, derived `risk_level`, `extracted_data_json`, nullable `input_vat_fils`, normalized `supplier_key`, `current_attempt_id`, timestamps | One batch has many invoices; keep file outside relational row. |
-| `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `message`, `message_template_id`, `boxes_json` (JSONB), `evidence_json`, `source_ref`, `ruleset_version`, `risk_contribution_fils` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
+| `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `message`, `message_template_id`, `boxes_json` (JSONB), `evidence_json`, `source_ref`, `ruleset_version` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
 | `AgentRun` | `id`, `invoice_id`, `finding_id`, `status`, `action`, `explanation`, `provider`, `model`, `saqr_mood`, `saqr_line`, `line_verified`, `template_id`, `fact_refs_json` (JSONB), timestamps | One run per finding attempt; retain retry/fallback outcome and checked display contract. |
 | `AgentToolCall` | `id`, `agent_run_id`, `sequence`, `tool_name`, `arguments_json`, `result_json`, `status`, `duration_ms` | Ordered agent trace; redact sensitive data where possible. |
 | `InvoicePage` | `id`, `invoice_id`, `page_index`, `width_px`, `height_px`, `file_key`, `mime_type` | Canonical page dimensions for viewer/OCR overlays; unique invoice/page. |
@@ -101,7 +101,7 @@ The message endpoints are explicitly renamed:
 | `GET /batches/{id}/messages` | `GET /batches/{id}/report` |
 | `POST /batches/{id}/messages/generate` | `POST /batches/{id}/report/generate` |
 
-The product decision specifies report retrieval and generation paths but does not define the exact mutation endpoint/payload for persisting `OPENED` and `COPIED`. Decide that contract before implementing persisted status updates; do not invent a route by copying the old `/messages` endpoints.
+Persist report-local `OPENED` and `COPIED` actions through `POST /reports/{report_id}/events`. Send an `Idempotency-Key` header and a JSON body containing `event_type: OPENED | COPIED`. Events are append-only; report status never moves backwards. See [26](26-backend-execution-contract.md) for the complete request, response and replay contract. These events never indicate message delivery.
 
 ## Upload response example
 

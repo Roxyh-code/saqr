@@ -193,15 +193,15 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ## Backend implementation plans I.01–I.06
 
-The normative backend contract is [25 — Backend execution contract](../25-backend-execution-contract.md). These task plans are mandatory before implementation; update status and acceptance evidence here and in the implementing PR.
+The normative backend contract is [26 — Backend execution contract](../26-backend-execution-contract.md). These task plans are mandatory before implementation; update status and acceptance evidence here and in the implementing PR.
 
-| Task | Owner | Priority | Status | Plan |
+| Task | Owner | Priority | Status | Dependencies | Plan |
 |---|---|---|---|---|
-| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Pending | [Task plan](tasks/I.01-postgresql-foundation.md) |
-| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Pending | [Task plan](tasks/I.02-postgresql-data-model.md) |
-| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Pending | [Task plan](tasks/I.03-upload-and-page-contract.md) |
-| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
-| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
-| I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
+| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Pending | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
+| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Pending | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
+| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Pending | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
+| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
+| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
+| I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | I.02–I.05 + frontend DTO review | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
 
-A task plan being present does not mean implementation has started or passed validation. No implementation starts before the matching plan and cross-owner DTO/evidence dependencies are reviewed.
+Execution order: complete I.01 first; I.02 follows it. I.03 and I.04 may proceed in parallel after I.02 because I.04 rule functions are pure, but R3 integration consumes the I.02 CheckRecord model. I.05 integrates I.01–I.04. I.06 integrates the resulting backend contracts with the frontend DTO owner. A task plan being present does not mean implementation has started or passed validation. No implementation starts before the matching plan and cross-owner DTO/evidence dependencies are reviewed.

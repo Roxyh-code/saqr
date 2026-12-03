@@ -26,4 +26,4 @@ uv run ruff check .
 uv run mypy app
 ```
 
-Model, session, migration, domain and route modules remain scaffolds where implementation is pending. The VAT YAML is a provisional engineering fixture, not an approved legal ruleset. See docs/25-backend-execution-contract.md and docs/plans/PLAN.md.
+Model, session, migration, domain and route modules remain scaffolds where implementation is pending. The VAT YAML is a provisional engineering fixture, not an approved legal ruleset. See docs/26-backend-execution-contract.md and docs/plans/PLAN.md.

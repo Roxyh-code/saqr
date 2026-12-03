@@ -30,7 +30,7 @@ checks:
     rounding: "ROUND_HALF_UP"
   check_record:
     enabled: true
-    input_fact: "check_record_attached"
+    # True only when an attached CheckRecord has an accepted document_kind.\n    input_fact: "check_record_attached"
     threshold_fils: 1000000
     comparison: "greater_than_or_equal"
     accepted_document_kinds: ["purchase_verification_record"]
@@ -46,6 +46,7 @@ checks:
       grand_total_fils: 0.40
 severity_map:
   missing_required_tax_identifier: "HIGH"
+  missing_required_detail: "MEDIUM"
   vat_total_mismatch: "HIGH"
   missing_large_purchase_record: "MEDIUM"
   possible_duplicate: "MEDIUM"

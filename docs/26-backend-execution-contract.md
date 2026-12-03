@@ -34,7 +34,7 @@ Weights/threshold are engineering fixtures; validate against labelled data and o
 ## 4. R3 supporting check record
 Introduce CheckRecord linked to Invoice with private file_key, filename, MIME, page count, document kind, upload timestamp and review/verification state. Upload via POST /invoices/{invoice_id}/check-records.
 
-R3 is a pure function of validated invoice facts, a boolean check_record_attached fact and ruleset; it must not query the database. MVP semantics check presence only, not legal sufficiency, validity, payment or authenticity. Provisional threshold: 1,000,000 fils (AED 10,000), inclusive. Qualifying transaction basis, accepted document types and threshold need legal confirmation.
+`check_record_attached` is a derived fact: it is true only when at least one CheckRecord is attached to the invoice and its `document_kind` is listed in `accepted_document_kinds` for the active ruleset. A generic attachment or unsupported document kind does not qualify. Derive this fact from persisted records before calling R3; the rule function itself remains pure and does not query the database. MVP semantics check accepted-kind presence only, not legal sufficiency, validity, payment or authenticity. Provisional threshold: 1,000,000 fils (AED 10,000), inclusive. Qualifying transaction basis, accepted document types and threshold need legal confirmation.
 
 ## 5. Provisional ruleset and legal gate
 The YAML fixture must contain required-field examples, R2 tolerance/rounding, R3 threshold/input fact, R4 scope/weights and severity map. Development values:
@@ -43,7 +43,7 @@ The YAML fixture must contain required-field examples, R2 tolerance/rounding, R3
 - R2 absolute tolerance 1 fils; each line VAT uses ROUND_HALF_UP, then rounded lines are summed. Never rewrite extracted source values.
 - R3 threshold 1,000,000 fils inclusive; attachment presence is the fixture input.
 - R4 same-client/all-batch scope, minimum two comparable signals, threshold 0.90, weights 0.40/0.20/0.40.
-- Provisional severity: missing required tax identifier HIGH; VAT mismatch HIGH; missing qualifying record MEDIUM; possible duplicate MEDIUM.
+- Provisional severity: missing supplier/buyer TRN HIGH; any other missing required detail MEDIUM; VAT mismatch HIGH; missing qualifying record MEDIUM; possible duplicate MEDIUM.
 
 Persist ruleset_version and source reference on each finding. Before customer-facing legal claims, replace provisional values with a reviewed, versioned ruleset citing the primary FTA source and effective date.
 
@@ -74,7 +74,7 @@ Boxes use normalized x/y/width/height in [0,1], zero-based page index, field_key
 Enums:
 - Batch: CREATED, PROCESSING, COMPLETED, COMPLETED_WITH_REVIEW, FAILED.
 - Invoice: UPLOADED, EXTRACTING, VALIDATING, CHECKING_RULES, INVESTIGATING, READY, NEEDS_MANUAL_REVIEW, FAILED.
-- Finding status OPEN/ACCEPTED; severity HIGH/MEDIUM.
+- Finding status OPEN/ACCEPTED; severity HIGH/MEDIUM. R1 severity is HIGH for a missing supplier/buyer TRN and MEDIUM for other missing required details; explicit per-rule severity entries override this R1 default.
 - Agent run PENDING/RUNNING/SUCCEEDED/FALLBACK/FAILED.
 - Processing attempt QUEUED/RUNNING/SUCCEEDED/FAILED/SUPERSEDED.
 - Report status DRAFT/OPENED/COPIED; never SENT.
@@ -90,6 +90,12 @@ All paths are relative to /api/v1.
 | POST | /invoices/{invoice_id}/check-records | Attach supporting evidence for R3 |
 | POST | /invoices/{invoice_id}/retry | Retry only retryable FAILED invoices; same invoice ID, new attempt ID |
 | POST | /reports/{report_id}/events | Persist OPENED or COPIED local action; no delivery claim |
+
+Report event contract:
+- Require an `Idempotency-Key` request header scoped to the report and operation. The JSON body is {"event_type":"OPENED"} or {"event_type":"COPIED"}.
+- Return HTTP 201 for a newly recorded event and HTTP 200 for an exact idempotent replay. Response: {"report_id":"<uuid>","event_id":"<uuid>","event_type":"OPENED|COPIED","status":"OPENED|COPIED","recorded_at":"<UTC ISO-8601>","replayed":false}. For replay, return the original event with the current non-regressing report status and replayed=true.
+- A reused key with a different event body returns IDEMPOTENCY_KEY_REUSED (409). Distinct keys represent distinct local actions and may append distinct events.
+- Status transitions are monotonic: DRAFT → OPENED → COPIED, or DRAFT → COPIED. A later OPENED event never downgrades COPIED. Neither event implies WhatsApp/email delivery; SENT is not a valid status.
 
 Keep existing client/batch/invoice/report/trace endpoints. Stable error catalogue and HTTP mapping:
 REQUEST_VALIDATION_FAILED 422; UPLOAD_TYPE_NOT_ALLOWED 415; UPLOAD_INVALID_CONTENT 422; UPLOAD_TOO_LARGE 413; PDF_PAGE_LIMIT_EXCEEDED 422; BATCH_LIMIT_REACHED 409; IDEMPOTENCY_KEY_REUSED 409; DEMO_BATCH_NOT_EMPTY 409; INVOICE_NOT_RETRYABLE 409; RESOURCE_NOT_FOUND 404; REPORT_EVENT_INVALID 422; PROVIDER_TIMEOUT 504; PROVIDER_UNAVAILABLE 503; RATE_LIMITED 429; INTERNAL_ERROR 500.

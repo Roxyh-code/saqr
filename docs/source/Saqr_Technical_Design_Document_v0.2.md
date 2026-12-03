@@ -14,7 +14,7 @@ programme: "Zyrelyx Global AI Hackathon, 1–7 December 2026"
 > **Design intent**\
 > Build a mobile-first path from invoice capture to deterministic VAT checks, bounded AI investigation, a verified Saqr reaction, and a client-facing report that the bookkeeper can open in WhatsApp or email. The client receives the summary and forwards the prepared supplier notes. Saqr never contacts suppliers and never sends messages automatically.
 
-> **Historical snapshot notice (3 December 2026):** This v0.2 source document is retained for provenance. Its SQLite references are superseded. PostgreSQL is the only supported database for local development, CI and deployment. Follow maintained docs/06-data-model-and-api.md, docs/07-quality-security-and-deployment.md and docs/25-backend-execution-contract.md for current persistence requirements.
+> **Historical snapshot notice (3 December 2026):** This v0.2 source document is retained for provenance. Its SQLite references are superseded. PostgreSQL is the only supported database for local development, CI and deployment. Follow maintained docs/06-data-model-and-api.md, docs/07-quality-security-and-deployment.md and docs/26-backend-execution-contract.md for current persistence requirements.
 
 This document translates the supplied Saqr PRD, concept brief, and 2 December product decisions into a buildable system design. It is not tax advice and does not replace verification of VAT rules against applicable UAE authority sources.
 
