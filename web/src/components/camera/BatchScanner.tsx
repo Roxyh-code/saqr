@@ -162,7 +162,7 @@ function ScanSession({ batch }: { batch: Batch }) {
     } finally {
       uploadAbort.current = null;
       void cache.invalidateQueries({ queryKey: queryKeys.batch(batch.id) });
-      void cache.invalidateQueries({ queryKey: ["report", batch.id] });
+      void cache.invalidateQueries({ queryKey: queryKeys.reports(batch.id) });
     }
   }
 
@@ -194,6 +194,7 @@ function ScanSession({ batch }: { batch: Batch }) {
     <>
       {error && <p role="alert" className="text-support font-semibold text-risk-high">{error}</p>}
       <CapturedFiles files={files} onRemove={remove} disabled={editingLocked} />
+      {files.some(item => item.file.type === "application/pdf") && <p className="text-support text-muted">Use a separate file for each invoice.</p>}
       {remaining === 0 && <p className="text-support text-muted">Batch limit reached.</p>}
       {review}
     </>

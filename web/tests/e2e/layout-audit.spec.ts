@@ -41,6 +41,8 @@ for (const width of AUDIT_WIDTHS) {
       await openScanner(page);
       if (mode === "live") await expect(page.getByRole("button", { name: "Take photo" })).toBeEnabled();
       else await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
+      await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+      await expect(page.getByRole("button", { name: "Start checking" })).toBeEnabled();
       await page.evaluate(async () => { await document.fonts.ready; });
       expect(await auditLayout(page)).toEqual([]);
     });

@@ -40,3 +40,33 @@ test("unreadable image fails before upload and can be removed", async ({ page })
   await page.getByRole("button", { name: "Remove file 1" }).click();
   await expect(page.getByRole("button", { name: "Start checking" })).toBeDisabled();
 });
+
+test("normalizes an EXIF-rotated large photo before uploading", async ({ page }) => {
+  await installCameraFixture(page, "denied");
+  await page.addInitScript(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      document.documentElement.dataset.encodedSize = `${this.width}x${this.height}`;
+      return encode.call(this, callback, type, quality);
+    };
+  });
+  await openScanner(page);
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3200; canvas.height = 1600;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.fillStyle = "#fff"; context.fillRect(0, 0, 3200, 1600);
+    context.fillStyle = "#123b3a"; context.fillRect(50, 50, 160, 500);
+    return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  const bytes = Buffer.from(jpeg, "base64");
+  // EXIF APP1: little-endian TIFF IFD0, orientation tag 0x0112 = 6 (90° clockwise).
+  const exif = Buffer.from("ffe1002245786966000049492a0008000000010012010300010000000600000000000000", "hex");
+  const rotated = Buffer.concat([bytes.subarray(0, 2), exif, bytes.subarray(2)]);
+  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "rotated.jpg", mimeType: "image/jpeg", buffer: rotated });
+  await page.getByRole("button", { name: "Start checking" }).click();
+  await expect(page).toHaveURL(/\/batches\/[^/]+$/);
+  await expect(page.locator("html")).toHaveAttribute("data-encoded-size", "1200x2400");
+  await expect(page.getByText("1/1", { exact: true })).toBeVisible({ timeout: 15000 });
+});

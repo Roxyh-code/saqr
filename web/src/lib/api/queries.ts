@@ -12,6 +12,7 @@ export const queryKeys = {
   clients: () => ["clients"] as const,
   batch: (id: string) => ["batch", id] as const,
   invoice: (id: string) => ["invoice", id] as const,
+  reports: (id: string) => ["report", id] as const,
   report: (id: string, locale: Locale) => ["report", id, locale] as const,
 };
 
