@@ -126,8 +126,10 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 
 - [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — historical delta pointer; the focused product and engineering documents remain authoritative.
 - [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
+- [`24-ui-layout-standards.md`](24-ui-layout-standards.md) — mandatory shared mobile layout, spacing, illustration containment and visual quality gate for every screen.
 - [`12-testing-strategy.md`](12-testing-strategy.md) — maintained quality gates and Definition of Done.
-- [`plans/PLAN.md`](plans/PLAN.md) — task IDs and backlog; its dated status snapshot and PR references are scoped to Roxyh-code/saqr.
+- [`plans/PLAN.md`](plans/PLAN.md) — canonical task index, ownership, status and work-package links; historical PR references are scoped to Roxyh-code/saqr.
+- [`plans/tasks/TEMPLATE.md`](plans/tasks/TEMPLATE.md) — concise persistent implementation plan for each feature/work-package PR; follow the active task link in PLAN rather than reading every plan.
 - [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
 - [`14-code-review.md`](14-code-review.md) — independent review protocol.
 - [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.

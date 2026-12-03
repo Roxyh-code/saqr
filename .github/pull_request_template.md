@@ -6,10 +6,14 @@
 
 Task ID / issue:
 
+Task plan link (`docs/plans/tasks/...`) or reason for lightweight PR-body plan:
+
 Scope and non-goals:
 
 - [ ] One independently reviewable logical change; related small tasks may be grouped.
 - [ ] Acceptance criteria are listed below with evidence.
+- [ ] Task plan was recorded before functional edits and updated with actual progress, or an explicit docs/settings-only exception is stated.
+- [ ] Master index task link/status is accurate for the observed state; no premature completion.
 
 <!-- List observable acceptance criteria and outcomes. -->
 
@@ -54,6 +58,7 @@ Scope and non-goals:
 ## Review and release gate
 
 - [ ] Relevant tests added or updated; explain when not applicable.
+- [ ] For UI changes, design alignment and component reuse reviewed; attach actual screenshot evidence when available, disclose deviations/gaps.
 - [ ] CI status checked at the current head SHA.
 - [ ] Independent review completed (or gap disclosed).
 

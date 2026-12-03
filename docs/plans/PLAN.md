@@ -1,6 +1,32 @@
-# Saqr — Master Development Plan v0.6
+# Saqr — Master Development Plan v0.7
 
-Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr); other repositories have independent PR numbering. The status snapshot below describes that fork through merged PR #37, not unmerged work or the upstream repository. Recheck actual PR/CI state before implementation. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
+Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `c64ffbe`: fork and upstream synchronized, latest observed CI passed; business backend still scaffolded. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
+
+## Tracking convention
+
+Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agentic-workflow.md). The historical phase checklists below retain stable IDs and merged evidence; the active work-package index links detailed plans and PRs. A missing task-plan link means not yet planned, not implemented. Status vocabulary: Pending, Planning, In Progress, Validating, In Review, Merged, Blocked. Reconcile actual PR/check state on resume and after merge; never mark a feature complete from a design-only PR.
+
+| Work package / task IDs | Owner | Priority | Status at this planning snapshot | Task plan | PR |
+|---|---|---|---|---|---|
+| 0.20 Persistent task planning | Roxy | P0 | Merged | [Workflow](../13-agentic-workflow.md) | [#39](https://github.com/Roxyh-code/saqr/pull/39) |
+| 3.01 Welcome | Roxy | P0 | Merged | [Welcome plan](tasks/3.01-welcome-screen.md) | [#40](https://github.com/Roxyh-code/saqr/pull/40) |
+| 1.10 / 3.01 refinement: UI layout foundation | Roxy | P0 | Validating | [Layout refinement](tasks/1.10-ui-layout-refinement.md) | — |
+| 3.02–3.03, 3.05 Client setup | Roxy | P0 | Pending | — | — |
+| 3.04 Demo entry | Roxy | P0 | Pending | — | — |
+| 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
+| 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
+| A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
+| B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
+| B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
+| 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
+| A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
+| 9 Integration and release | Shared | P0 | Pending | — | — |
+
+## Current ownership and delivery windows
+
+- Roxy: frontend; LLM extraction, OCR, reliability, Investigator/Harness, verified text and evaluation; define VAT requirements and expected golden answers.
+- Ibrahim: backend, database, deterministic normalization/arithmetic/rules/risk, generator, report data and persistence, job lifecycle and backend recovery. He chooses his own daily schedule.
+- Dec 3 Roxy: welcome/client/demo; camera/upload and extraction/OCR. Dec 4 AM: Investigator/Harness/guardrails and interface handoff; PM unavailable (flight). Dec 5 AM unavailable (flight); PM/evening: progress/review/Saqr/report and integration. Dec 6: evaluation, QA, deployment and demo; Dec 7: final checks and submission. Target freeze Dec 5 evening; aggressive, defer stretch before core validation.
 
 ## Phase 0 — Engineering Foundation
 | ID | Task | Priority | Baseline status |
@@ -24,8 +50,11 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 | 0.17 | Deployment & Monitoring Runbook | P1 | merged #16; runbook only |
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
+| 0.20 | Task-level Persistent Planning | P0 | merged #39; docs only |
 
-## Cross-workstream backend acceptance
+## Cross-workstream AI and backend acceptance
+
+Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecycle and B.05 backend recovery; coordinate shared interfaces. These remain unchecked until runtime evidence exists.
 
 - [ ] B.01 — On-demand Context Retrieval (P0, Investigator implementation/review). Build a finding-scoped context from verified facts; retrieve additional evidence only through bounded read-only tools; enforce scope, response/token budgets and the existing five-call limit. Review prompt inputs and tool results with synthetic tests before integration (9.01). Backend owner to confirm implementation details; see [agent guardrails](../05-agent-and-trust-guardrails.md#on-demand-context-retrieval).
 
@@ -36,9 +65,27 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 - [ ] B.05 — Idempotency & Pipeline Recovery (P0, demo scope). Coordinate mutation identity, atomic batch cap, safe retry, stale-work recovery/failure and report uniqueness with backend owner. Distinguish transport retries from business duplicate invoices. No durable engine required. See [pipeline](../02-invoice-processing.md#idempotency-and-pipeline-recovery).
 - Existing extraction/R2 open decision: resolve extraction fidelity versus business arithmetic validity with backend owner before rule integration; add fixtures proving reliably extracted incorrect arithmetic reaches R2, while unreliable readings remain manual review. No new legal rules or tolerance assumed.
 
+## AI and backend implementation backlog
+
+### Roxy — AI engineering
+- [ ] A.01 LLM adapter and typed extraction schema (P0).
+- [ ] A.02 Vision extraction, English/Arabic OCR, confirmed field alignment (P0).
+- [ ] A.03 Reliability validation, targeted retry/manual review; agree R2 boundary (P0).
+- [ ] A.04 Investigator loop, typed tools, action/prompt, semantic/number guard, trace and fallback; B.01–B.04 (P0).
+- [ ] A.05 Verified EN/AR explanations and report/note templates; coordinate report data with Ibrahim (P0).
+- [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
+
+### Ibrahim — Backend and deterministic business logic
+- [ ] I.01 DB/session/models/migrations and client/batch/demo API contracts (P0).
+- [ ] I.02 Safe file storage/upload, atomic 20-invoice cap, job lifecycle and AI service integration (P0).
+- [ ] I.03 Normalization, Arabic digits, integer-fils arithmetic, R1–R4, evidence and rule tests; agree legal sources (P0).
+- [ ] I.04 Risk classification/aggregation, duplicate queries, batch/invoice/retry APIs (P0).
+- [ ] I.05 Persist results/traces/checkpoints, B.05 recovery/idempotency, report grouping/persistence/API (P0).
+- [ ] I.06 Synthetic invoice generator and 30-invoice golden dataset preparation, backend tests/OpenAPI/deployment (P0).
+
 ## Subsequent phases
 
-Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for unverified browser execution. B.01/B.02 design records merged #36/#37; B.03–B.05 and all backend implementation checks remain open.
+Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for unverified browser execution. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. All corresponding runtime implementation checks remain open.
 
 ### Phase 1 — Design System
 
@@ -52,6 +99,7 @@ Foundation merged in #17–25; component tests #30. Checked means implementation
 - [x] 1.07 Component Preview Page (P1)
 - [x] 1.08 Accessibility & RTL Foundation (P0)
 - [x] 1.09 Mobile Viewport & Safe Area Support (P0)
+- [ ] 1.10 Shared UI layout and visual quality gate (P0; [task plan](tasks/1.10-ui-layout-refinement.md))
 
 ### Phase 2 — Frontend API Foundation
 
@@ -65,10 +113,11 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 2.07 Money Formatting & Locale Utilities (P0)
 
 ### Phase 3 — Welcome & Client Setup
-- [ ] 3.01 Welcome Screen (P0)
+- [x] 3.01 Welcome Screen (P0; merged #40; visual refinement tracked in 1.10; [task plan](tasks/3.01-welcome-screen.md))
 - [ ] 3.02 Choose Client Screen (P0)
 - [ ] 3.03 Recent Clients & Client Creation (P0)
 - [ ] 3.04 Demo Batch Entry Flow (P0)
+- [ ] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; reconcile backend contract)
 
 ### Phase 4 — Invoice Scanner
 - [ ] 4.01 Live Camera Viewfinder (P0)

@@ -19,6 +19,10 @@
 
 The supplier is not the destination of screen 8. The WhatsApp action is addressed to the **client's finance contact**. Supplier notes are displayed as forward-ready content for the client to pass on.
 
+## Shared visual layout
+
+All product screens follow [24 — UI layout standards](24-ui-layout-standards.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
+
 ## Suggested frontend structure
 
 This is the intended structure under the actual top-level `web/` project root. Use the client-report route and components; do not retain a supplier-addressed messaging flow.
@@ -55,7 +59,7 @@ Required route/component names:
 - Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
 - `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
 
-The paths above are a target design, not a claim that these screens exist in the current repository snapshot. The reviewed baseline contains a branded placeholder home, root layout and development component preview; business screens remain to be implemented.
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01 introduces the welcome screen using the existing shell, header, skip link and button primitives. The provisional decorative wave illustration is static; Phase 7 owns final clay artwork and full mood/animation support. Start scanning and Try demo batch remain explicitly disabled until the corresponding client/demo routes are implemented in 3.02–3.05. No backend calls occur on the welcome screen. See [task plan](plans/tasks/3.01-welcome-screen.md) for validation status.
 
 ## Client-state and refresh behaviour
 
