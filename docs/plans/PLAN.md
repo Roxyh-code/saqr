@@ -11,7 +11,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.20 Persistent task planning | Roxy | P0 | Merged | [Workflow](../13-agentic-workflow.md) | [#39](https://github.com/Roxyh-code/saqr/pull/39) |
 | 3.01 Welcome | Roxy | P0 | Merged | [Welcome plan](tasks/3.01-welcome-screen.md) | [#40](https://github.com/Roxyh-code/saqr/pull/40) |
 | 1.10 / 3.01 refinement: UI layout foundation | Roxy | P0 | Merged | [Layout refinement](tasks/1.10-ui-layout-refinement.md) | [#41](https://github.com/Roxyh-code/saqr/pull/41) |
-| 1.11 Visual language, component recipes and layout audit | Roxy | P0 | In Review | [Visual language](tasks/1.11-visual-language.md) | — |
+| 1.11 Visual language, component recipes and layout audit | Roxy | P0 | In Review | [Visual language](tasks/1.11-visual-language.md) | [#42](https://github.com/Roxyh-code/saqr/pull/42) |
 | 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | Pending | — | — |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Pending | — | — |
 | 3.04 Demo entry | Roxy | P0 | Pending | — | — |
