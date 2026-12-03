@@ -52,10 +52,12 @@ The proposed architecture is a baseline, not a mandate to use every listed techn
 | Python | Backend language and processing modules | [Python documentation](https://docs.python.org/3/) · [Python typing](https://docs.python.org/3/library/typing.html) |
 | FastAPI | REST API, request handling and OpenAPI generation | [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/) · [FastAPI advanced user guide](https://fastapi.tiangolo.com/advanced/) · [FastAPI deployment concepts](https://fastapi.tiangolo.com/deployment/) |
 | Pydantic | Typed validation and serialization for extraction/API models | [Pydantic documentation](https://pydantic.dev/docs/validation/latest/) · [Models](https://pydantic.dev/docs/validation/latest/concepts/models/) · [JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/) |
-| SQLAlchemy | ORM, database sessions, relationships and queries | [Current SQLAlchemy 2.1 documentation](https://docs.sqlalchemy.org/en/21/) · [2.1 ORM](https://docs.sqlalchemy.org/en/21/orm/) · [2.1 SQLite dialect](https://docs.sqlalchemy.org/en/21/dialects/sqlite.html) · [SQLAlchemy 2.0 documentation](https://docs.sqlalchemy.org/en/20/) (use only when the repo is on 2.0) |
-| SQLite | Hackathon/demo relational database | [SQLite documentation](https://www.sqlite.org/docs.html) · [Appropriate uses](https://www.sqlite.org/whentouse.html) · [Transactions](https://www.sqlite.org/lang_transaction.html) |
+| SQLAlchemy | ORM, database sessions, relationships and queries | [SQLAlchemy 2.1 documentation](https://docs.sqlalchemy.org/en/21/) · [ORM](https://docs.sqlalchemy.org/en/21/orm/) · [PostgreSQL dialect](https://docs.sqlalchemy.org/en/21/dialects/postgresql.html) |
+| PostgreSQL | Required relational database for local development, CI and deployment | [PostgreSQL documentation](https://www.postgresql.org/docs/current/) · [MVCC](https://www.postgresql.org/docs/current/mvcc.html) · [Explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) |
+| Psycopg 3 | PostgreSQL driver for postgresql+psycopg URLs | [Psycopg 3 documentation](https://www.psycopg.org/psycopg3/docs/) · [Installation](https://www.psycopg.org/psycopg3/docs/basic/install.html) |
+| Alembic | Schema migrations and reviewed autogeneration | [Alembic documentation](https://alembic.sqlalchemy.org/en/latest/) · [Autogenerate](https://alembic.sqlalchemy.org/en/latest/autogenerate.html) |
 
-**Task routing:** Use FastAPI docs for route/dependency/background-task behaviour; Pydantic docs for validation and schema changes; SQLAlchemy docs for ORM/query/session work; SQLite docs for database-specific behaviour. Keep business rules independent of the web framework and database adapter.
+**Task routing:** Use FastAPI docs for route/dependency/background-task behaviour; Pydantic docs for validation and schema changes; SQLAlchemy docs for ORM/query/session work; PostgreSQL and Psycopg docs for database-specific behaviour. Keep business rules independent of the web framework and database adapter.
 
 ## 4. OCR, LLM providers and voice
 
@@ -116,7 +118,7 @@ Do not migrate from an existing Poetry/pip/requirements workflow to uv unless th
 | Client polling/server cache | TanStack Query docs and 20-query-state.md |
 | FastAPI route, dependency, background task | FastAPI docs |
 | Request/response or extraction schema | Pydantic docs; then FastAPI docs |
-| ORM model, relationship, transaction | SQLAlchemy docs; then SQLite docs for dialect-specific behaviour |
+| ORM model, relationship, transaction | SQLAlchemy PostgreSQL dialect docs; then PostgreSQL/Psycopg docs for database-specific behaviour |
 | OCR output/coordinates/language data | Tesseract manual and command-line reference |
 | Vision, tool calling, structured model response | Docs for the one provider actually configured |
 | Arabic/English voice generation | ElevenLabs TTS docs (P1) |

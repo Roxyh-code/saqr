@@ -20,7 +20,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
-| B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
+| B.05 Backend and deterministic business logic | Ibrahim | P0 | Pending | [I.01–I.06 plans](#backend-implementation-plans-i01i06) | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
 | 9 Integration and release | Shared | P0 | Pending | — | — |
@@ -80,12 +80,14 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 - [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
 
 ### Ibrahim — Backend and deterministic business logic
-- [ ] I.01 DB/session/models/migrations and client/batch/demo API contracts (P0).
-- [ ] I.02 Safe file storage/upload, atomic 20-invoice cap, job lifecycle and AI service integration (P0).
-- [ ] I.03 Normalization, Arabic digits, integer-fils arithmetic, R1–R4, evidence and rule tests; agree legal sources (P0).
-- [ ] I.04 Risk classification/aggregation, duplicate queries, batch/invoice/retry APIs (P0).
-- [ ] I.05 Persist results/traces/checkpoints, B.05 recovery/idempotency, report grouping/persistence/API (P0).
-- [ ] I.06 Synthetic invoice generator and 30-invoice golden dataset preparation, backend tests/OpenAPI/deployment (P0).
+- [ ] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0).
+- [ ] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0).
+- [ ] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0).
+- [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0).
+- [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0).
+- [ ] I.06 API/DTO/error contracts, report events, frontend integration and end-to-end backend validation (P0).
+
+See the I.01–I.06 task plans below for sequencing, dependencies and acceptance criteria. Do not use the older task boundaries from the historical phase checklist.
 
 ## Subsequent phases
 
@@ -189,3 +191,19 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
 - Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
 - Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.
+
+
+## Backend implementation plans I.01–I.06
+
+The normative backend contract is [26 — Backend execution contract](../26-backend-execution-contract.md). These task plans are mandatory before implementation; update status and acceptance evidence here and in the implementing PR.
+
+| Task | Owner | Priority | Status | Dependencies | Plan |
+|---|---|---|---|---|
+| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Pending | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
+| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Pending | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
+| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Pending | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
+| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
+| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
+| I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | I.02–I.05 + frontend DTO review | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
+
+Execution order: complete I.01 first; I.02 follows it. I.03 and I.04 may proceed in parallel after I.02 because I.04 rule functions are pure, but R3 integration consumes the I.02 CheckRecord model. I.05 integrates I.01–I.04. I.06 integrates the resulting backend contracts with the frontend DTO owner. A task plan being present does not mean implementation has started or passed validation. No implementation starts before the matching plan and cross-owner DTO/evidence dependencies are reviewed.

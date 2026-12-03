@@ -2,13 +2,14 @@
 
 > **Design basis:** The current persistence and API contracts. The active reporting model is `ClientReport` with child `SupplierNote` records; `SupplierMessage` is not part of the target design.
 
-> Proposed Dec 2 contract changes: pending team confirmation.
+> The 2 December product decisions are incorporated in the maintained focused documents. Remaining report-generation and legal-interpretation choices are tracked in [08](08-delivery-and-open-decisions.md); this document owns the data and API inventory.
 
 ## Persistence baseline
 
 - SQLAlchemy models with UUID identifiers and UTC timestamps.
-- SQLite is acceptable for the hackathon demo.
-- Keep repository/domain code portable so a managed relational database can replace SQLite later.
+- PostgreSQL is the only supported database in local development, CI and deployment.
+- Use SQLAlchemy 2.x, UUID primary keys, UTC timestamps, PostgreSQL JSONB and Alembic-managed migrations.
+- Use postgresql+psycopg URLs through DATABASE_URL; SQLite fallback is not supported.
 - Store invoice files separately; the database stores `file_key`, not raw file bytes.
 - Use persistent local volume for demo uploads and an abstraction replaceable with private object storage.
 
@@ -17,13 +18,18 @@
 | Entity | Important fields | Relationship / notes |
 |---|---|---|
 | `Client` | `id`, `display_name`, `contact_name`, `contact_whatsapp`, `contact_email`, `created_at` | One client has many batches. Contact fields identify the client's finance contact (the report recipient), never a supplier contact. |
-| `Batch` | `id`, `client_id`, `status`, `currency`, `created_at`, `completed_at` | One batch contains up to 20 invoices; demo batch creates eight prepared invoices. |
-| `Invoice` | `id`, `batch_id`, `file_key`, `original_filename`, `mime_type`, `page_count`, `status`, `risk_level`, `extracted_data_json`, `input_vat_fils`, `created_at` | One batch has many invoices; keep file outside relational row. |
-| `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `evidence_json`, `source_ref`, `ruleset_version`, `risk_contribution_fils` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
-| `AgentRun` | `id`, `invoice_id`, `finding_id`, `status`, `action`, `explanation`, `provider`, `model`, `started_at`, `completed_at` | One run per finding attempt; retain retry/fallback outcome. |
+| `Batch` | `id`, `client_id`, enum `status`, `currency`, `created_at`, `completed_at`, `demo_seed_version` | One batch contains up to 20 invoices; demo batch creates eight prepared invoices. |
+| `Invoice` | `id`, `batch_id`, file metadata, enum `status`, derived `risk_level`, `extracted_data_json`, nullable `input_vat_fils`, normalized `supplier_key`, `current_attempt_id`, timestamps | One batch has many invoices; keep file outside relational row. |
+| `InvoiceFinding` | `id`, `invoice_id`, `rule_id`, `severity`, `status`, `field_key`, `message`, `message_template_id`, `boxes_json` (JSONB), `evidence_json`, `source_ref`, `ruleset_version` | One invoice has zero or more findings; P1 status includes `OPEN` and `ACCEPTED`. |
+| `AgentRun` | `id`, `invoice_id`, `finding_id`, `status`, `action`, `explanation`, `provider`, `model`, `saqr_mood`, `saqr_line`, `line_verified`, `template_id`, `fact_refs_json` (JSONB), timestamps | One run per finding attempt; retain retry/fallback outcome and checked display contract. |
 | `AgentToolCall` | `id`, `agent_run_id`, `sequence`, `tool_name`, `arguments_json`, `result_json`, `status`, `duration_ms` | Ordered agent trace; redact sensitive data where possible. |
-| `ClientReport` | `id`, `batch_id`, `language`, `body`, `status` (`DRAFT` / `OPENED` / `COPIED`), `created_at` | One per batch per language; unique constraint on (`batch_id`, `language`). Addressed to the client's finance contact. |
-| `SupplierNote` | `id`, `client_report_id`, `supplier_key`, `finding_ids`, `body` | One per supplier that needs supplier action under a report; unique constraint on (`client_report_id`, `supplier_key`). Client forwards it if appropriate. |
+| `InvoicePage` | `id`, `invoice_id`, `page_index`, `width_px`, `height_px`, `file_key`, `mime_type` | Canonical page dimensions for viewer/OCR overlays; unique invoice/page. |
+| `CheckRecord` | `id`, `invoice_id`, `file_key`, file metadata, `document_kind`, `review_status`, `created_at` | Separately uploaded supporting evidence consumed by R3; presence is not legal sufficiency. |
+| `ProcessingAttempt` | `id`, `invoice_id`, `attempt_number`, `status`, `started_at`, `heartbeat_at`, `finished_at`, `retry_of_id`, `error_code` | B.05 attempt ownership, heartbeat, retry and stale-result rejection. |
+| `IdempotencyRecord` | `id`, `client_id`, `operation`, `scope_resource_id`, `key`, `request_fingerprint`, `resource_id`, `status`, `expires_at` | Unique (`client_id`, `operation`, `scope_resource_id`, `key`); report events scope by report ID. Conflicting reuse is rejected. |
+| `ReportStatusEvent` | `id`, `client_report_id`, `event_type`, `idempotency_key`, `created_at` | Append-only OPENED/COPIED telemetry; never sent/delivered event. |
+| `ClientReport` | `id`, `batch_id`, `language`, `body`, `status` (`DRAFT` / `OPENED` / `COPIED`), `template_id`, `created_at` | One per batch per language; unique constraint on (`batch_id`, `language`). Addressed to the client's finance contact. |
+| `SupplierNote` | `id`, `client_report_id`, `supplier_key`, `finding_ids`, `body`, `template_id` | One per supplier that needs supplier action under a report; unique constraint on (`client_report_id`, `supplier_key`). Client forwards it if appropriate. |
 | `FindingAuditEvent` | `id`, `finding_id`, `event_type`, `note`, `created_at` | Append-only audit record for accepted/overridden findings and notes. |
 
 `finding_ids` is the list of finding identifiers represented by the note. Persist it using the repository's chosen typed/relational representation; do not lose the logical link between a note and its source findings.
@@ -56,7 +62,7 @@ The relationship above replaces `Batch 1 ---- * SupplierMessage`. A `SupplierNot
 
 ## Processing identity and consistency (proposed)
 
-B.05 requires agreed operation identity and atomic uniqueness for retried mutations, attempt identity for stale-result rejection, and report uniqueness; see [02](02-invoice-processing.md#idempotency-and-pipeline-recovery). B.02 run events, B.03 role-bound fact references and B.04 budget usage are internal persistence contracts; choose concrete columns/schema with the backend owner. Do not expose raw model requests, private prompts or unrestricted traces. Header names, conflict response and retention/recovery policy remain to be agreed; do not silently change public DTOs.
+B.05 requires operation identity and atomic uniqueness for retried mutations, attempt identity for stale-result rejection, and report uniqueness; see [02](02-invoice-processing.md#idempotency-and-pipeline-recovery). B.02 run events, B.03 role-bound fact references and B.04 budget usage are internal persistence contracts; choose concrete columns/schema with the backend owner. Do not expose raw model requests, private prompts or unrestricted traces. General mutation endpoints still need operation-specific header, conflict, retention and recovery decisions. The report-event endpoint is the exception: its `Idempotency-Key`, scope, replay and conflict semantics are normative in [26](26-backend-execution-contract.md).
 
 ## API conventions
 
@@ -86,6 +92,8 @@ Paths below are relative to `/api/v1`.
 | `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate report(s) from eligible verified findings; exact per-language versus dual-language request/response remains open | P0 |
 | `GET` | `/batches/{batch_id}/export.csv` | Download CSV | P2 |
 
+Additional endpoints required by [26](26-backend-execution-contract.md): GET /invoices/{invoice_id}/pages/{page_index} (private page retrieval), POST /invoices/{invoice_id}/check-records (R3 evidence), POST /invoices/{invoice_id}/retry (retryable FAILED only), and POST /reports/{report_id}/events (OPENED/COPIED local actions).
+
 The message endpoints are explicitly renamed:
 
 | Old endpoint | New endpoint |
@@ -93,7 +101,7 @@ The message endpoints are explicitly renamed:
 | `GET /batches/{id}/messages` | `GET /batches/{id}/report` |
 | `POST /batches/{id}/messages/generate` | `POST /batches/{id}/report/generate` |
 
-The product decision specifies report retrieval and generation paths but does not define the exact mutation endpoint/payload for persisting `OPENED` and `COPIED`. Decide that contract before implementing persisted status updates; do not invent a route by copying the old `/messages` endpoints.
+Persist report-local `OPENED` and `COPIED` actions through `POST /reports/{report_id}/events`. Send an `Idempotency-Key` header and a JSON body containing `event_type: OPENED | COPIED`. Events are append-only; report status never moves backwards. See [26](26-backend-execution-contract.md) for the complete request, response and replay contract. These events never indicate message delivery.
 
 ## Upload response example
 
@@ -125,6 +133,7 @@ Illustrative response; the VAT-at-risk amount is computed by the API in integer 
   "status": "PROCESSING",
   "progress": { "total": 8, "ready": 3, "manual_review": 0, "failed": 0 },
   "vat_at_risk_fils": 1245000,
+  "vat_at_risk_unquantified_invoice_count": 1,
   "currency": "AED",
   "invoices": [
     {
@@ -258,7 +267,7 @@ The upload, batch, invoice and error response examples above are illustrative. K
 The files in this repository snapshot are not yet proof of the new report flow being implemented:
 
 - `api/app/api/v1/router.py` currently registers only `/health`; the client/batch/invoice/finding route modules are placeholders or empty. The legacy message route is also an empty placeholder.
-- The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`.
+- The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`. The reviewed backend scaffold baseline was c6be24b50afb524fa40a84f2e5f54f57fce683d8; re-scan before each implementation task.
 - The new report schema modules should be `api/app/schemas/client_report.py` and `api/app/schemas/supplier_note.py`; the `Client` model/schema must add `contact_name`, `contact_whatsapp`, and `contact_email`.
 - `web/src/app/` contains Welcome, client selection (`/clients`), client creation (`/clients/new`) the initial batch progress route (`/batches/[batchId]`) and the development component preview. Client list/create and demo entry use the provisional frontend API boundary; exact live DTO/validation and demo identity agreement remain open. Scan, full progress/results and report features remain planned. See `03-frontend-and-experience.md` for the route mapping and `19-frontend-api-contract.md` for the current client-list contract.
 
