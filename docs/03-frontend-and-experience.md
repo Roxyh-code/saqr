@@ -21,7 +21,7 @@ The supplier is not the destination of screen 8. The WhatsApp action is addresse
 
 ## Shared visual layout
 
-All product screens follow [24 — UI layout standards](24-ui-layout-standards.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
+All product screens follow [24 — UI layout standards](24-ui-layout-standards.md) and [25 — visual language](25-visual-language.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
 
 ## Suggested frontend structure
 
@@ -59,12 +59,12 @@ Required route/component names:
 - Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
 - `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
 
-The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01 introduces the welcome screen using the existing shell, header, skip link and button primitives. The provisional decorative wave illustration is static; Phase 7 owns final clay artwork and full mood/animation support. Start scanning and Try demo batch remain explicitly disabled until the corresponding client/demo routes are implemented in 3.02–3.05. No backend calls occur on the welcome screen. See [task plan](plans/tasks/3.01-welcome-screen.md) for validation status.
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01b rebuilds the welcome screen using the visual language in 25, existing shell/header/skip link and button primitives, a reusable character stage, illustrative verdict stickers, and gold-circle primary CTA. Wave artwork and decorative motion are provisional; Phase 7 owns final clay artwork and full mood/animation support. Example stickers are not real invoice findings; language switching is disabled until implemented. Start scanning links to /clients (3.02–3.03/3.05); Try demo batch creates a dedicated demo client/batch and loads prepared invoices through the existing API (3.04); it navigates to the canonical batch progress route. Choose client provides a name filter, recent clients, explicit selection and a create-client route with optional finance contact. Open camera is disabled until Phase 4 creates the scan route and batch handoff. No backend calls occur on Welcome render; the explicit demo action initiates client/batch/demo mutations. The initial batch screen reads the API summary and polls until terminal/error; full Phase 5 filters, retry and result actions remain planned. See [Welcome rebuild](plans/tasks/3.01b-welcome-rebuild.md) and [Client setup](plans/tasks/3.02-3.03-3.05-client-setup.md) for validation status.
 
 ## Client-state and refresh behaviour
 
 - **Server state:** clients, batches, invoices, findings, traces, reports and supplier notes belong in a query cache. Use the installed TanStack Query foundation in `web/src/lib/api/queries.ts`; see [20](20-query-state.md).
-- Invalidate/refetch after client creation/selection, upload, finding acceptance, report generation or a report status update.
+- Invalidate/refetch after client creation, upload, finding acceptance, report generation or a report status update. Client selection is transient UI state, stored as a client ID in the URL and revalidated against the query result on refresh; selection alone makes no server mutation. Mock reset can invalidate a selection; explain and require reselection. No browser storage of finance contact details.
 - **Transient local state:** camera permission/stream, selected files, active invoice, report language, expanded trace, copied-note feedback and animation state.
 - Poll batch summary only while at least one invoice is non-terminal. Stop after all invoices are `READY`, `NEEDS_MANUAL_REVIEW` or `FAILED`, or on query error/empty batch; invalidate after successful relevant mutations.
 - The VAT-at-risk counter displays the API-computed amount. The browser may animate the value transition but must not calculate legal/risk totals.
@@ -145,12 +145,9 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 
 ## Visual system and copy
 
-- Background: sand `#F7EEDF`.
-- Soft teal surfaces: `#BFE3DC`.
-- Dark teal pill buttons: `#123B3A`.
-- Font: Plus Jakarta Sans.
-- Generous whitespace; avoid heavy borders.
-- Risk colours: red HIGH, amber MEDIUM, green CLEAR, always paired with an explicit label.
+- Visual language, component recipes and per-screen layouts: [25](25-visual-language.md). Token values: [16](16-design-tokens.md). Grid and shell: [24](24-ui-layout-standards.md). Do not restate colour values here.
+- Summary: sand ground, deep-teal ink, soft-teal character blob, gold highlights, flat white cards, Plus Jakarta Sans; one character moment and one primary action per screen.
+- Risk colours: red HIGH, amber MEDIUM, green CLEAR, neutral grey for needs review, always paired with an explicit label.
 - WhatsApp actions use WhatsApp green.
 - Saqr lines: plain language, under 20 words, explain the problem and the next action.
 - Include a persistent disclaimer that findings are flags for review, not tax advice.

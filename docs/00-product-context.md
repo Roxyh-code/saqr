@@ -109,7 +109,7 @@ Do not report only one overall accuracy score. Include per-rule results and the 
 ## Experience and visual identity
 
 - Product character: Saqr (صقر), an original falcon auditor.
-- Visual style: sand `#F7EEDF`, soft teal `#BFE3DC`, dark teal `#123B3A`, Plus Jakarta Sans, generous whitespace, no heavy borders.
+- Visual style: playful character layer (Saqr on a soft-teal blob, verdict stickers) over a calm work layer (flat white cards on sand, deep-teal ink, gold highlights, Plus Jakarta Sans). Defined in [25](25-visual-language.md).
 - Risk colours: red for HIGH, amber for MEDIUM, green for CLEAR. Always show a text label; colour alone is insufficient.
 - WhatsApp actions use recognisable WhatsApp green.
 - Copy: short, plain sentences (under 20 words) that state the next action.

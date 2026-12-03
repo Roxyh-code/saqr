@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { batchPollInterval, batchQuery, isTerminal, queryKeys } from "@/lib/api/queries";
+import { batchPollInterval, batchQuery, clientsQuery, isTerminal, queryKeys } from "@/lib/api/queries";
 import type { Batch, InvoiceStatus } from "@/lib/api/contracts";
 import { createMockApi } from "@/lib/api/mock";
 import { formatMoney } from "@/lib/format-money";
@@ -61,4 +61,17 @@ describe("presentation helpers", () => {
     expect(localeTag("ar")).toBe("ar-AE");
   });
   it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])("rejects invalid fils %s", fils => expect(() => formatMoney(fils)).toThrow(RangeError));
+});
+
+it("keeps client-list data in the shared query cache and invalidates it after create", async () => {
+  const api = createMockApi();
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  try {
+    const initial = await cache.fetchQuery(clientsQuery(api));
+    const created = await api.createClient({ display_name: "New synthetic" });
+    await cache.invalidateQueries({ queryKey: queryKeys.clients() });
+    const updated = await cache.fetchQuery(clientsQuery(api));
+    expect(updated).toHaveLength(initial.length + 1);
+    expect(updated[0]).toEqual(created);
+  } finally { cache.clear(); }
 });

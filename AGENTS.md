@@ -10,7 +10,7 @@ Before feature implementation, find the task in `docs/plans/PLAN.md`, read or cr
 
 ## Current product and engineering references
 
-For product-flow or contract changes read the owning focused documents via `docs/README.md`; `docs/10-dec-2-product-updates.md` is a historical delta pointer, not an overriding specification. For frontend engineering read `docs/11-frontend-engineering.md`; every product screen must also follow `docs/24-ui-layout-standards.md` and record its visual quality gate; for design tokens read `docs/16-design-tokens.md`; for accessibility and RTL read `docs/17-accessibility-rtl.md`; for component previews read `docs/18-component-preview.md`; for frontend API DTOs and runtime decoding read `docs/19-frontend-api-contract.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`; for query/mock implementation read `docs/20-query-state.md` and `docs/21-mock-api.md` as relevant; for test execution read `docs/22-frontend-test-setup.md` and `docs/23-e2e-testing.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
+For product-flow or contract changes read the owning focused documents via `docs/README.md`; `docs/10-dec-2-product-updates.md` is a historical delta pointer, not an overriding specification. For frontend engineering read `docs/11-frontend-engineering.md`; every product screen must also follow `docs/24-ui-layout-standards.md` and `docs/25-visual-language.md` (component and screen recipes, defect rules, layout audit) and record its visual quality gate; for design tokens read `docs/16-design-tokens.md`; for accessibility and RTL read `docs/17-accessibility-rtl.md`; for component previews read `docs/18-component-preview.md`; for frontend API DTOs and runtime decoding read `docs/19-frontend-api-contract.md`; for tests and Definition of Done read `docs/12-testing-strategy.md`; for query/mock implementation read `docs/20-query-state.md` and `docs/21-mock-api.md` as relevant; for test execution read `docs/22-frontend-test-setup.md` and `docs/23-e2e-testing.md`. Read `docs/plans/PLAN.md` for task IDs and scope, `docs/13-agentic-workflow.md` for the execution loop, and `docs/14-code-review.md` for independent review. Use these references selectively. If a referenced file is not yet merged, report the dependency instead of guessing.
 
 ## 1. Read selectively — do not load every document
 
@@ -25,8 +25,8 @@ For product-flow or contract changes read the owning focused documents via `docs
 | Understand the product, users, P0/P1/P2 scope, demo goals | `docs/00-product-context.md` |
 | Change system boundaries, framework choices, integrations, or architecture | `docs/01-system-architecture.md` |
 | Change capture, extraction lifecycle, background processing, status transitions, retries | `docs/02-invoice-processing.md` |
-| Change pages, UI state, camera/upload UX, Saqr character, overlays, localization | `docs/03-frontend-and-experience.md` + `docs/24-ui-layout-standards.md` |
-| Change design tokens, palette, spacing, typography, or semantic theme roles | `docs/16-design-tokens.md` + `docs/03-frontend-and-experience.md` |
+| Change pages, UI state, camera/upload UX, Saqr character, overlays, localization | `docs/03-frontend-and-experience.md` + `docs/24-ui-layout-standards.md` + `docs/25-visual-language.md` |
+| Change design tokens, palette, spacing, typography, or semantic theme roles | `docs/16-design-tokens.md` + `docs/25-visual-language.md` |
 | Change accessibility, RTL, mobile safe areas, or the component preview | `docs/17-accessibility-rtl.md` + `docs/18-component-preview.md` |
 | Change frontend API DTOs, request transport, or runtime response decoding | `docs/19-frontend-api-contract.md` + `docs/06-data-model-and-api.md` |
 | Change backend modules, extraction models, arithmetic, VAT rules, rule config, risk calculations | `docs/04-backend-and-vat-rules.md` |
@@ -40,6 +40,7 @@ For product-flow or contract changes read the owning focused documents via `docs
 **Cross-cutting work:** read the primary document for the task plus only the directly connected reference(s). Examples: a new finding field may require `04-backend-and-vat-rules.md` and `06-data-model-and-api.md`; an end-to-end invoice change may require `02-invoice-processing.md`, `04-backend-and-vat-rules.md`, and `06-data-model-and-api.md`.
 
 ## 1.1 Visual asset policy
+- Product previews use final product copy, realistic synthetic data or neutral placeholders in the intended component layout; do not render temporary development or mock-mode banners. Follow the production-like preview copy rule in `docs/24-ui-layout-standards.md`. Preserve real error/recovery states and synthetic-output safety boundaries.
 
 The focused Markdown files are the maintained design references. The two current diagrams are optional aids, not independent specifications.
 

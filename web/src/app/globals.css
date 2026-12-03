@@ -48,38 +48,202 @@ body {
 }
 
 .saqr-app-header {
-  padding-block: 1.5rem 0.75rem;
+  padding-block: 1rem 0;
 }
 
 .saqr-app-main {
-  padding-block: 1rem;
+  padding-block: var(--saqr-group-gap);
 }
 
 .saqr-app-footer {
-  padding-block: 0.5rem 1.25rem;
+  padding-block: 0 1.5rem;
 }
 
-/* Hero uses intrinsic height on short screens and gives extra space to artwork. */
+/* Single-line labels never wrap (docs/25 §8). Base layer so utilities can still override deliberately. */
+@layer base {
+  button,
+  [role="button"] {
+    white-space: nowrap;
+  }
+}
+
+/* Welcome composition: docs/25-visual-language.md §§6–7. */
 .saqr-welcome-hero {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--saqr-section-gap);
   min-width: 0;
 }
 
 .saqr-welcome-heading {
-  font-size: 2.5rem;
-  font-size: clamp(2rem, 13.333cqi, 3.25rem);
-  line-height: 1.03;
-  letter-spacing: -0.055em;
+  position: relative;
+  isolation: isolate;
+  font-size: var(--saqr-text-hero);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
   font-weight: 800;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-.saqr-welcome-art {
+.saqr-welcome-heading em {
+  position: relative;
+  white-space: nowrap;
+  font-style: normal;
+}
+
+.saqr-welcome-heading em::after {
+  content: "";
+  position: absolute;
+  inset-inline: -2px -4px;
+  bottom: 0.06em;
+  height: 0.2em;
+  border-radius: 6px;
+  background: var(--saqr-gold);
+  opacity: 0.8;
+  z-index: -1;
+}
+
+.saqr-character-stage {
+  position: relative;
+  isolation: isolate;
   display: grid;
+  place-items: center;
   flex: 1 0 auto;
-  align-items: center;
+  min-height: 300px;
   min-width: 0;
+  margin-block-start: 0.5rem;
+}
+
+.saqr-stage-blob {
+  position: absolute;
+  inset-block: 8% 6%;
+  inset-inline: 10% 2%;
+  border-radius: 58% 42% 46% 54% / 52% 48% 52% 48%;
+  background: var(--saqr-surface-accent);
+  z-index: -2;
+}
+
+.saqr-flight-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+.saqr-stage-bird {
+  width: min(66%, 250px);
+  height: auto;
+  filter: drop-shadow(var(--saqr-shadow-sticker));
+}
+
+.saqr-verdict-sticker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px 7px 7px;
+  border-radius: 12px;
+  background: var(--saqr-primary-foreground);
+  box-shadow: var(--saqr-shadow-sticker);
+  font-size: var(--saqr-text-label);
+  line-height: 1.35;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.saqr-sticker-glyph {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--saqr-primary-foreground);
+}
+
+.saqr-sticker-first {
+  inset-inline-start: 8px;
+  inset-block-start: 4%;
+  transform: rotate(-6deg);
+}
+
+.saqr-sticker-second {
+  inset-inline-end: 8px;
+  inset-block-start: 68%;
+  transform: rotate(5deg);
+}
+
+.saqr-sticker-third {
+  inset-inline-start: 8px;
+  inset-block-end: 6%;
+  transform: rotate(-3deg);
+}
+
+.saqr-stage-example-label {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 4%;
+  color: var(--saqr-muted);
+  font-size: var(--saqr-text-label);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.saqr-welcome-caption {
+  margin-block-start: 0.25rem;
+}
+
+.saqr-primary-cta {
+  padding-inline: 1.5rem 0.5rem;
+}
+
+.saqr-cta-go {
+  width: var(--saqr-touch-target);
+  height: var(--saqr-touch-target);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--saqr-radius-pill);
+  background: var(--saqr-gold);
+  color: var(--saqr-foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .saqr-flight-path path {
+    animation: saqr-flight 2.4s linear infinite;
+  }
+
+  .saqr-stage-bird {
+    animation: saqr-bob 3s ease-in-out infinite;
+  }
+
+  @keyframes saqr-flight {
+    to { stroke-dashoffset: -44; }
+  }
+
+  @keyframes saqr-bob {
+    50% { transform: translateY(-6px); }
+  }
+}
+
+/* At large text sizes, let the example labels flow instead of clipping the artwork. */
+@container (max-width: 17rem) {
+  .saqr-character-stage {
+    padding-block: 1rem;
+    gap: 0.5rem;
+  }
+
+  .saqr-stage-example-label,
+  .saqr-verdict-sticker {
+    position: static;
+    transform: none;
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  .saqr-stage-bird {
+    grid-row: 1;
+  }
 }

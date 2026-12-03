@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+import { AUDIT_WIDTHS, auditLayout } from "./support/layout-audit";
+
+// Every product route must be added here in the PR that creates it (docs/25-visual-language.md §9).
+const ROUTES = ["/", "/dev/components", "/clients", "/clients/new"];
+
+for (const route of ROUTES) {
+  for (const width of AUDIT_WIDTHS) {
+    test(`layout audit ${route} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(route);
+      await page.evaluate(async () => { await document.fonts.ready; });
+      if (route === "/clients") await expect(page.getByRole("radio").first()).toBeVisible();
+      expect(await auditLayout(page)).toEqual([]);
+    });
+  }
+}
+
+// Dynamic batch route: create the fixture via the product action in the same browser session.
+for (const width of AUDIT_WIDTHS) {
+  test(`layout audit demo batch at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try demo batch" }).click();
+    await expect(page).toHaveURL(/\/batches\/[^/]+/);
+    await expect(page.getByText("8/8", { exact: true })).toBeVisible({ timeout: 15000 });
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await auditLayout(page)).toEqual([]);
+  });
+}
