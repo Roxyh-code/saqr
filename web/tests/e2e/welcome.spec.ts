@@ -4,12 +4,12 @@ test("welcome renders the approved mobile entry without overflow", async ({ page
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "One wrong digit. Thousands lost." })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Start scanning" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Start scanning" })).toHaveAttribute("href", "/clients");
   await expect(page.getByRole("button", { name: "Try demo batch" })).toBeDisabled();
   await expect(page.getByText(/coming next/i)).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   for (const name of ["Start scanning", "Try demo batch"]) {
-    const bounds = await page.getByRole("button", { name }).boundingBox();
+    const bounds = await page.getByRole(name === "Start scanning" ? "link" : "button", { name }).boundingBox();
     expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
 });
@@ -39,7 +39,7 @@ test("reference viewport shares edges and contains the entire illustration", asy
   const stage = page.locator("[data-saqr-stage]");
   const art = page.locator('svg[data-mood="wave"]');
   const intro = page.getByText("Hi, I'm Saqr. I check your invoices before the tax office does.");
-  const primary = page.getByRole("button", { name: "Start scanning" });
+  const primary = page.getByRole("link", { name: "Start scanning" });
   const secondary = page.getByRole("button", { name: "Try demo batch" });
   const boxes = await Promise.all([heading, stage, intro, primary, secondary].map(async (locator) => {
     const box = await locator.boundingBox();

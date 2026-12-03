@@ -57,3 +57,17 @@ describe("HTTP transport", () => {
     } finally { fetcher.mockRestore(); }
   });
 });
+
+describe("client list transport", () => {
+  it("decodes the provisional bare array, passing cancellation", async () => {
+    const signal = new AbortController().signal;
+    const records = [{ id: "a", display_name: "Synthetic A", contact_email: null }];
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(reply(records));
+    await expect(createHttpApi(root, fetcher).listClients(signal)).resolves.toMatchObject(records);
+    expect(fetcher).toHaveBeenCalledWith(root + "/clients", expect.objectContaining({ signal, cache: "no-store" }));
+  });
+  it.each([{ clients: [] }, [{ id: "", display_name: "A" }], [{ id: "a", display_name: " " }], [{ id: "a", display_name: "A" }, { id: "a", display_name: "B" }]])("rejects malformed client lists", async value => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(reply(value));
+    await expect(createHttpApi(root, fetcher).listClients()).rejects.toBeInstanceOf(ContractError);
+  });
+});

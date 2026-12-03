@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { AUDIT_WIDTHS, auditLayout } from "./support/layout-audit";
 
 // Every product route must be added here in the PR that creates it (docs/25-visual-language.md §9).
-const ROUTES = ["/", "/dev/components"];
+const ROUTES = ["/", "/dev/components", "/clients", "/clients/new"];
 
 for (const route of ROUTES) {
   for (const width of AUDIT_WIDTHS) {
@@ -11,6 +11,7 @@ for (const route of ROUTES) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(route);
       await page.evaluate(async () => { await document.fonts.ready; });
+      if (route === "/clients") await expect(page.getByRole("radio").first()).toBeVisible();
       expect(await auditLayout(page)).toEqual([]);
     });
   }

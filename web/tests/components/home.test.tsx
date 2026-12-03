@@ -14,15 +14,12 @@ describe("Welcome screen", () => {
     expect(screen.queryByRole("link", { name: "Deploy Now" })).not.toBeInTheDocument();
   });
 
-  it("explains unavailable entry points without dead links or fake success", () => {
+  it("links to client setup and explains the unavailable demo", () => {
     render(<Home />);
-    const scan = screen.getByRole("button", { name: "Start scanning" });
+    expect(screen.getByRole("link", { name: "Start scanning" })).toHaveAttribute("href", "/clients");
     const demo = screen.getByRole("button", { name: "Try demo batch" });
-    for (const control of [scan, demo]) {
-      expect(control).toBeDisabled();
-      expect(control).toHaveAccessibleDescription(/coming next/i);
-    }
-    expect(screen.queryByRole("link", { name: "Start scanning" })).not.toBeInTheDocument();
+    expect(demo).toBeDisabled();
+    expect(demo).toHaveAccessibleDescription(/coming next/i);
     expect(screen.queryByRole("link", { name: "Try demo batch" })).not.toBeInTheDocument();
   });
 
