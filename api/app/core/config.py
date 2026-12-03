@@ -6,11 +6,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     web_origin: str = "http://localhost:3000"
-    database_url: str = "sqlite:///./data/saqr.db"
+    database_url: str = "postgresql+psycopg://saqr:saqr_local_dev_only@localhost:5432/saqr"
     upload_dir: str = "./data/uploads"
     max_batch_invoices: int = 20
     # The PRD leaves the exact per-file byte limit to the team. Set it before enabling uploads.
-    max_upload_bytes: int | None = None
+    max_upload_bytes: int = 20 * 1024 * 1024
+    max_upload_pages: int = 30
     llm_provider: str = "mock"
     llm_model: str = ""
     llm_api_key: str = ""
