@@ -107,6 +107,7 @@ These constraints apply to every implementation task unless the user explicitly 
 ### Agent boundaries and numeric claims
 - The investigator runs only after deterministic checks have produced a finding.
 - For investigator implementation or review, check task B.01 (On-demand Context Retrieval) in `docs/plans/PLAN.md` and the corresponding section in `docs/05-agent-and-trust-guardrails.md`. Keep full application state separate from the finding-scoped model context; retrieve only relevant evidence through bounded tools and verify actual model inputs with tests.
+- Check B.02 (Unified Investigator State) in the same plan and guardrails when implementing or reviewing the run loop, persistence, or trace. Keep execution status and ordered run events consistent; enforce the tool-call budget across interruptions and use filtered projections for model context and UI. Do not impose full event sourcing on the domain.
 - It is advisory: it may investigate, explain, and select one permitted action; it cannot edit validated facts, findings, severity, or risk.
 - Enforce a maximum of five tool calls **in the orchestrator**, per finding. Tools must be typed, narrow, and read-only. Never expose arbitrary SQL, shell, filesystem, or unrestricted HTTP access to the agent.
 - Validate its action against the fixed action enum and validate every numeric token in final user-facing text against a server-owned fact table.

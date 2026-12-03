@@ -129,6 +129,18 @@ These values record user-initiated local actions only. They do not prove deliver
 - A report summary may reference supplier groups and excluded duplicates; it must not contain raw OCR dumps, internal prompts, hidden chain-of-thought or unrelated client/supplier records.
 - Keep `ClientReport` and `SupplierNote` content deterministic and reproducible from the batch findings, template identity and locale.
 
+## Unified Investigator State
+
+Task B.02 — implementation/review checkpoint, not yet implemented. Inspired by Factor 5 (Unify Execution State and Business State) of [12-Factor Agents](https://github.com/humanlayer/12-factor-agents). Coordinate the persistence contract with the backend owner.
+
+- Scope this pattern to each Investigator run/finding, not the whole relational invoice/client/batch domain. Maintain an authoritative, ordered, serializable record of meaningful run events (start, admitted tool request, tool result/error, output validation, fallback, completion/failure); event names/schema are proposed until implemented.
+- Use stable run and tool-call identifiers, event order and appropriate uniqueness constraints. Derive execution progress and admitted call count from the same record where practical; if a materialized status/counter is needed, update it transactionally with its authoritative event or reconcile explicitly. Do not maintain two independently mutable sources of truth.
+- Enforce the five-call limit in the orchestrator before execution, including admitted calls that fail. Persist call admission before invocation and correlate the outcome; handle incomplete calls explicitly. Duplicate event delivery or restart must not silently reset the budget or count the same admission twice.
+- Persist serializable checkpoints and terminal/fallback outcomes with the existing redaction and scope rules. On interruption, recover from the last reliable state when safe, or terminate/fall back deterministically; do not assume exact-once execution or blindly replay external effects. A full durable pause/resume engine or branching/replay UI is optional, not P0.
+- Build the B.01 model-facing context and the 6.06 user-facing trace as separate, filtered projections of verified facts and actual events. Do not send the whole trace to the model or expose private prompts, sensitive data or hidden reasoning in the UI. The event record does not supersede deterministic VAT rules, authoritative amounts or report eligibility.
+
+Acceptance: synthetic tests demonstrate consistent status and tool count after successful/failed calls, duplicate event admission, interruption between call and result, serialization/restoration and safe terminal/fallback handling; verify no sixth admitted call, no fabricated trace, no cross-client access, and no change to number guard or rule results. Document actual persistence and recovery limitations. Do not introduce a new event-store service or redesign the domain database solely for this task.
+
 ## Trace and observability
 
 Persist:

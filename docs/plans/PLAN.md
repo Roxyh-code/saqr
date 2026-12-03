@@ -29,6 +29,8 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 
 - [ ] B.01 — On-demand Context Retrieval (P0, Investigator implementation/review). Build a finding-scoped context from verified facts; retrieve additional evidence only through bounded read-only tools; enforce scope, response/token budgets and the existing five-call limit. Review prompt inputs and tool results with synthetic tests before integration (9.01). Backend owner to confirm implementation details; see [agent guardrails](../05-agent-and-trust-guardrails.md#on-demand-context-retrieval).
 
+- [ ] B.02 — Unify Investigator Execution State and Business State (P0, scoped state/trace consistency; coordinate with backend owner). Use a single authoritative ordered run-event record to derive progress and tool-call usage where practical; persist consistent checkpoints and terminal outcomes; test interruption, duplicate events and recovery/fallback. Full event sourcing, arbitrary replay/forking and durable job orchestration are not required for the hackathon. Review with B.01, 6.06 and 9.01; see [agent guardrails](../05-agent-and-trust-guardrails.md#unified-investigator-state).
+
 ## Subsequent phases
 
 ### Phase 1 — Design System
