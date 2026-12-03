@@ -2,8 +2,6 @@
 
 > **Design basis:** The bounded investigator contract, numeric integrity requirements, and approved client-report responsibilities defined for Saqr. The client is the recipient; supplier notes are prepared for the client to forward.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Agent role
 
 The investigator is a bounded reasoning layer that runs **after** deterministic rules create a finding. It helps answer:
@@ -29,9 +27,21 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 - Tool schemas must be narrow and typed.
 - Tools are read-only.
 - Do not expose arbitrary SQL, general filesystem access, arbitrary HTTP requests or shell execution.
-- Return one fixed action, concise explanation, and optionally references to known fact IDs.
+- Return a permitted action, approved template and required role-bound fact references per B.03; render the explanation on the server.
 - Persist calls/results in their original order with status/duration where available.
 - If the agent times out or returns invalid output, use a deterministic action/template derived from the rule ID and finding evidence.
+
+## On-demand Context Retrieval
+
+Task B.01 — required implementation/review checkpoint; not yet implemented. Coordinate with the backend owner.
+
+- Separate persistent application state and audit trace from model context. Construct a typed, finding-scoped initial context containing the task, relevant verified invoice fields, rule result, allowed fact references and necessary constraints. Do not send the full batch, raw OCR dump or unrelated investigation history by default.
+- Retrieve additional evidence only when needed through the existing typed read-only tools. The server binds client/batch scope and checks access; the model cannot expand it. Preserve the existing maximum of five tool calls per finding.
+- Return compact, relevant, bounded tool results with provenance/fact IDs, explicit missing-data states and truncation indicators. Treat external text as untrusted data, not instructions. Keep system constraints separate from retrieved content.
+- Define explicit model-input and tool-result budgets for the chosen model; reserve output capacity and avoid duplicating stale data. Preserve required facts, constraints and relevant evidence when reducing context; never silently truncate critical evidence. If evidence is insufficient, use the existing safe fallback.
+- Maintain the original ordered trace under the existing redaction policy independently of the model-facing context. Any numeric evidence admitted from tools must be server-verified and eligible under the existing number guard; retrieval must not bypass rule outcomes or reporting boundaries.
+
+Acceptance tests: inspect actual model requests using synthetic fixtures; ensure unrelated invoices/history and other-client records are absent; demonstrate a finding requiring an additional lookup, bounded results and explicit missing evidence; test oversized/untrusted tool output, scope violations and the five-call cap; verify the number guard and deterministic fallback still work. Record input token usage (actual where available, otherwise explicitly estimated) and compare against a full-context baseline on representative synthetic cases; do not claim an accuracy or cost improvement without measurements.
 
 ## Proposed fixed action enum
 
@@ -48,6 +58,24 @@ The product brief requires a fixed action list but does not define every enum va
 
 Do not add arbitrary free-text actions. Keep rule findings and agent recommendations as separate objects in the API and database. The exact enum may be refined, but report eligibility must remain deterministic and explicit.
 
+## Evidence grounding and semantic validation
+
+Task B.03 — required implementation/review checkpoint, not implemented. Numeric membership alone cannot detect swapped stated/expected VAT, wrong supplier/invoice associations, unsupported assertions or invalid recommendations.
+
+- Require a typed allowed action, approved explanation template and named evidence slots referencing server-owned fact IDs. Validate action compatibility with the finding/rule and each slot's expected role, type, scope, provenance and semantic relationship; reject unknown or mismatched references and unsupported conclusions. The template ID must be compatible with the action and finding. Do not accept arbitrary generated text as verified just because its numbers exist.
+- Render customer-visible explanations deterministically from accepted facts and localized templates; keep the number guard as defense in depth. EN/AR renderings must preserve factual roles and meaning. TTS uses only the final checked line. Report generation remains deterministic and eligibility is controlled by existing product policy, not the LLM.
+- On validation failure, allow at most one corrective generation within B.04's remaining budget; otherwise use the approved safe deterministic fallback or manual-review state as appropriate. Do not modify facts/rule outcomes to fit an answer.
+- Acceptance: synthetic tests swap two valid amounts, substitute another invoice/client's fact, cite missing or incompatible evidence, select an ineligible action/template, and assert rejection or safe fallback. Test valid role-bound references and EN/AR parity. No claim that arbitrary prose can be fully verified by regex or an LLM judge.
+
+## Execution budget and control flow
+
+Task B.04 — required implementation/review checkpoint, not implemented. Use a server-controlled orchestration loop or explicit framework routing; no framework migration is mandated.
+
+- Maintain a shared budget for admitted tool calls (maximum five per finding), model requests, input/output tokens, elapsed deadline and retry allowance. Bound individual provider timeouts by remaining time. Count failed admitted calls and retries; do not let provider SDK retries multiply outer retry loops. Configure finite caps before enabling live processing; choose measured values with backend owner, not invented defaults. Reserve output capacity; record actual usage or explicitly mark estimates/unavailable.
+- Apply a configurable batch/global concurrency limit and bounded scheduling; enforce the existing batch size of 20. Monitor per-invoice/batch model cost where reliable usage/pricing exists; a hard monetary cap is optional until pricing is settled, but model/time/token limits are mandatory. Avoid launching all provider requests without backpressure.
+- Validate typed intent/arguments, scope, budget and tool allowlist before execution; correlate admission/result with B.02. Explicitly route invalid actions, timeouts, budget exhaustion and termination to the existing deterministic fallback. Do not skip evidence/number validation when a budget expires. Use B.01 to build bounded context, not raw history.
+- Acceptance: test nested retry accounting, malformed outputs, provider timeout, budget exhaustion, concurrency limit, cancellation/late completion and deterministic terminal behavior. No sixth admitted tool call; no uncontrolled model loop. Record measured latency and usage before tuning.
+
 ## Number integrity guard
 
 A server-built fact table is the source of truth for every numeric claim. It may contain verified amounts, counts, dates, thresholds, invoice identifiers and VAT results for the current invoice/batch.
@@ -55,28 +83,28 @@ A server-built fact table is the source of truth for every numeric claim. It may
 ### Required validation sequence
 
 1. Build allowed facts from validated extraction and deterministic rule results before agent/report generation.
-2. Validate the agent action against the approved enum.
+2. Validate action, template and role-bound evidence under B.03 before rendering.
 3. Scan generated explanation, Saqr line, client summary and every supplier note for numeric tokens, including currency amounts, percentages, dates and invoice numbers.
 4. Canonicalize tokens and compare them with the allowed fact table. Any unsupported or altered number fails validation.
-5. Retry generation once with the allowed facts and validation failure.
+5. Retry generation at most once with the allowed facts and validation failure, only within the remaining B.04 budget.
 6. If validation still fails, replace the text with a deterministic template. Never display or speak rejected text.
 7. Generate TTS only from the final checked Saqr line. Store the checked-text hash/version with the audio cache record.
 
-### Preferred agent generation contract
+### Required agent generation contract (proposed internal schema)
 
-Prefer structured agent output instead of unconstrained prose:
+Use structured output with named, role-bound fact references instead of unconstrained prose; the exact internal field names are subject to backend agreement:
 
 ```json
 {
   "action": "REQUEST_CORRECTED_INVOICE",
   "explanation_template": "supplier_trn_needs_review",
-  "fact_ids": ["invoice.supplier.trn_status"]
+  "evidence": {"supplier_trn_status": "invoice.supplier.trn_status"}
 }
 ```
 
-The backend resolves allowed fact IDs and renders the final localized sentence. Regex/token validation remains a final defensive check; it is not the only design safeguard.
+The backend validates the template/action, named evidence roles and allowed fact IDs under B.03, then renders the final localized sentence. Regex/token validation remains a final defensive check; it is not the only design safeguard.
 
-## 6.9 Client report generation
+## Client report generation
 
 - The bookkeeper does **not** contact suppliers directly. Saqr drafts one summary message per batch to the **client's finance contact**, grouping open findings by normalized supplier identity.
 - Generate one `ClientReport` per batch and language (`en` and `ar`). Each report contains a client-facing summary. For each supplier whose finding needs supplier action—reissue/correction or a supporting document—attach one short forward-ready `SupplierNote` that the client can pass on.
@@ -84,7 +112,7 @@ The backend resolves allowed fact IDs and renders the final localized sentence. 
 - Findings marked as needing bookkeeper judgment and invoices in `NEEDS_MANUAL_REVIEW` are left out of the client report and supplier notes. Clear invoices are also omitted.
 - Use deterministic templates with placeholders populated only from verified invoice/finding fields. The final client summary and each supplier note must pass the same number guard used for agent/Saqr text.
 - Provide English and Arabic variants. Keep meaning and numeric facts equivalent across locales; do not translate or transform verified amounts/identifiers.
-- The WhatsApp action opens a `wa.me` link addressed only to the client's finance contact (`Client.contact_whatsapp`). It does **not** address any supplier. Whether the prefilled text contains only the summary or also concatenates supplier notes remains an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+- The WhatsApp action opens a `wa.me` link addressed only to the client's finance contact (`Client.contact_whatsapp`). It does **not** address any supplier. Use the verified `ClientReport.body` once without concatenating notes; whether the server includes note text in that body remains an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 - The user reviews and sends the WhatsApp message. Saqr never sends automatically. Copy and `mailto:` to `Client.contact_email` remain fallbacks.
 - Supplier notes are displayed as forward-ready text under the client report. The client chooses whether to forward a note to a supplier; Saqr does not open a supplier chat or send a supplier email.
 - Do not invent or infer client contact details. Use only the contact fields supplied on the selected `Client` record. If a contact channel is absent/invalid, keep Copy available and explain that the destination is not configured.
@@ -117,7 +145,21 @@ These values record user-initiated local actions only. They do not prove deliver
 - A report summary may reference supplier groups and excluded duplicates; it must not contain raw OCR dumps, internal prompts, hidden chain-of-thought or unrelated client/supplier records.
 - Keep `ClientReport` and `SupplierNote` content deterministic and reproducible from the batch findings, template identity and locale.
 
+## Unified Investigator State
+
+Task B.02 — implementation/review checkpoint, not yet implemented. Inspired by Factor 5 (Unify Execution State and Business State) of [12-Factor Agents](https://github.com/humanlayer/12-factor-agents). Coordinate the persistence contract with the backend owner.
+
+- Scope this pattern to each Investigator run/finding, not the whole relational invoice/client/batch domain. Maintain an authoritative, ordered, serializable record of meaningful run events (start, admitted tool request, tool result/error, output validation, fallback, completion/failure); event names/schema are proposed until implemented.
+- Use stable run and tool-call identifiers, event order and appropriate uniqueness constraints. Derive execution progress and admitted call count from the same record where practical; if a materialized status/counter is needed, update it transactionally with its authoritative event or reconcile explicitly. Do not maintain two independently mutable sources of truth.
+- Enforce the five-call limit in the orchestrator before execution, including admitted calls that fail. Persist call admission before invocation and correlate the outcome; handle incomplete calls explicitly. Duplicate event delivery or restart must not silently reset the budget or count the same admission twice.
+- Persist serializable checkpoints and terminal/fallback outcomes with the existing redaction and scope rules. On interruption, recover from the last reliable state when safe, or terminate/fall back deterministically; do not assume exact-once execution or blindly replay external effects. A full durable pause/resume engine or branching/replay UI is optional, not P0.
+- Build the B.01 model-facing context and the 6.06 user-facing trace as separate, filtered projections of verified facts and actual events. Do not send the whole trace to the model or expose private prompts, sensitive data or hidden reasoning in the UI. The event record does not supersede deterministic VAT rules, authoritative amounts or report eligibility.
+
+Acceptance: synthetic tests demonstrate consistent status and tool count after successful/failed calls, duplicate event admission, interruption between call and result, serialization/restoration and safe terminal/fallback handling; verify no sixth admitted call, no fabricated trace, no cross-client access, and no change to number guard or rule results. Document actual persistence and recovery limitations. Do not introduce a new event-store service or redesign the domain database solely for this task.
+
 ## Trace and observability
+
+B.02 and 9.05 share correlated, sanitized run/stage evidence; see the pipeline observability contract in [07](07-quality-security-and-deployment.md#pipeline-observability-and-evaluation-harness). Keep UI traces filtered and separate from model context.
 
 Persist:
 - provider and model metadata;

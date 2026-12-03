@@ -8,7 +8,7 @@ Task ID / issue:
 
 Scope and non-goals:
 
-- [ ] One independently reviewable subtask only.
+- [ ] One independently reviewable logical change; related small tasks may be grouped.
 - [ ] Acceptance criteria are listed below with evidence.
 
 <!-- List observable acceptance criteria and outcomes. -->
@@ -25,7 +25,7 @@ Scope and non-goals:
 
 - [ ] The change follows the relevant `docs/` requirements and current repository structure (`api/` and `web/` at the root).
 - [ ] VAT outcomes, severities, evidence, arithmetic, and VAT-at-risk remain deterministic backend responsibilities.
-- [ ] AI/LLM output is treated as untrusted and cannot modify validated facts or rule outcomes.
+- [ ] AI/LLM output is treated as untrusted and cannot modify validated facts or rule outcomes; relevant B.01–B.05 and 9.05/9.08 acceptance is checked for harness changes.
 - [ ] No provider credentials, `.env` files, real invoices, or customer data are included.
 - [ ] API contracts and focused documentation are updated when necessary.
 - [ ] No unrelated files or generated build artifacts are included.
@@ -41,6 +41,7 @@ Scope and non-goals:
 
 ### Web (`web/`)
 
+- [ ] `npm test`
 - [ ] `npm run lint`
 - [ ] `npm run build`
 - [ ] `npx tsc --noEmit` (run after the build so generated Next.js types exist)

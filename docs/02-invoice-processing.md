@@ -2,8 +2,6 @@
 
 > **Design basis:** The approved product flow and the current invoice/report contracts in this documentation set. The report recipient is always the client finance contact; supplier notes are content the client may forward.
 
-> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md). This document keeps the approved user-facing sequence and processing contract; backend contract changes still require team agreement.
-
 ## User-facing screen sequence
 
 The approved UI order is documented in [`00-product-context.md`](00-product-context.md) and [`03-frontend-and-experience.md`](03-frontend-and-experience.md). The main sequence is:
@@ -31,10 +29,10 @@ The processing pipeline preserves the separation between reading, deterministic 
 
 1. **Capture:** browser takes a camera photo through the live viewfinder for the demo, or accepts an uploaded image/PDF. Resize raster images on-device, preserve orientation, and upload with batch/client identifiers. The native camera picker is the fallback if live camera support is unreliable.
 2. **Create work records:** API validates and stores invoice metadata/file reference, sets `UPLOADED`, and returns invoice IDs.
-3. **Extract and validate:** vision model returns typed structured fields. Validate with Pydantic; normalize Arabic digits and whitespace in backend code; recompute line totals, taxable subtotal, VAT and grand total using integer fils. Retry extraction once with validation feedback.
+3. **Extract and validate:** vision model returns typed structured fields. Validate with Pydantic; normalize Arabic digits and whitespace in backend code; recompute line totals, taxable subtotal, VAT and grand total using integer fils. Retry extraction at most once with targeted validation feedback if extraction reliability is uncertain, within the shared budget. Distinguish reliable source arithmetic defects from extraction errors; see the R2 acceptance decision in [04](04-backend-and-vat-rules.md#normalization-and-arithmetic-validation).
 4. **Locate and check:** OCR returns word-level coordinates; match extracted fields to OCR spans. Missing/ambiguous matches produce no overlay. Then execute the four deterministic VAT functions and persist findings, severity, evidence, ruleset version and computed facts.
-5. **Investigate, verify and react:** for each finding, run the bounded read-only agent. Validate its action and numeric claims against the fact table; retry once, then use a deterministic template. API computes risk totals and maps the invoice/batch state to Saqr's mood.
-6. **Report to client:** group eligible open findings by normalized supplier identity. Generate one client summary per batch and language for the client's finance contact, with one forward-ready `SupplierNote` per supplier that needs action. The user opens WhatsApp or email to the client contact, or copies the report. The client—not Saqr—passes supplier notes onward. The exact composition of the prefilled WhatsApp text is an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+5. **Investigate, verify and react:** for each finding, run the bounded read-only agent. Validate action, template and role-bound evidence before deterministic rendering and number guard; allow one corrective retry within the shared budget, then use a safe deterministic template. API computes risk totals and maps the invoice/batch state to Saqr's mood.
+6. **Report to client:** group eligible open findings by normalized supplier identity. Generate one client summary per batch and language for the client's finance contact, with one forward-ready `SupplierNote` per supplier that needs action. The user opens WhatsApp or email to the client contact, or copies the report. The client—not Saqr—passes supplier notes onward. WhatsApp uses the verified `ClientReport.body` once; its server-side composition remains open; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 
 ## Client report inclusion policy
 
@@ -48,11 +46,11 @@ Populate report templates only from verified invoice/finding fields. Report gene
 |---|---|---|
 | `UPLOADED` | Upload passed validation and an invoice record exists | Show received/waiting state |
 | `EXTRACTING` | Vision extraction is running | Valid response moves to `VALIDATING`; provider/file failure moves to `FAILED` |
-| `VALIDATING` | Schema, normalization and arithmetic checks run | After one retry, unusable/inconsistent data moves to `NEEDS_MANUAL_REVIEW`; valid data moves to `CHECKING_RULES` |
+| `VALIDATING` | Schema, normalization and arithmetic checks run | After at most one retry, unreliable/unusable extraction moves to `NEEDS_MANUAL_REVIEW`; reliably extracted facts (including genuine arithmetic defects) move to `CHECKING_RULES`, subject to the agreed reliability gate |
 | `CHECKING_RULES` | Four pure rule functions execute | Persist outcomes. With findings, proceed to `INVESTIGATING`; with no findings, proceed to `READY` |
 | `INVESTIGATING` | Agent investigates findings within tool limits | Move to `READY` after valid bounded result or safe deterministic fallback |
 | `READY` | Safe result is ready to display | Show evidence, risk, overlays where located, Saqr reaction and checked explanation |
-| `NEEDS_MANUAL_REVIEW` | Extraction/arithmetic cannot be trusted | Explain why no automated conclusion was made; offer retake/manual check; exclude from client report |
+| `NEEDS_MANUAL_REVIEW` | Extraction/evidence cannot be trusted | Explain why no automated conclusion was made; offer retake/manual check; exclude from client report |
 | `FAILED` | Technical file/provider processing failure | Show a useful error and retry option where safe |
 
 `NEEDS_MANUAL_REVIEW` is a valid terminal state, not a generic failure. Batch report generation is a separate operation after invoice review; it must not be treated as an invoice lifecycle state.
@@ -72,7 +70,16 @@ Populate report templates only from verified invoice/finding fields. Report gene
 
 Polling stops when each invoice reaches `READY`, `NEEDS_MANUAL_REVIEW`, or `FAILED`. Poll the batch summary rather than polling every invoice independently when the batch summary is sufficient.
 
-**Reliability limitation:** FastAPI background tasks are not a durable job queue. If the API process restarts, in-flight work may be lost; stale-processing recovery is an open production concern. Do not describe this as production-grade queue durability.
+**Reliability limitation:** FastAPI background tasks are not a durable job queue. If the API process restarts, in-flight work may be lost; B.05 requires safe stale-attempt detection and explicit recovery/failure for demo; full durability remains an open production concern. Do not describe this as production-grade queue durability.
+
+## Idempotency and pipeline recovery
+
+Task B.05 — proposed P0 acceptance, coordinate with backend and frontend owners before live integration. Do not imply durable execution from FastAPI background tasks.
+
+- Define a stable operation identity for retried upload/demo/report mutations (proposed idempotency key scoped to authorized session/client, endpoint and batch as applicable), with a request fingerprint and atomic uniqueness. Same logical request returns/references its original outcome or in-progress state; conflicting reuse with different payload is rejected. Distinct intentional uploads remain distinct even if file contents match, so R4 can detect business duplicates. Agree header/response/retention contract before frontend sends it.
+- Enforce the 20-invoice cap atomically under concurrent requests. Use explicit permitted stage transitions and transactional persistence of stage outputs/status where feasible; avoid duplicate findings, risk contributions or report records. A retry after failure must not accidentally create a new invoice. Coordinate report regeneration policy; keep one current report per batch/language.
+- Persist enough job/attempt identity and progress to detect stale in-flight work. On restart or interrupted processing, resume only from a verified safe checkpoint or mark a recoverable failure/manual-review state and allow controlled retry. Reconcile partial writes; ignore stale worker results from superseded attempts. Do not promise exactly-once provider execution or full durable queue semantics.
+- Acceptance: duplicate request after lost response, conflicting key, concurrent cap, intentional identical invoice upload (R4 preserved), interruption and late completion, repeated report generation and non-duplicated risk. Synthetic tests only until customer-data access controls exist.
 
 ## Upload constraints
 

@@ -104,8 +104,10 @@ The schema can be simplified for the demo only if all fields required by enabled
 3. Recompute each line's taxable amount and VAT using extracted quantity, unit price and the configured VAT rate/rounding policy.
 4. Compare recomputed subtotal, VAT total and grand total with extracted totals.
 5. Keep tolerance and rounding policy explicit in configuration. Do not silently mutate extracted values to make totals match.
-6. On mismatch, retry extraction once with precise validation feedback.
-7. If still inconsistent, transition to `NEEDS_MANUAL_REVIEW` and show the exact mismatch as a review note.
+6. Distinguish extraction reliability (whether observed values faithfully reflect the document) from business validity (whether the document's arithmetic is correct). An arithmetic mismatch is a reason to inspect evidence, not proof of extraction failure.
+7. If source values are uncertain, retry extraction at most once with targeted feedback within B.04. If still unreliable, transition to `NEEDS_MANUAL_REVIEW`. If values are reliably extracted under an agreed evidence policy, preserve them and allow R2 to evaluate the mismatch.
+
+**Required acceptance / open implementation decision:** backend and product owners must agree how source reliability is established (e.g. corroborating OCR or targeted reread with uncertainty handled explicitly). Repeated model agreement alone is not proof of accuracy. Add paired synthetic fixtures: faithfully extracted wrong VAT reaches R2; unreadable/conflicting evidence goes to manual review. No new rounding, threshold, legal or severity policy is approved by this engineering change.
 
 **Money representation:** 1 AED = 100 fils. Use integer fils through extraction DTOs, persistence, calculation, API values and risk aggregation. Format AED only at the presentation edge. Never use floating-point storage for money.
 

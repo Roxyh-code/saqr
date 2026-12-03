@@ -2,8 +2,6 @@
 
 > **Product basis:** The supplied product brief and the approved product decisions reflected throughout this documentation set. The client-report recipient, screen sequence, Saqr mood contract, and camera behaviour are defined here and in the related frontend, processing, and reporting documents.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Product summary
 
 **Saqr — The Falcon Who Audits Your Invoices** is a mobile-first web app for bookkeepers serving small UAE businesses. A bookkeeper selects a client, photographs or uploads purchase invoices, and receives a structured review result. The system extracts invoice fields, validates arithmetic, runs four deterministic VAT checks, investigates findings with a bounded AI agent, verifies generated numeric claims, and presents a Saqr falcon reaction.
@@ -53,11 +51,11 @@ The following is the approved order from the approved UI/product decisions. `3b`
 |---|---|---|
 | F1 | Batch setup | Create a batch for one client; demo batch contains eight prepared invoices |
 | F2 | Capture | Camera photo or PDF; up to 20 invoices per batch; resize raster images on device before upload |
-| F3 | Extraction | Typed invoice fields; code normalizes Arabic digits; validate sums; one retry, then manual review |
+| F3 | Extraction | Typed source fields; normalize Arabic digits; distinguish extraction reliability from business arithmetic validity; at most one targeted retry within budget; see [04](04-backend-and-vat-rules.md#normalization-and-arithmetic-validation) |
 | F4 | Field highlights | Boxes only for fields located by OCR word positions and matched to extracted values; never guess a box |
 | F5 | Four VAT rules and risk | Required details, VAT arithmetic, AED 10,000+ check record, possible duplicate; pure functions and config-driven settings |
 | F6 | Investigator agent | Up to five tool calls per finding; one action from a fixed set; short explanation; log every call |
-| F7 | Number check | Validate every number in agent/Saqr/report text; one retry, then deterministic template |
+| F7 | Number check | Validate action and role-bound evidence, render checked text, validate numbers; corrective retry within budget or safe fallback; see [05](05-agent-and-trust-guardrails.md#evidence-grounding-and-semantic-validation) |
 | F8 | VAT-at-risk counter | Sum input VAT for high- and medium-risk invoices; update as each invoice finishes |
 | F9 | Saqr reactions | Mood follows invoice/batch state; one short line per invoice, based on checked explanation |
 | F10 | Client report | One summary per batch and language, addressed to the client's finance contact, grouped by supplier; include a forward-ready note only for each supplier that needs action; EN/AR; WhatsApp to client, Copy, and email fallbacks |
