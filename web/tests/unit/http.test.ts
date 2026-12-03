@@ -66,7 +66,12 @@ describe("client list transport", () => {
     await expect(createHttpApi(root, fetcher).listClients(signal)).resolves.toMatchObject(records);
     expect(fetcher).toHaveBeenCalledWith(root + "/clients", expect.objectContaining({ signal, cache: "no-store" }));
   });
-  it.each([{ clients: [] }, [{ id: "", display_name: "A" }], [{ id: "a", display_name: " " }], [{ id: "a", display_name: "A" }, { id: "a", display_name: "B" }]])("rejects malformed client lists", async value => {
+  it.each([
+    { value: { clients: [] } },
+    { value: [{ id: "", display_name: "A" }] },
+    { value: [{ id: "a", display_name: " " }] },
+    { value: [{ id: "a", display_name: "A" }, { id: "a", display_name: "B" }] },
+  ])("rejects malformed client lists", async ({ value }) => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(reply(value));
     await expect(createHttpApi(root, fetcher).listClients()).rejects.toBeInstanceOf(ContractError);
   });

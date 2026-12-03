@@ -64,7 +64,7 @@ export function ClientSetup() {
             <Link href="/clients/new" className="inline-flex min-h-[var(--saqr-touch-target)] items-center whitespace-nowrap rounded-control px-2 text-support font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus">Add client</Link>
           </div>
           {query.isPending && <Card role="status" className="grid gap-3"><p className="text-support text-muted">Loading clients…</p><div aria-hidden="true" className="h-10 rounded-control bg-track" /></Card>}
-          {query.isError && <Card role="alert" className="grid gap-3"><p className="text-row font-bold text-risk-high">Couldn't load clients.</p><p className="text-support text-muted">Check the API connection and try again.</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button></Card>}
+          {query.isError && <Card role="alert" className="grid gap-3"><p className="text-row font-bold text-risk-high">Couldn&apos;t load clients.</p><p className="text-support text-muted">Check the API connection and try again.</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button></Card>}
           {query.isSuccess && (
             <>
               {selectedId && !selected && <p role="status" className="text-support text-muted">Your selected client is no longer available. Choose a client again.</p>}

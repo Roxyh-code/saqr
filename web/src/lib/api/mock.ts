@@ -28,7 +28,7 @@ export function createMockApi(now = Date.now): SaqrApi {
   };
   return {
     async listClients(signal) { check(signal); return [...clients.values()].reverse().map(client => ({ ...client })); },
-    async createClient(input, signal) { check(signal); if (!input.display_name.trim()) throw new ApiError("CLIENT_NAME_REQUIRED", 400); const c = { ...input, display_name: input.display_name.trim(), id: next("client") }; clients.set(c.id, c); return { ...c }; },
+    async createClient(input, signal) { check(signal); if (!input.display_name.trim()) throw new ApiError("CLIENT_NAME_REQUIRED", 400); const bytes = crypto.getRandomValues(new Uint8Array(16)); const id = "mock-client-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join(""); const c = { ...input, display_name: input.display_name.trim(), id }; clients.set(c.id, c); return { ...c }; },
     async createBatch(clientId, signal) { check(signal); if (!clients.has(clientId)) throw new ApiError("CLIENT_NOT_FOUND", 404); const id = next("batch"); batches.set(id, { clientId, items: [], reports: new Map() }); return { id }; },
     async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), readyAt: now() + (i + 1) * 600 })); },
     async upload(id, files, signal) {
