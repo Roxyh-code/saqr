@@ -1,6 +1,6 @@
 # Saqr — Master Development Plan v0.7
 
-Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `c64ffbe`: fork and upstream synchronized, latest observed CI passed; business backend still scaffolded. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
+Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `5d53d25` (client setup #44 merged in fork): CI and CodeQL passed for that commit; browser/physical-device and live API acceptance remain open. Fork and upstream may differ; check both before integration. Business backend remains scaffolded at the inspected baseline. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
 
 ## Tracking convention
 
@@ -118,10 +118,10 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 ### Phase 3 — Welcome & Client Setup
 - [x] 3.01 Welcome Screen (P0; merged #40; visual refinement tracked in 1.10; [task plan](tasks/3.01-welcome-screen.md))
 - [x] 3.01b Welcome rebuild to current visual language (P0; merged #43; [task plan](tasks/3.01b-welcome-rebuild.md))
-- [ ] 3.02 Choose Client Screen (P0)
-- [ ] 3.03 Recent Clients & Client Creation (P0)
+- [x] 3.02 Choose Client Screen (P0; merged #44; visual/runtime validation tracked in task plan)
+- [x] 3.03 Recent Clients & Client Creation (P0; merged #44; live integration pending)
 - [ ] 3.04 Demo Batch Entry Flow (P0)
-- [ ] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; reconcile backend contract)
+- [x] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; provisional implementation merged #44; backend contract reconciliation remains open)
 
 ### Phase 4 — Invoice Scanner
 - [ ] 4.01 Live Camera Viewfinder (P0)

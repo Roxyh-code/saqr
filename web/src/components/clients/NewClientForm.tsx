@@ -71,7 +71,7 @@ export function NewClientForm() {
           <section aria-labelledby="contact-title" className="grid min-w-0 gap-4">
             <div className="grid gap-2">
               <h2 id="contact-title" className="text-title font-extrabold">Finance contact</h2>
-              <p className="text-support text-muted">Optional for now. Reports go to this client contact, not the supplier.</p>
+              <p className="text-support text-muted">Reports go to your client’s finance contact.</p>
             </div>
             <TextField id="contact-name" name="contact_name" label="Finance contact (optional)" autoComplete="name" disabled={locked} />
             <TextField id="contact-whatsapp" name="contact_whatsapp" label="WhatsApp (optional)" type="tel" autoComplete="tel" disabled={locked} />
