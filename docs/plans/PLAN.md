@@ -14,7 +14,8 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 1.11 Visual language, component recipes and layout audit | Roxy | P0 | Merged | [Visual language](tasks/1.11-visual-language.md) | [#42](https://github.com/Roxyh-code/saqr/pull/42) |
 | 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | Merged | [Task plan](tasks/3.01b-welcome-rebuild.md) | [#43](https://github.com/Roxyh-code/saqr/pull/43) |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
-| 3.04 Demo entry | Roxy | P0 | Validating | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
+| 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
+| 0.21 Browser regression and CI | Roxy | P0 | Validating | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
 | 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
@@ -53,6 +54,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 | 0.20 | Task-level Persistent Planning | P0 | merged #39; docs only |
+| 0.21 | Browser regression and CI integration | P0 | in progress; see active index |
 
 ## Cross-workstream AI and backend acceptance
 
@@ -87,7 +89,7 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 
 ## Subsequent phases
 
-Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for unverified browser execution. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. All corresponding runtime implementation checks remain open.
+Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for browser evidence and CI integration; 0.21 records the current regression baseline. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. All corresponding runtime implementation checks remain open.
 
 ### Phase 1 — Design System
 
@@ -120,7 +122,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 3.01b Welcome rebuild to current visual language (P0; merged #43; [task plan](tasks/3.01b-welcome-rebuild.md))
 - [x] 3.02 Choose Client Screen (P0; merged #44; visual/runtime validation tracked in task plan)
 - [x] 3.03 Recent Clients & Client Creation (P0; merged #44; live integration pending)
-- [ ] 3.04 Demo Batch Entry Flow (P0)
+- [x] 3.04 Demo Batch Entry Flow (P0; merged #46; live integration pending)
 - [x] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; provisional implementation merged #44; backend contract reconciliation remains open)
 
 ### Phase 4 — Invoice Scanner

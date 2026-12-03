@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -31,9 +31,23 @@ function ClientCard({ client, selected, onSelect }: { client: Client; selected: 
 }
 
 export function ClientSetup() {
-  const router = useRouter();
   const params = useSearchParams();
-  const selectedId = params.get("client");
+  const urlId = params.get("client");
+  // Immediate controlled input state; the URL is the recovery/source-of-navigation state.
+  const [selection, setSelection] = useState({ urlId, selectedId: urlId });
+  if (selection.urlId !== urlId) {
+    setSelection({ urlId, selectedId: urlId });
+  }
+  const selectedId = selection.urlId === urlId ? selection.selectedId : urlId;
+
+  function selectClient(id: string) {
+    setSelection({ urlId, selectedId: id });
+    const url = new URL(window.location.href);
+    url.searchParams.set("client", id);
+    // Same-page selection is not a server navigation. Next integrates native history
+    // with useSearchParams; the controlled radio updates immediately.
+    window.history.replaceState(null, "", url);
+  }
   const [search, setSearch] = useState("");
   const query = useQuery(clientsQuery(browserClients));
   const clients = query.data ?? [];
@@ -69,7 +83,7 @@ export function ClientSetup() {
               {visible.length === 0 ? <Card><p className="text-support text-muted">{clients.length ? "No matching clients." : "No clients yet. Add a client to get started."}</p></Card> : (
                 <fieldset className="grid min-w-0 gap-2.5">
                   <legend className="sr-only">Select a client</legend>
-                  {visible.map(client => <ClientCard key={client.id} client={client} selected={selected?.id === client.id} onSelect={() => router.replace("/clients?client=" + encodeURIComponent(client.id), { scroll: false })} />)}
+                  {visible.map(client => <ClientCard key={client.id} client={client} selected={selected?.id === client.id} onSelect={() => selectClient(client.id)} />)}
                 </fieldset>
               )}
             </>

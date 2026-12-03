@@ -14,10 +14,17 @@ test("welcome renders the approved mobile entry without overflow", async ({ page
   }
 });
 
-test("skip link moves focus to the main landmark", async ({ page }) => {
+test("skip link moves focus to the main landmark", async ({ page, browserName }) => {
   await page.goto("/");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+  // WebKit on macOS may traverse form controls only with plain Tab.
+  // Its alternate keyboard traversal includes links (Playwright issue #5609).
+  if (browserName === "webkit" && !(await skip.evaluate(el => el === document.activeElement))) {
+    await page.reload();
+    await page.keyboard.press("Alt+Tab");
+  }
+  await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 });

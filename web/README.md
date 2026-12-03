@@ -19,4 +19,4 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Vitest runs in CI; Playwright is opt-in. See [frontend architecture](../docs/11-frontend-engineering.md), [API boundary](../docs/19-frontend-api-contract.md), [mock API](../docs/21-mock-api.md) and [testing](../docs/22-frontend-test-setup.md).
+Vitest and Playwright (Chromium/WebKit, including layout audit) are configured in CI; each browser job uploads an HTML report and failure evidence. For a targeted rerun use `npm run test:e2e -- client-setup.spec.ts welcome.spec.ts`. The first browser CI results are tracked in task 0.21. See [frontend architecture](../docs/11-frontend-engineering.md), [API boundary](../docs/19-frontend-api-contract.md), [mock API](../docs/21-mock-api.md) and [testing](../docs/22-frontend-test-setup.md).
