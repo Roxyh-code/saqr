@@ -33,6 +33,6 @@ API docs: <http://127.0.0.1:8000/docs><br>
 API health: <http://127.0.0.1:8000/api/v1/health><br>
 Frontend: <http://localhost:3000>
 
-For frontend-only development set NEXT_PUBLIC_API_MODE=mock in web/.env.local. The synthetic API is not a real VAT or OCR engine. Run npm test from web/ for unit/component checks; see the web README for browser tests. Welcome, client selection/search and client creation are implemented. Demo entry, camera/upload, processing and reporting remain planned; live client API integration is pending. Use synthetic data only in mock mode. See the [current task index](docs/plans/PLAN.md) for progress and validation gaps.
+For frontend-only development set NEXT_PUBLIC_API_MODE=mock in web/.env.local. The synthetic API is not a real VAT or OCR engine. Run npm test from web/ for unit/component checks; see the web README for browser tests. Welcome, client selection/search and client creation are implemented. Demo entry and the initial batch progress route are implemented against the provisional API. Camera/upload, full progress/results, processing and reporting remain planned; live API integration is pending. Use synthetic data only in mock mode. See the [current task index](docs/plans/PLAN.md) for progress and validation gaps.
 
 See [`api/README.md`](api/README.md), [`web/README.md`](web/README.md), and [`docs/README.md`](docs/README.md) for details.

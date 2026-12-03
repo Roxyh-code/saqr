@@ -21,8 +21,10 @@ describe("demo entry", () => {
     const start = createDemoStarter();
     const first = start(api);
     const second = start(api);
-    await expect(second).rejects.toBeInstanceOf(DemoStartError);
-    await expect(first).rejects.toMatchObject({ batchId: expect.any(String) });
+    await Promise.all([
+      expect(second).rejects.toBeInstanceOf(DemoStartError),
+      expect(first).rejects.toMatchObject({ batchId: expect.any(String) }),
+    ]);
     expect(create).toHaveBeenCalledTimes(1);
     expect(load).toHaveBeenCalledTimes(1);
   });

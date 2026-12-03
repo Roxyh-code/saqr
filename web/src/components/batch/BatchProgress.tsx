@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { BackHeader } from "@/components/layout/BackHeader";
@@ -26,7 +26,7 @@ function invoiceState(invoice: InvoiceSummary): { tone: StatusTone; label: strin
     if (invoice.risk_level === "HIGH") return { tone: "high", label: "High", mark: "!" };
     if (invoice.risk_level === "MEDIUM") return { tone: "medium", label: "Medium", mark: "?" };
     if (invoice.risk_level === "CLEAR") return { tone: "clear", label: "Clear", mark: "✓" };
-    return { tone: "neutral", label: "Checked", mark: "✓" };
+    return { tone: "neutral", label: "Checked", mark: "·" };
   }
   if (invoice.status === "UPLOADED") return { tone: "neutral", label: "Waiting", mark: "·" };
   return { tone: "processing", label: "Checking", mark: "·" };
@@ -40,6 +40,7 @@ export function InvoiceStatusRow({ invoice, index }: { invoice: InvoiceSummary; 
         <span className="h-0.5 rounded-pill bg-border" />
         <span className="h-0.5 rounded-pill bg-border" />
         <span className="h-0.5 w-2/3 rounded-pill bg-border" />
+        <span className="absolute bottom-0 end-0 grid size-5 place-items-center rounded-pill border-2 border-surface bg-foreground text-label text-primary-foreground">{state.mark}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="break-words text-row font-bold">{invoice.invoice_number ?? "Invoice " + (index + 1)}</p>
@@ -51,14 +52,16 @@ export function InvoiceStatusRow({ invoice, index }: { invoice: InvoiceSummary; 
 
 export function BatchProgress() {
   const params = useParams<{ batchId: string }>();
+  const isDemo = useSearchParams().get("demo") === "1";
   const query = useQuery(batchQuery(browserBatch, params.batchId));
   const batch = query.data;
   const missing = query.error instanceof ApiError && query.error.status === 404;
   const processed = batch ? batch.progress.ready + batch.progress.manual_review + batch.progress.failed : 0;
   const complete = batch?.status === "COMPLETED";
+  const attention = batch ? batch.progress.manual_review + batch.progress.failed + batch.invoices.filter(invoice => invoice.status === "READY" && (invoice.risk_level === "HIGH" || invoice.risk_level === "MEDIUM")).length : 0;
   return (
     <AppShell
-      header={<><SkipLink label="Skip to main content" /><BackHeader href="/" backLabel="Back to welcome" title="Saqr." eyebrow="Invoice batch" /></>}
+      header={<><SkipLink label="Skip to main content" /><BackHeader href="/" backLabel="Back to welcome" title="Saqr." eyebrow={isDemo ? "Demo batch" : "Invoice batch"} /></>}
       footer={missing ? <PrimaryCTALink href="/">Back to home</PrimaryCTALink> : undefined}
     >
       <section aria-labelledby="batch-title" className="grid min-w-0 content-start gap-5">
@@ -76,7 +79,7 @@ export function BatchProgress() {
               <div className="grid min-h-[168px] min-w-0 content-start gap-3 rounded-tile bg-foreground p-5 text-primary-foreground">
                 <p className="text-support font-bold text-accent-soft">{complete ? "VAT at risk" : "VAT at risk so far"}</p>
                 <p className="break-words text-metric font-extrabold tabular-nums">{formatMoney(batch.vat_at_risk_fils)}</p>
-                <p role="status" className="w-fit rounded-pill bg-white/10 px-3 py-2 text-label font-bold">{complete ? "Batch checked" : batch.progress.total === 0 ? "No invoices" : "Checking invoices"}</p>
+                <p role="status" className="w-fit rounded-pill bg-white/10 px-3 py-2 text-label font-bold">{complete ? "Processing complete" : batch.progress.total === 0 ? "No invoices" : "Checking invoices"}</p>
               </div>
               <div className="grid min-w-0 grid-cols-2 gap-3">
                 <Card className="grid content-start gap-2">
@@ -84,7 +87,7 @@ export function BatchProgress() {
                   <ProgressBar label="Processed" value={processed} max={batch.progress.total} />
                 </Card>
                 <Card className="grid content-start gap-2">
-                  <p className="text-number font-extrabold tabular-nums">{batch.progress.manual_review + batch.progress.failed}</p>
+                  <p className="text-number font-extrabold tabular-nums">{attention}</p>
                   <p className="text-support font-semibold text-muted">Need attention</p>
                 </Card>
               </div>

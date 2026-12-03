@@ -18,7 +18,9 @@ export function createDemoStarter() {
     let batchId: string | undefined;
     try {
       const client = await api.createClient({ display_name: "Demo client" });
+      if (!client.id.trim()) throw new Error("Invalid client identity");
       const batch = await api.createBatch(client.id);
+      if (!batch.id.trim()) throw new Error("Invalid batch identity");
       batchId = batch.id;
       await api.loadDemo(batchId);
       return batchId;

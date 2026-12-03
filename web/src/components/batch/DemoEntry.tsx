@@ -30,7 +30,7 @@ export function DemoEntry() {
     locked.current = true;
     try {
       const id = await mutation.mutateAsync();
-      if (mounted.current) router.push("/batches/" + encodeURIComponent(id));
+      if (mounted.current) router.push("/batches/" + encodeURIComponent(id) + "?demo=1");
     } catch {
       // Do not retry an uncertain create/load operation.
     } finally {
@@ -47,7 +47,7 @@ export function DemoEntry() {
       {mutation.isError && (
         <div role="alert" className="grid gap-2 text-center text-support text-risk-high">
           <p>Couldn&apos;t confirm the demo batch.</p>
-          {batchId ? <Link href={"/batches/" + encodeURIComponent(batchId)} className="inline-flex min-h-[var(--saqr-touch-target)] items-center justify-center font-bold underline">Open batch</Link> : <p>Check your connection before starting another batch.</p>}
+          {batchId ? <Link href={"/batches/" + encodeURIComponent(batchId) + "?demo=1"} className="inline-flex min-h-[var(--saqr-touch-target)] items-center justify-center font-bold underline">Open batch</Link> : <p>Check your connection before starting another batch.</p>}
         </div>
       )}
     </div>

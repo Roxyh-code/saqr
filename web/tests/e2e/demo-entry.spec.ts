@@ -5,6 +5,7 @@ test("demo button opens eight prepared invoices and shows terminal progress", as
   await page.getByRole("button", { name: "Try demo batch" }).click();
   await expect(page).toHaveURL(/\/batches\/[^/]+/);
   await expect(page.getByRole("heading", { name: "Batch progress" })).toBeVisible();
+  await expect(page.getByText("Demo batch", { exact: true })).toBeVisible();
   await expect(page.getByText("8/8", { exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("DEMO-008", { exact: true })).toBeVisible();
   await expect(page.getByText(/1,250\.00/)).toBeVisible();
