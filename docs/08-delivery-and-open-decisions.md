@@ -4,13 +4,13 @@
 
 ## Ownership baseline
 
-The original product brief had the reverse ownership split; it is preserved in archived source documents. Current working assumption: Roxy leads frontend and Ibrahim leads backend/AI; shared contracts, generator, deployment and evaluation ownership still require team confirmation. The approved report-to-client screen replaces the former supplier-message deliverable.
+The archived product brief and milestone table below preserve the original split. Current user-approved working allocation (Dec 3): Roxy leads frontend and AI; Ibrahim leads backend, database and deterministic business logic. Ibrahim's acceptance and daily availability remain to be confirmed; he sets his own schedule. See [PLAN](plans/PLAN.md) for task tracking.
 
-| Area | Current working owner (confirm with team) | Features |
+| Area | Owner | Scope |
 |---|---|---|
-| Backend and AI | Ibrahim | Extraction, validation, OCR word positions, rules, agent, number guard, evaluation/voice, client report generation and data/API contracts |
-| Frontend | Roxy | Live camera/upload and fallback, field drawing, Saqr UI, counter, invoice detail/results, Report to client/WhatsApp handoff |
-| Generator, deployment, integration and evaluation | Shared / confirm | Synthetic fixtures, end-to-end deployment and evaluation evidence |
+| Frontend and AI | Roxy | UI/camera, extraction, OCR/field alignment, reliability, Investigator, B.01–B.04 AI execution, evidence/number guard, verified bilingual text, AI evaluation, frontend deployment |
+| Backend and deterministic logic | Ibrahim | DB/models/migrations, APIs, file storage, job lifecycle, normalization, integer-fils arithmetic, R1–R4 and rule tests, risk aggregation, duplicate queries, report data aggregation/persistence, B.05 backend recovery, synthetic invoice generator and backend deployment |
+| Shared | Both | DTOs, legal rule/evidence requirements (Roxy defines expected cases; Ibrahim implements), golden dataset (Ibrahim generates; Roxy defines expected answers), B.02 persistence/B.05 interface, live integration, QA and submission |
 
 ## Original delivery milestone targets (not current completion status)
 
