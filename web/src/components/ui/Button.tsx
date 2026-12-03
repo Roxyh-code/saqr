@@ -17,14 +17,19 @@ const sizes: Record<ButtonSize, string> = {
   large: "min-h-[var(--saqr-primary-action-height)] px-6 text-[1.0625rem]",
 };
 
-type ButtonProps = ComponentPropsWithRef<"button"> & { variant?: Variant; size?: ButtonSize; layout?: ButtonLayout };
+type ButtonStyleProps = { variant?: Variant; size?: ButtonSize; layout?: ButtonLayout; className?: string };
+type ButtonProps = ComponentPropsWithRef<"button"> & ButtonStyleProps;
+
+export function buttonClassName({ variant = "primary", size = "default", layout = "center", className = "" }: ButtonStyleProps = {}) {
+  return `inline-flex ${sizes[size]} min-w-[var(--saqr-touch-target)] items-center ${layout === "spread" ? "justify-between" : "justify-center"} gap-2 whitespace-nowrap rounded-pill font-bold leading-[1.2] transition-transform duration-[var(--saqr-motion-fast)] active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none ${variants[variant]} ${className}`;
+}
 
 export function Button({ variant = "primary", size = "default", layout = "center", type = "button", className = "", children, ...props }: ButtonProps) {
   return (
     <button
       {...props}
       type={type}
-      className={`inline-flex ${sizes[size]} min-w-[var(--saqr-touch-target)] items-center ${layout === "spread" ? "justify-between" : "justify-center"} gap-2 whitespace-nowrap rounded-pill font-bold leading-[1.2] transition-transform duration-[var(--saqr-motion-fast)] active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none ${variants[variant]} ${className}`}
+      className={buttonClassName({ variant, size, layout, className })}
     >
       {children}
     </button>

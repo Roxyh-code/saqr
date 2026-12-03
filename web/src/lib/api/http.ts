@@ -1,5 +1,5 @@
 import type { SaqrApi } from "./contracts";
-import { decodeBatch, decodeClient, decodeId, decodeInvoice, decodeReport, decodeUpload, ContractError } from "./decode";
+import { decodeBatch, decodeClient, decodeClientList, decodeId, decodeInvoice, decodeReport, decodeUpload, ContractError } from "./decode";
 
 export class ApiError extends Error {
   constructor(public readonly code: string, public readonly status: number, public readonly requestId?: string) {
@@ -31,6 +31,7 @@ export function createHttpApi(baseUrl: string, fetcher: typeof fetch = fetch): S
   const post = (body: unknown, signal?: AbortSignal): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
   const batch = (id: string) => "/batches/" + encodeURIComponent(id);
   return {
+    listClients: (signal) => request("/clients", decodeClientList, { signal }),
     createClient: (input, signal) => request("/clients", decodeClient, post(input, signal)),
     createBatch: (clientId, signal) => request("/batches", decodeId, post({ client_id: clientId }, signal)),
     loadDemo: (id, signal) => request(batch(id) + "/demo", () => undefined, post({}, signal)),

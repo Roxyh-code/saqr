@@ -109,6 +109,8 @@ Each recipe lists anatomy, measurements and the rule most often broken.
 | Small inline (Retry) | 34 (row-contained) | Ink pill, 12/800, 12px inline padding; its row gives it ≥44px hit height |
 | WhatsApp | 60 | WhatsApp pill + chat icon at start, dark green label |
 
+Use identical primary CTA colours and styling across pages for the same interaction state. Disabled controls retain the shared reduced-opacity treatment; this is not a selected or pressed state. Never add visible temporary development messages such as “coming next” or “coming soon” solely because a feature is unfinished; keep progress in the task plan and PR. Preserve real validation, recovery, safety and essential usage copy.
+
 All button labels: `white-space: nowrap`, icon + label centred with 8–10px gap, `line-height: 1.2`. If a label cannot fit at 320px, shorten the copy — never let it wrap.
 
 ### 6.5 Floating action dock

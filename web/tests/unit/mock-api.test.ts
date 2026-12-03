@@ -73,3 +73,22 @@ describe("mock API", () => {
     await expect(createMockApi().getBatch(id)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("client listing", () => {
+  it("lists synthetic seeds, prepends new clients and returns copies", async () => {
+    const api = createMockApi();
+    const initial = await api.listClients();
+    expect(initial.length).toBeGreaterThan(0);
+    const created = await api.createClient({ display_name: "Newest synthetic" });
+    const list = await api.listClients();
+    expect(list[0]).toEqual(created);
+    list[0].display_name = "mutated copy";
+    expect((await api.listClients())[0]).toEqual(created);
+    expect(await createMockApi().listClients()).toEqual(initial);
+  });
+  it("honors aborted client listing", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(createMockApi().listClients(controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+  });
+});

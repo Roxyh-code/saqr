@@ -17,7 +17,7 @@ Required for all product screens. This document owns the shell, the content grid
 
 ## Typography and components
 - Plus Jakarta Sans; type roles from 16/25 only. Hero and metric sizes are container-relative (`cqi`), never viewport-relative. Single-line labels (buttons, pills, chips, stickers) never wrap: size the container or shorten the copy.
-- Primary CTA 60px, secondary 52px, text actions and icon buttons ≥ 44px, fields 52px. Disabled controls look disabled and have explanatory copy.
+- Primary CTA 60px, secondary 52px, text actions and icon buttons ≥ 44px, fields 52px. Disabled controls use the shared disabled treatment; keep a concise accessible reason where needed. Do not add visible development-progress copy for unfinished features. Keep only user-relevant instructions, validation, error, safety and empty-state messages.
 - Reuse AppShell, AppHeader, SkipLink, Button, Card, StatusBadge, TextField, ProgressBar. Build feature components following the recipes in 25; avoid duplicate variants and blanket CSS overrides.
 
 ## Visual quality gate
