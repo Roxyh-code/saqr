@@ -83,7 +83,7 @@ Paths below are relative to `/api/v1`.
 | `GET` | `/invoices/{invoice_id}/trace` | Ordered agent tool trace | P1 |
 | `POST` | `/findings/{finding_id}/accept` | Accept finding with note and recalculate risk | P1 |
 | `GET` | `/batches/{batch_id}/report?language=en` | Retrieve the selected language report, including supplier notes | P0 |
-| `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate English and Arabic client reports from eligible verified findings | P0 |
+| `POST` | `/batches/{batch_id}/report/generate` | Generate/regenerate report(s) from eligible verified findings; exact per-language versus dual-language request/response remains open | P0 |
 | `GET` | `/batches/{batch_id}/export.csv` | Download CSV | P2 |
 
 The message endpoints are explicitly renamed:
@@ -242,7 +242,7 @@ This illustrative candidate response is for `POST /batches/{batch_id}/report/gen
 }
 ```
 
-The client report and supplier notes must be generated from verified facts and pass the number guard. The English and Arabic examples represent the same eligible finding in localized text. `supplier_notes` is a child collection in this proposed response shape for convenient rendering; persistence remains `ClientReport 1 ---- * SupplierNote`. The exact composition of the WhatsApp prefill is not settled; keep the summary and supplier-note records distinct until the product/API contract is confirmed.
+The client report and supplier notes must be generated from verified facts and pass the number guard. The English and Arabic examples represent the same eligible finding in localized text. `supplier_notes` is a child collection in this proposed response shape for convenient rendering; persistence remains `ClientReport 1 ---- * SupplierNote`. WhatsApp prefill uses `ClientReport.body` once. Its server-side composition is unresolved; keep supplier-note records separately visible and never append them again.
 
 ## Existing response contracts remain
 
@@ -260,6 +260,6 @@ The files in this repository snapshot are not yet proof of the new report flow b
 - `api/app/api/v1/router.py` currently registers only `/health`; the client/batch/invoice/finding route modules are placeholders or empty. The legacy message route is also an empty placeholder.
 - The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`.
 - The new report schema modules should be `api/app/schemas/client_report.py` and `api/app/schemas/supplier_note.py`; the `Client` model/schema must add `contact_name`, `contact_whatsapp`, and `contact_email`.
-- `web/src/app/` currently contains the Next.js starter page/layout only. The approved client, scan, report and supplier-note screens remain to be implemented. The target route/component mapping is specified in `03-frontend-and-experience.md`.
+- `web/src/app/` contains a branded placeholder home/layout and development component preview; shared components and provisional API foundation are implemented. The approved client, scan, report and supplier-note screens remain to be implemented. The target route/component mapping is specified in `03-frontend-and-experience.md`.
 
 This section distinguishes **approved target contracts** from the current code state. Re-scan the repository before implementation because code may have advanced after this snapshot.

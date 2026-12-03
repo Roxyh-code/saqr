@@ -2,8 +2,6 @@
 
 > **Design basis:** The bounded investigator contract, numeric integrity requirements, and approved client-report responsibilities defined for Saqr. The client is the recipient; supplier notes are prepared for the client to forward.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Agent role
 
 The investigator is a bounded reasoning layer that runs **after** deterministic rules create a finding. It helps answer:
@@ -29,7 +27,7 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 - Tool schemas must be narrow and typed.
 - Tools are read-only.
 - Do not expose arbitrary SQL, general filesystem access, arbitrary HTTP requests or shell execution.
-- Return one fixed action, concise explanation, and optionally references to known fact IDs.
+- Return a permitted action, approved template and required role-bound fact references per B.03; render the explanation on the server.
 - Persist calls/results in their original order with status/duration where available.
 - If the agent times out or returns invalid output, use a deterministic action/template derived from the rule ID and finding evidence.
 
@@ -85,7 +83,7 @@ A server-built fact table is the source of truth for every numeric claim. It may
 ### Required validation sequence
 
 1. Build allowed facts from validated extraction and deterministic rule results before agent/report generation.
-2. Validate the agent action against the approved enum.
+2. Validate action, template and role-bound evidence under B.03 before rendering.
 3. Scan generated explanation, Saqr line, client summary and every supplier note for numeric tokens, including currency amounts, percentages, dates and invoice numbers.
 4. Canonicalize tokens and compare them with the allowed fact table. Any unsupported or altered number fails validation.
 5. Retry generation at most once with the allowed facts and validation failure, only within the remaining B.04 budget.
@@ -106,7 +104,7 @@ Use structured output with named, role-bound fact references instead of unconstr
 
 The backend validates the template/action, named evidence roles and allowed fact IDs under B.03, then renders the final localized sentence. Regex/token validation remains a final defensive check; it is not the only design safeguard.
 
-## 6.9 Client report generation
+## Client report generation
 
 - The bookkeeper does **not** contact suppliers directly. Saqr drafts one summary message per batch to the **client's finance contact**, grouping open findings by normalized supplier identity.
 - Generate one `ClientReport` per batch and language (`en` and `ar`). Each report contains a client-facing summary. For each supplier whose finding needs supplier action—reissue/correction or a supporting document—attach one short forward-ready `SupplierNote` that the client can pass on.
@@ -114,7 +112,7 @@ The backend validates the template/action, named evidence roles and allowed fact
 - Findings marked as needing bookkeeper judgment and invoices in `NEEDS_MANUAL_REVIEW` are left out of the client report and supplier notes. Clear invoices are also omitted.
 - Use deterministic templates with placeholders populated only from verified invoice/finding fields. The final client summary and each supplier note must pass the same number guard used for agent/Saqr text.
 - Provide English and Arabic variants. Keep meaning and numeric facts equivalent across locales; do not translate or transform verified amounts/identifiers.
-- The WhatsApp action opens a `wa.me` link addressed only to the client's finance contact (`Client.contact_whatsapp`). It does **not** address any supplier. Whether the prefilled text contains only the summary or also concatenates supplier notes remains an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+- The WhatsApp action opens a `wa.me` link addressed only to the client's finance contact (`Client.contact_whatsapp`). It does **not** address any supplier. Use the verified `ClientReport.body` once without concatenating notes; whether the server includes note text in that body remains an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 - The user reviews and sends the WhatsApp message. Saqr never sends automatically. Copy and `mailto:` to `Client.contact_email` remain fallbacks.
 - Supplier notes are displayed as forward-ready text under the client report. The client chooses whether to forward a note to a supplier; Saqr does not open a supplier chat or send a supplier email.
 - Do not invent or infer client contact details. Use only the contact fields supplied on the selected `Client` record. If a contact channel is absent/invalid, keep Copy available and explain that the destination is not configured.

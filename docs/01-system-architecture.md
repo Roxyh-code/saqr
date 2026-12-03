@@ -2,8 +2,6 @@
 
 > **Design basis:** The approved product requirements and current repository structure. This document defines the proposed system boundaries; unresolved implementation choices remain explicit in [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Architecture at a glance
 
 ![Saqr logical system architecture](assets/architecture.png)
@@ -67,7 +65,7 @@ Use `api/` and `web/` as the working-directory roots for their respective tools 
 | Backend | FastAPI, Pydantic, SQLAlchemy | Current repository dependency baseline; typed contracts and independently testable Python logic |
 | Demo database | SQLite | Proposed for hackathon speed; database and uploads must use persistent storage |
 | LLM | One provider wrapper supporting vision, structured output and tool calling | Provider intentionally configurable; inspect the actual adapter and selected provider before implementation |
-| OCR | Tesseract, `eng+ara`, word positions | Repository has a Tesseract adapter; verify installed language data and coordinate behaviour |
+| OCR | Tesseract, `eng+ara`, word positions | Repository has an empty Tesseract adapter placeholder; verify implementation and installed language data before use |
 | Voice | ElevenLabs multilingual TTS | P1; repository has an adapter placeholder, not proof of a configured provider |
 | Frontend hosting | Vercel | Proposed target; not a confirmed deployment decision |
 | API hosting | Render, Railway or Fly | Choose one persistent FastAPI host |
@@ -93,7 +91,7 @@ These are technology baselines, not proof that every end-to-end feature is imple
 
 - The report recipient is the **client's finance contact**, stored on the `Client` record.
 - WhatsApp opens a `wa.me` link addressed only to `Client.contact_whatsapp`; email opens a `mailto:` draft addressed only to `Client.contact_email`.
-- The exact WhatsApp prefill composition (summary alone or summary plus supplier notes) remains an open product/API detail; do not silently assume one.
+- Use the verified `ClientReport.body` once for WhatsApp prefill; whether the server body includes supplier-note text remains open in [08](08-delivery-and-open-decisions.md#open-decisions--do-not-silently-guess). Do not concatenate notes again.
 - Copy remains available even if a contact field or external app is unavailable.
 - `SupplierNote` is forward-ready text displayed under the client report. The client decides whether and when to forward it to a supplier.
 - Saqr does not send automatically and does not create WhatsApp/email links addressed to suppliers. No WhatsApp Business API is required for this click-to-chat handoff.
@@ -102,7 +100,7 @@ These are technology baselines, not proof that every end-to-end feature is imple
 
 | Integration | Purpose | Required fallback |
 |---|---|---|
-| Vision LLM | Structured extraction; bounded agent reasoning/tool calling | One extraction retry; then manual review if still invalid. Agent failure uses deterministic recommendation template |
+| Vision LLM | Structured extraction; bounded agent reasoning/tool calling | At most one targeted extraction retry within B.04; manual review if source reliability remains inadequate. Agent failure uses deterministic recommendation template |
 | Tesseract OCR | English/Arabic text and word coordinates | If text/coordinates are weak, omit box while retaining finding |
 | Mock supplier JSON | Hackathon supplier lookup for investigation | Explicit “supplier data unavailable”; do not infer supplier status or contact details |
 | Similar-invoice lookup | Read-only search of batch/fixture invoices | Return no match below configured confidence threshold |

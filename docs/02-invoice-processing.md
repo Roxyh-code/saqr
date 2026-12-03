@@ -2,8 +2,6 @@
 
 > **Design basis:** The approved product flow and the current invoice/report contracts in this documentation set. The report recipient is always the client finance contact; supplier notes are content the client may forward.
 
-> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md). This document keeps the approved user-facing sequence and processing contract; backend contract changes still require team agreement.
-
 ## User-facing screen sequence
 
 The approved UI order is documented in [`00-product-context.md`](00-product-context.md) and [`03-frontend-and-experience.md`](03-frontend-and-experience.md). The main sequence is:
@@ -34,7 +32,7 @@ The processing pipeline preserves the separation between reading, deterministic 
 3. **Extract and validate:** vision model returns typed structured fields. Validate with Pydantic; normalize Arabic digits and whitespace in backend code; recompute line totals, taxable subtotal, VAT and grand total using integer fils. Retry extraction at most once with targeted validation feedback if extraction reliability is uncertain, within the shared budget. Distinguish reliable source arithmetic defects from extraction errors; see the R2 acceptance decision in [04](04-backend-and-vat-rules.md#normalization-and-arithmetic-validation).
 4. **Locate and check:** OCR returns word-level coordinates; match extracted fields to OCR spans. Missing/ambiguous matches produce no overlay. Then execute the four deterministic VAT functions and persist findings, severity, evidence, ruleset version and computed facts.
 5. **Investigate, verify and react:** for each finding, run the bounded read-only agent. Validate action, template and role-bound evidence before deterministic rendering and number guard; allow one corrective retry within the shared budget, then use a safe deterministic template. API computes risk totals and maps the invoice/batch state to Saqr's mood.
-6. **Report to client:** group eligible open findings by normalized supplier identity. Generate one client summary per batch and language for the client's finance contact, with one forward-ready `SupplierNote` per supplier that needs action. The user opens WhatsApp or email to the client contact, or copies the report. The client—not Saqr—passes supplier notes onward. The exact composition of the prefilled WhatsApp text is an open decision; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+6. **Report to client:** group eligible open findings by normalized supplier identity. Generate one client summary per batch and language for the client's finance contact, with one forward-ready `SupplierNote` per supplier that needs action. The user opens WhatsApp or email to the client contact, or copies the report. The client—not Saqr—passes supplier notes onward. WhatsApp uses the verified `ClientReport.body` once; its server-side composition remains open; see [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
 
 ## Client report inclusion policy
 
@@ -72,7 +70,7 @@ Populate report templates only from verified invoice/finding fields. Report gene
 
 Polling stops when each invoice reaches `READY`, `NEEDS_MANUAL_REVIEW`, or `FAILED`. Poll the batch summary rather than polling every invoice independently when the batch summary is sufficient.
 
-**Reliability limitation:** FastAPI background tasks are not a durable job queue. If the API process restarts, in-flight work may be lost; stale-processing recovery is an open production concern. Do not describe this as production-grade queue durability.
+**Reliability limitation:** FastAPI background tasks are not a durable job queue. If the API process restarts, in-flight work may be lost; B.05 requires safe stale-attempt detection and explicit recovery/failure for demo; full durability remains an open production concern. Do not describe this as production-grade queue durability.
 
 ## Idempotency and pipeline recovery
 

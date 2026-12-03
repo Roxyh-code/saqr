@@ -2,8 +2,6 @@
 
 > **Design basis:** The approved product flow, Saqr character contract, and current frontend requirements. Keep implementation aligned with the client-recipient and client-forwarded supplier-note boundaries in the related reporting documents.
 
-> Supplementary proposal: see [Dec 2 product updates](10-dec-2-product-updates.md); the approved flow and component contract below remain the implementation reference unless the team confirms a change.
-
 ## Approved screen flow
 
 | Step | Screen | Primary UI | Key data/state |
@@ -14,7 +12,7 @@
 | 3b | **Camera blocked** | How to re-enable camera; upload instead | Permission/unsupported-camera reason and upload fallback |
 | 4 | **Batch in progress** | Progress bar, live counter, invoice rows with ready/checking/waiting/needs-review/failed states and retry | Batch summary and per-invoice lifecycle states |
 | 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings, “How Saqr checked”, not-tax-advice note | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
-| 5b | **Needs review** | Why no conclusion was made (for example, line-vs-total mismatch); retake or check by hand | Validation warnings and safe recovery actions |
+| 5b | **Needs review** | Why source evidence was unreliable (for example, unreadable or conflicting readings); retake or check by hand | Validation warnings and safe recovery actions |
 | 6 | **Batch results** | Risk-sorted list, filters, total VAT at risk | Batch summary, invoice statuses, severities and totals |
 | 7 | **Report to client** | Client finance contact; problem invoices grouped by supplier | Client contact details, eligible findings, report generation state |
 | 8 | **WhatsApp to client** | Summary preview plus forward-ready supplier notes; EN/AR; WhatsApp, Copy, email | `ClientReport`, `SupplierNote[]`, client WhatsApp/email contacts |
@@ -46,8 +44,7 @@ web/src/
     report/ClientReport.tsx                # replaces messages/SupplierMessageCard.tsx
     report/SupplierNote.tsx
   lib/
-    api-client.ts
-    types.ts
+    api/                              # existing typed API boundary, mock and queries
     format-money.ts
     locale.ts
 ```
@@ -58,14 +55,14 @@ Required route/component names:
 - Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
 - `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
 
-The paths above are a target design, not a claim that these screens exist in the current repository snapshot. At the snapshot reviewed for this update, `web/src/app/` still contains only the starter home page/layout; implement the screens before treating the prototype flow as shipped.
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. The reviewed baseline contains a branded placeholder home, root layout and development component preview; business screens remain to be implemented.
 
 ## Client-state and refresh behaviour
 
-- **Server state:** clients, batches, invoices, findings, traces, reports and supplier notes belong in a query cache. TanStack Query is present in the current package manifest; use it if consistent with the implementation.
+- **Server state:** clients, batches, invoices, findings, traces, reports and supplier notes belong in a query cache. Use the installed TanStack Query foundation in `web/src/lib/api/queries.ts`; see [20](20-query-state.md).
 - Invalidate/refetch after client creation/selection, upload, finding acceptance, report generation or a report status update.
 - **Transient local state:** camera permission/stream, selected files, active invoice, report language, expanded trace, copied-note feedback and animation state.
-- Poll batch summary only while at least one invoice is non-terminal. Stop after all invoices are `READY`, `NEEDS_MANUAL_REVIEW` or `FAILED`.
+- Poll batch summary only while at least one invoice is non-terminal. Stop after all invoices are `READY`, `NEEDS_MANUAL_REVIEW` or `FAILED`, or on query error/empty batch; invalidate after successful relevant mutations.
 - The VAT-at-risk counter displays the API-computed amount. The browser may animate the value transition but must not calculate legal/risk totals.
 - Keep the generated client report and each supplier note distinct in UI state. Copying a supplier note must not mark the entire client report as copied unless the chosen API contract explicitly says so.
 
@@ -136,7 +133,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 ## Report actions and presentation
 
 - Show the selected client's finance contact clearly before opening an external app.
-- Use the selected client's `contact_whatsapp` field defined in [`06-data-model-and-api.md`](06-data-model-and-api.md#entities). The exact prefilled content (summary alone or summary plus supplier notes) remains open; keep supplier notes separately visible and copyable until that decision is made.
+- Use the selected client's `contact_whatsapp` field defined in [`06-data-model-and-api.md`](06-data-model-and-api.md#entities). Prefill only the verified `ClientReport.body`, once. Its server-side composition remains open in [08](08-delivery-and-open-decisions.md#open-decisions--do-not-silently-guess); always keep supplier notes separately visible and copyable.
 - Email uses `Client.contact_email` and opens a `mailto:` draft.
 - Copy remains available when there is no valid contact, the external app is unavailable, or the user prefers not to open it.
 - Display supplier notes separately with clear supplier/invoice context and a copy/forward affordance. The client decides whether to forward each note.

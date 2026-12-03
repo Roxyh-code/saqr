@@ -2,18 +2,17 @@
 
 > **Planning basis:** The supplied delivery plan, current product requirements, repository state, and unresolved engineering/product choices.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Ownership baseline
 
-The product brief assigns Roxy to backend/AI and the teammate to invoice generator, frontend and deployment. The approved report-to-client screen replaces the former supplier-message deliverable. The split remains subject to team confirmation.
+The original product brief had the reverse ownership split; it is preserved in archived source documents. Current working assumption: Roxy leads frontend and Ibrahim leads backend/AI; shared contracts, generator, deployment and evaluation ownership still require team confirmation. The approved report-to-client screen replaces the former supplier-message deliverable.
 
-| Area | Initial owner | Features |
+| Area | Current working owner (confirm with team) | Features |
 |---|---|---|
-| Backend and AI | Roxy | Extraction, validation, OCR word positions, rules, agent, number guard, evaluation/voice, client report generation and data/API contracts |
-| Generator, frontend and deploy | Teammate | Invoice generator, live camera/upload and fallback, field drawing, Saqr UI, counter, invoice detail/results, Report to client/WhatsApp handoff, deploy |
+| Backend and AI | Ibrahim | Extraction, validation, OCR word positions, rules, agent, number guard, evaluation/voice, client report generation and data/API contracts |
+| Frontend | Roxy | Live camera/upload and fallback, field drawing, Saqr UI, counter, invoice detail/results, Report to client/WhatsApp handoff |
+| Generator, deployment, integration and evaluation | Shared / confirm | Synthetic fixtures, end-to-end deployment and evaluation evidence |
 
-## Delivery milestones
+## Original delivery milestone targets (not current completion status)
 
 | Date | Backend / AI | Frontend / generator / deploy | Exit gate |
 |---|---|---|---|
@@ -47,7 +46,7 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 - Live camera scanning works on the demo phone; camera denial/unsupported behaviour shows recovery guidance and still permits image/PDF upload.
 - A user can create a client batch or load the eight-invoice demo batch.
 - The batch accepts at most 20 invoices and supports camera images and PDFs.
-- Extraction is typed; arithmetic is independently checked; one retry ends in a clear manual-review state when required.
+- Extraction is typed; arithmetic is independently checked; unreliable readings after at most one budgeted retry enter manual review, and reliable arithmetic defects reach R2 under agreed evidence policy.
 - All four configured rules have unit tests and versioned source references confirmed by the team.
 - Every finding has evidence, severity, bounded agent result or safe fallback, and a recorded tool trace.
 - No unverified number appears in Saqr copy, the client report or a supplier note; the number guard has mismatch and fallback tests.
@@ -75,7 +74,7 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Duplicate matching policy | False positives create unnecessary exclusions or follow-up | Define candidate fields, score threshold, fixtures and cautious “possible duplicate” language |
 | At-risk override semantics | Several findings can exist on one invoice | Confirm invoice-level contribution rule: remains at risk while any open HIGH/MEDIUM finding exists |
 | Client finance-contact validation | The new `contact_name`, `contact_whatsapp` and `contact_email` fields need a safe UX and normalization policy | Decide required/optional fields, accepted phone format/country handling, email validation and behaviour when a channel is absent |
-| Report generation contract | The decision defines GET/generate paths and DRAFT/OPENED/COPIED statuses, but not request payload, regeneration/replacement policy or status mutation path | Finalize language selection, idempotency/regeneration policy and the route used to persist OPENED/COPIED |
+| Report generation contract | The paths/statuses are defined, but frontend currently requests one language and decodes one report while the candidate backend example returns both languages | Agree request/response shape, per-language vs dual-language generation, idempotency/regeneration and OPENED/COPIED mutation before live integration |
 | Camera fallback on target phones | The UI prototype uses `getUserMedia` with a scan line; some mobile browsers may behave inconsistently | Use the live viewfinder for the demo; validate on target phones and fall back to native `<input type="file" accept="image/*" capture="environment">` only if support is unreliable |
 | `ClientReport.body` composition | `SupplierNote` records remain separate child records, but the body composition is not settled | Decide whether the body contains only the client summary or also embeds supplier-note text. WhatsApp prefill uses `ClientReport.body` only; do not concatenate the notes a second time. Keep each note separately visible and copyable either way |
 

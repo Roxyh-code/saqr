@@ -2,8 +2,6 @@
 
 > **Design basis:** The current upload, privacy, reliability, testing, and deployment requirements for the Saqr demo and its production-readiness boundaries.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Upload and file safety
 
 - Allow only explicitly supported image and PDF MIME types.
@@ -32,7 +30,7 @@
 |---|---|---|
 | Photo-to-reaction | Target ≤10 seconds; measure each stage | Show processing state; never fabricate a partial result |
 | Camera | Live viewfinder for demo; verify on target phones | Camera-blocked guidance plus image/PDF upload; native camera picker if required |
-| LLM extraction | One retry; schema validation, token/time limits | `NEEDS_MANUAL_REVIEW` |
+| LLM extraction | At most one targeted retry within B.04; schema and evidence validation | `NEEDS_MANUAL_REVIEW` if extraction remains unreliable; source arithmetic defects reach R2 under agreed policy |
 | OCR alignment | Bound page resolution and OCR time | Show finding without a box |
 | Agent | At most five tools per finding; timeout; structured response | Deterministic action/template and visible trace status |
 | Client report generation | Deterministic EN/AR templates; normalized supplier grouping; number guard | Do not publish unsafe text; show generation error and keep verified batch results available |
@@ -111,7 +109,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 ## CI checks
 
 - Backend: `ruff`, `mypy`, `pytest`.
-- Frontend: `tsc`, ESLint, production build.
+- Frontend: locked install, Vitest unit/component tests, ESLint, production build, then `tsc`; Playwright remains opt-in.
 - Fast deterministic tests on every pull request.
 - Full 30-invoice evaluation at least before feature freeze/demo.
 - CI must use test credentials or mocked integrations; never expose production keys in logs.
@@ -125,7 +123,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 | Database | SQLite for demo | Database file on persistent disk/volume, not ephemeral filesystem |
 | Invoice files | Persistent upload directory for demo | Keep outside source tree; private object storage is production direction |
 | LLM/OCR/TTS | External provider APIs/local Tesseract | Backend-only calls with timeouts and usage limits |
-| WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; prefill composition remains open; Saqr does not use an automated delivery API |
+| WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; WhatsApp uses verified report body once; server-side composition remains open; no automated delivery API |
 
 ## Environment variable names from the design
 
@@ -163,7 +161,7 @@ Use platform secret settings or a secret manager. Keep the same Pydantic setting
 1. Open the public HTTPS URL on a real phone; test the live viewfinder and shutter.
 2. Deny camera permission; confirm the Camera blocked screen explains how to re-enable it and PDF/image upload remains usable.
 3. Load the demo batch; confirm eight invoices and progressive per-invoice states.
-4. Confirm completed invoices show findings, evidence, the correct Saqr mood and checked line; verify the needs-review path for an intentionally inconsistent invoice.
+4. Confirm completed invoices show findings, evidence, the correct Saqr mood and checked line; verify both unreliable extraction leading to manual review and reliably extracted arithmetic error reaching R2.
 5. Confirm the VAT-at-risk counter changes only when the API reports completed results.
 6. Generate the English and Arabic client reports; confirm each eligible supplier note is included and duplicates are mentioned as excluded; confirm manual-review and bookkeeper-judgment items are omitted.
 7. Test the WhatsApp link to the **client finance contact** and Copy; test email fallback where configured. Review the prefilled message but do not send automatically during the smoke test. Confirm no link opens a supplier chat.
