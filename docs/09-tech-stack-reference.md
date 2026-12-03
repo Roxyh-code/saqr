@@ -57,7 +57,7 @@ The proposed architecture is a baseline, not a mandate to use every listed techn
 | Psycopg 3 | PostgreSQL driver for postgresql+psycopg URLs | [Psycopg 3 documentation](https://www.psycopg.org/psycopg3/docs/) · [Installation](https://www.psycopg.org/psycopg3/docs/basic/install.html) |
 | Alembic | Schema migrations and reviewed autogeneration | [Alembic documentation](https://alembic.sqlalchemy.org/en/latest/) · [Autogenerate](https://alembic.sqlalchemy.org/en/latest/autogenerate.html) |
 
-**Task routing:** Use FastAPI docs for route/dependency/background-task behaviour; Pydantic docs for validation and schema changes; SQLAlchemy docs for ORM/query/session work; SQLite docs for database-specific behaviour. Keep business rules independent of the web framework and database adapter.
+**Task routing:** Use FastAPI docs for route/dependency/background-task behaviour; Pydantic docs for validation and schema changes; SQLAlchemy docs for ORM/query/session work; PostgreSQL and Psycopg docs for database-specific behaviour. Keep business rules independent of the web framework and database adapter.
 
 ## 4. OCR, LLM providers and voice
 
