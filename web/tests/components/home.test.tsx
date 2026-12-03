@@ -14,12 +14,13 @@ describe("Welcome screen", () => {
     expect(screen.queryByRole("link", { name: "Deploy Now" })).not.toBeInTheDocument();
   });
 
-  it("links to client setup and explains the unavailable demo", () => {
+  it("links to client setup and keeps the unavailable demo disabled", () => {
     render(<Home />);
     expect(screen.getByRole("link", { name: "Start scanning" })).toHaveAttribute("href", "/clients");
     const demo = screen.getByRole("button", { name: "Try demo batch" });
     expect(demo).toBeDisabled();
-    expect(demo).toHaveAccessibleDescription(/coming next/i);
+    expect(demo).toHaveAccessibleDescription("Demo batch is not available");
+    expect(screen.queryByText(/coming next/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Try demo batch" })).not.toBeInTheDocument();
   });
 
@@ -50,6 +51,6 @@ describe("Welcome visual composition", () => {
     render(<Home />);
     const language = screen.getByRole("button", { name: "Language: English" });
     expect(language).toBeDisabled();
-    expect(language).toHaveAccessibleDescription(/not available yet/i);
+    expect(language).toHaveAccessibleDescription("Language switching is not available");
   });
 });

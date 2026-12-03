@@ -46,8 +46,7 @@ export function ClientSetup() {
       footer={
         <div className="grid gap-2">
           {selected && <p className="break-words text-support font-semibold">Selected: {selected.display_name}</p>}
-          <PrimaryCTA disabled aria-describedby="camera-availability">Open camera</PrimaryCTA>
-          <p id="camera-availability" className="text-center text-caption text-muted">Camera scanning is coming next.</p>
+          <PrimaryCTA disabled title="Camera scanning is not available">Open camera</PrimaryCTA>
         </div>
       }
     >
