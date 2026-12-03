@@ -26,7 +26,7 @@
 | `InvoicePage` | `id`, `invoice_id`, `page_index`, `width_px`, `height_px`, `file_key`, `mime_type` | Canonical page dimensions for viewer/OCR overlays; unique invoice/page. |
 | `CheckRecord` | `id`, `invoice_id`, `file_key`, file metadata, `document_kind`, `review_status`, `created_at` | Separately uploaded supporting evidence consumed by R3; presence is not legal sufficiency. |
 | `ProcessingAttempt` | `id`, `invoice_id`, `attempt_number`, `status`, `started_at`, `heartbeat_at`, `finished_at`, `retry_of_id`, `error_code` | B.05 attempt ownership, heartbeat, retry and stale-result rejection. |
-| `IdempotencyRecord` | `id`, `client_id`, `operation`, `key`, `request_fingerprint`, `resource_id`, `status`, `expires_at` | Unique scoped key; conflicting reuse is rejected. |
+| `IdempotencyRecord` | `id`, `client_id`, `operation`, `scope_resource_id`, `key`, `request_fingerprint`, `resource_id`, `status`, `expires_at` | Unique (`client_id`, `operation`, `scope_resource_id`, `key`); report events scope by report ID. Conflicting reuse is rejected. |
 | `ReportStatusEvent` | `id`, `client_report_id`, `event_type`, `idempotency_key`, `created_at` | Append-only OPENED/COPIED telemetry; never sent/delivered event. |
 | `ClientReport` | `id`, `batch_id`, `language`, `body`, `status` (`DRAFT` / `OPENED` / `COPIED`), `template_id`, `created_at` | One per batch per language; unique constraint on (`batch_id`, `language`). Addressed to the client's finance contact. |
 | `SupplierNote` | `id`, `client_report_id`, `supplier_key`, `finding_ids`, `body`, `template_id` | One per supplier that needs supplier action under a report; unique constraint on (`client_report_id`, `supplier_key`). Client forwards it if appropriate. |

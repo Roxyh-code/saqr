@@ -64,7 +64,7 @@ PostgreSQL is the only supported database for local development, CI and deployme
 | InvoiceFinding | User-facing message, stable message_template_id, boxes_json JSONB |
 | AgentRun | saqr_mood, checked saqr_line, line_verified, template_id, fact_refs_json, attempt identity |
 | ProcessingAttempt | Attempt ID/number, status, started/heartbeat/finished timestamps, retry parent, sanitized error |
-| IdempotencyRecord | Client/operation/key scope, request fingerprint, resource reference, status/expiry; unique scoped key |
+| IdempotencyRecord | Client ID, operation, scope_resource_id, key, request fingerprint, resource reference, status/expiry; unique (client_id, operation, scope_resource_id, key) |
 | ClientReport | Stable template ID; unique current report per batch/language |
 | SupplierNote | Template ID; unique per report/supplier key |
 | ReportStatusEvent | Append-only OPENED/COPIED event with idempotency reference |
@@ -92,7 +92,7 @@ All paths are relative to /api/v1.
 | POST | /reports/{report_id}/events | Persist OPENED or COPIED local action; no delivery claim |
 
 Report event contract:
-- Require an `Idempotency-Key` request header scoped to the report and operation. The JSON body is {"event_type":"OPENED"} or {"event_type":"COPIED"}.
+- Require an `Idempotency-Key` request header scoped by `(client_id, operation=report_event, report_id)`. Persist the report ID as `scope_resource_id` so the same key may safely be reused for a different report. The JSON body is {"event_type":"OPENED"} or {"event_type":"COPIED"}.
 - Return HTTP 201 for a newly recorded event and HTTP 200 for an exact idempotent replay. Response: {"report_id":"<uuid>","event_id":"<uuid>","event_type":"OPENED|COPIED","status":"OPENED|COPIED","recorded_at":"<UTC ISO-8601>","replayed":false}. For replay, return the original event with the current non-regressing report status and replayed=true.
 - A reused key with a different event body returns IDEMPOTENCY_KEY_REUSED (409). Distinct keys represent distinct local actions and may append distinct events.
 - Status transitions are monotonic: DRAFT → OPENED → COPIED, or DRAFT → COPIED. A later OPENED event never downgrades COPIED. Neither event implies WhatsApp/email delivery; SENT is not a valid status.
