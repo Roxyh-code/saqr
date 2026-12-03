@@ -15,7 +15,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | Merged | [Task plan](tasks/3.01b-welcome-rebuild.md) | [#43](https://github.com/Roxyh-code/saqr/pull/43) |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
-| 0.21 Browser regression and CI | Roxy | P0 | Validating | [Task plan](tasks/0.21-browser-regression-ci.md) | — |
+| 0.21 Browser regression and CI | Roxy | P0 | Validating | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
 | 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
