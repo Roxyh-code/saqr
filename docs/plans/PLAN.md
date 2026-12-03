@@ -8,8 +8,8 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 
 | Work package / task IDs | Owner | Priority | Status at this planning snapshot | Task plan | PR |
 |---|---|---|---|---|---|
-| 0.20 Persistent task planning | Roxy | P0 | In Progress | [Workflow](../13-agentic-workflow.md) | Bootstrap PR |
-| 3.01 Welcome | Roxy | P0 | Planning | [Welcome plan](tasks/3.01-welcome-screen.md) | — |
+| 0.20 Persistent task planning | Roxy | P0 | Merged | [Workflow](../13-agentic-workflow.md) | [#39](https://github.com/Roxyh-code/saqr/pull/39) |
+| 3.01 Welcome | Roxy | P0 | Validating | [Welcome plan](tasks/3.01-welcome-screen.md) | — |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Pending | — | — |
 | 3.04 Demo entry | Roxy | P0 | Pending | — | — |
 | 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
@@ -49,7 +49,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.17 | Deployment & Monitoring Runbook | P1 | merged #16; runbook only |
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
-| 0.20 | Task-level Persistent Planning | P0 | bootstrap in progress; no runtime change |
+| 0.20 | Task-level Persistent Planning | P0 | merged #39; docs only |
 
 ## Cross-workstream AI and backend acceptance
 
