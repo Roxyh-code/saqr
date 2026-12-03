@@ -30,7 +30,8 @@ checks:
     rounding: "ROUND_HALF_UP"
   check_record:
     enabled: true
-    # True only when an attached CheckRecord has an accepted document_kind.\n    input_fact: "check_record_attached"
+    # True only when an attached CheckRecord has an accepted document_kind.
+    input_fact: "check_record_attached"
     threshold_fils: 1000000
     comparison: "greater_than_or_equal"
     accepted_document_kinds: ["purchase_verification_record"]
