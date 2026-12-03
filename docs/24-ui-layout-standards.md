@@ -20,6 +20,10 @@ Required for all product screens. This document owns the shell, the content grid
 - Primary CTA 60px, secondary 52px, text actions and icon buttons ≥ 44px, fields 52px. Disabled controls use the shared disabled treatment; keep a concise accessible reason where needed. Do not add visible development-progress copy for unfinished features. Keep only user-relevant instructions, validation, error, safety and empty-state messages.
 - Reuse AppShell, AppHeader, SkipLink, Button, Card, StatusBadge, TextField, ProgressBar. Build feature components following the recipes in 25; avoid duplicate variants and blanket CSS overrides.
 
+## Production-like preview copy
+- Preview screens must match the intended final UI: use approved product copy, plausible synthetic fixture values, or neutral placeholders/skeletons within the final component footprint. Do not introduce temporary mock-mode banners, implementation notes, feature-progress text, or controls that would later need removing. Record mode, limitations and pending work in developer configuration/docs and task plans instead.
+- Keep actual loading, validation, error, missing-data and recovery states, and the safety cues required to prevent synthetic reports or unverified findings being mistaken for real outputs. Never enable external sending from mock mode. Developer previews use explicitly configured synthetic-only data; live mode never falls back to mock.
+
 ## Visual quality gate
 Before a UI feature is visually complete:
 1. Run the layout audit (`web/tests/e2e/layout-audit.spec.ts`) with the new route added; it must report no issues at 320, 360, 390 and 430px.

@@ -5,6 +5,7 @@ test("welcome leads to a selectable client and refresh revalidates the selected 
   await page.getByRole("link", { name: "Start scanning" }).click();
   await expect(page).toHaveURL(/\/clients$/);
   await expect(page.getByRole("heading", { name: "Choose client" })).toBeVisible();
+  await expect(page.getByText(/mock mode/i)).toHaveCount(0);
   const first = page.getByRole("radio").first();
   await expect(first).toBeVisible();
   await first.check();
@@ -22,6 +23,7 @@ test("creates a synthetic client, returns selected, then handles mock refresh re
   await page.goto("/clients");
   await page.getByRole("link", { name: "Add client" }).click();
   await expect(page.getByRole("heading", { name: "New client" })).toBeVisible();
+  await expect(page.getByText(/mock mode/i)).toHaveCount(0);
   await page.getByRole("textbox", { name: "Client name" }).fill("Example New Client");
   await page.getByRole("textbox", { name: "Finance contact (optional)" }).fill("Example contact");
   await page.getByRole("textbox", { name: "Email (optional)" }).fill("finance@example.invalid");

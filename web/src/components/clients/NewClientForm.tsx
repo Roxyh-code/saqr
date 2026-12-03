@@ -66,7 +66,6 @@ export function NewClientForm() {
           <h1 id="new-client-title" className="text-page font-extrabold tracking-[-0.03em]">New client</h1>
           <p className="text-support text-muted">Add a client and their finance contact.</p>
         </div>
-        {process.env.NEXT_PUBLIC_API_MODE === "mock" && <p className="rounded-control bg-surface-accent p-3 text-support font-semibold">Mock mode · Use synthetic details only.</p>}
         <form id={FORM_ID} onSubmit={event => void submit(event)} className="grid min-w-0 gap-6">
           <TextField id="client-name" name="display_name" label="Client name" required autoComplete="organization" placeholder="Company name" disabled={locked} error={nameError || undefined} onChange={() => setNameError("")} />
           <section aria-labelledby="contact-title" className="grid min-w-0 gap-4">

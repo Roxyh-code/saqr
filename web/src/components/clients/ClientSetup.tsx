@@ -38,7 +38,6 @@ export function ClientSetup() {
   const clients = query.data ?? [];
   const selected = query.isSuccess ? clients.find(client => client.id === selectedId) : undefined;
   const visible = clients.filter(client => client.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const mockMode = process.env.NEXT_PUBLIC_API_MODE === "mock";
 
   return (
     <AppShell
@@ -55,7 +54,6 @@ export function ClientSetup() {
           <h1 id="choose-title" className="text-page font-extrabold tracking-[-0.03em]">Choose client</h1>
           <p className="text-support text-muted">Whose invoices are we checking today?</p>
         </div>
-        {mockMode && <p className="rounded-control bg-surface-accent p-3 text-support font-semibold">Mock mode · Use synthetic client details only. New clients reset on reload.</p>}
         <TextField id="client-search" label="Client name" placeholder="Search clients" value={search} onChange={event => setSearch(event.target.value)} autoComplete="off" />
         <section aria-labelledby="recent-title" className="grid min-w-0 gap-3">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-1">
