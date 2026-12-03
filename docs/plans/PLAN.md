@@ -1,6 +1,6 @@
 # Saqr — Master Development Plan v0.7
 
-Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `c64ffbe`: fork and upstream synchronized, latest observed CI passed; business backend still scaffolded. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
+Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Repository baseline inspected at `c6be24b50afb524fa40a84f2e5f54f57fce683d8` on main (3 Dec 2026). Backend remains scaffolded; PostgreSQL decisions and implementation plans are in docs/25 and I.01–I.06. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
 
 ## Tracking convention
 
@@ -17,7 +17,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
-| B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
+| B.05 Backend and deterministic business logic | Ibrahim | P0 | Pending | [I.01–I.06 plans](#backend-implementation-plans-i01i06) | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
 | 9 Integration and release | Shared | P0 | Pending | — | — |
@@ -183,3 +183,19 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
 - Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
 - Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.
+
+
+## Backend implementation plans I.01–I.06
+
+The normative backend contract is docs/25 — Backend execution contract. These task plans are mandatory before implementation; update status and acceptance evidence in this table and the implementing PR.
+
+| Task | Owner | Priority | Status | Plan |
+|---|---|---|---|---|
+| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Pending | [Task plan](tasks/I.01-postgresql-foundation.md) |
+| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Pending | [Task plan](tasks/I.02-postgresql-data-model.md) |
+| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Pending | [Task plan](tasks/I.03-upload-and-page-contract.md) |
+| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
+| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
+| I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
+
+A task plan being present does not mean implementation has started or passed validation. No implementation starts before the matching plan and cross-owner DTO/evidence dependencies are reviewed.

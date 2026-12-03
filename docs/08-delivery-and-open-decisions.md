@@ -78,12 +78,16 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Camera fallback on target phones | The UI prototype uses `getUserMedia` with a scan line; some mobile browsers may behave inconsistently | Use the live viewfinder for the demo; validate on target phones and fall back to native `<input type="file" accept="image/*" capture="environment">` only if support is unreliable |
 | `ClientReport.body` composition | `SupplierNote` records remain separate child records, but the body composition is not settled | Decide whether the body contains only the client summary or also embeds supplier-note text. WhatsApp prefill uses `ClientReport.body` only; do not concatenate the notes a second time. Keep each note separately visible and copyable either way |
 
+## Resolved backend implementation decisions
+
+The following are no longer open schema questions: TRN-first supplier identity with conservative Arabic/English name fallback; R4 same-client cross-batch comparison with self-exclusion; R3 supporting-document input; provisional versioned rule fixtures; extracted VAT as risk principal with null preserved; missing DTO fields and lifecycle enums; private page retrieval, failed-only retry and report status-event endpoints; upload byte/page/MIME rules; demo seed idempotency; PostgreSQL sessions, row locking and Alembic metadata. Normative details live in [25 — Backend execution contract](25-backend-execution-contract.md). Final legal interpretation and product-facing duplicate threshold wording remain approval gates.
+
 ## Known technical risks
 
 - Mixed Arabic/English extraction degrades with skew, blur, glare and low resolution.
 - OCR coordinate alignment can drift after client-side resize or PDF conversion; normalize against the exact page image rendered in the UI.
 - LLM responses can be slow or malformed; enforce strict schemas, timeouts, retry ceilings and safe templates.
-- SQLite is suitable for a single demo instance, not a production concurrency/access-control/backup solution.
+- PostgreSQL is the required database. A single API worker is an MVP background-task execution constraint, not a SQLite locking workaround.
 - `getUserMedia` may fail because of permissions, browser support or insecure hosting context; maintain an upload fallback.
 - Client contact data may be absent or malformed; never guess a destination and keep Copy usable.
 - Saqr animation must not hide uncertainty; mood visualizes deterministic status and is not a tax judgement.

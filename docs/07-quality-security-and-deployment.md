@@ -120,7 +120,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 |---|---|---|
 | Web frontend | Vercel | Public HTTPS app; configure backend base URL; expose only public configuration |
 | API | Render, Railway or Fly | Persistent FastAPI service; restrict CORS to deployed web origin |
-| Database | SQLite for demo | Database file on persistent disk/volume, not ephemeral filesystem |
+| Database | PostgreSQL | Required in local development, CI and deployment; use persistent storage and Alembic migrations |
 | Invoice files | Persistent upload directory for demo | Keep outside source tree; private object storage is production direction |
 | LLM/OCR/TTS | External provider APIs/local Tesseract | Backend-only calls with timeouts and usage limits |
 | WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; WhatsApp uses verified report body once; server-side composition remains open; no automated delivery API |
@@ -133,10 +133,11 @@ Placeholders only; never commit secret values.
 APP_ENV=production
 API_BASE_URL=https://<api-host>
 WEB_ORIGIN=https://<web-host>
-DATABASE_URL=sqlite:////data/saqr.db
+DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<database>
 UPLOAD_DIR=/data/uploads
 MAX_BATCH_INVOICES=20
-MAX_UPLOAD_BYTES=<team-defined-limit>
+MAX_UPLOAD_BYTES=20971520
+MAX_UPLOAD_PAGES=30
 LLM_PROVIDER=<openai-or-anthropic>
 LLM_API_KEY=<secret>
 LLM_MODEL=<vision-and-tool-capable-model>
@@ -152,7 +153,7 @@ Use platform secret settings or a secret manager. Keep the same Pydantic setting
 
 ### Local environment-file placement and working directory
 
-- Backend template: `api/.env.example`; local file: `api/.env`. Run the API with `api/` as the process working directory. The current settings load `.env` relative to that directory, and default `DATABASE_URL`, `UPLOAD_DIR`, and `RULESET_PATH` values are relative to it as well.
+- Backend template: `api/.env.example`; local file: `api/.env`. Run the API from `api/`. Start PostgreSQL from the repository root with `docker compose up -d db`; set DATABASE_URL to the PostgreSQL URL. Upload/ruleset paths remain relative to api/.
 - Frontend template: `web/.env.local.example`; local file: `web/.env.local`. Run Next.js commands from `web/`.
 - Both application folders are top-level repository directories. Do not use the former nested application-directory paths in local commands, deployment configuration, or agent-generated file references.
 
