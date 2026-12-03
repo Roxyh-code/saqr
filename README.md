@@ -12,7 +12,13 @@ Mobile-first invoice auditing experience for small UAE businesses.
 
 ## Local development
 
-Run the API from the `api/` directory (Terminal 1):
+Start the required local PostgreSQL database from the repository root:
+
+```bash
+docker compose up -d db
+```
+
+PostgreSQL is the only supported relational database. Then run the API from the `api/` directory (Terminal 1):
 
 ```bash
 cd api
