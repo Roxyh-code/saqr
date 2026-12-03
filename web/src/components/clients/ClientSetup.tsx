@@ -11,7 +11,7 @@ import { TextField } from "@/components/ui/TextField";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
-import { PrimaryCTA } from "@/components/ui/PrimaryCTA";
+import { OpenCamera } from "@/components/camera/OpenCamera";
 import { clientsQuery } from "@/lib/api/queries";
 import { getBrowserApi } from "@/lib/api";
 import type { Client } from "@/lib/api/contracts";
@@ -60,7 +60,7 @@ export function ClientSetup() {
       footer={
         <div className="grid gap-2">
           {selected && <p className="break-words text-support font-semibold">Selected: {selected.display_name}</p>}
-          <PrimaryCTA disabled title="Camera scanning is not available">Open camera</PrimaryCTA>
+          <OpenCamera clientId={selected?.id} />
         </div>
       }
     >
