@@ -5,8 +5,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure" },
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "mobile-chromium", use: { ...devices["Pixel 7"], browserName: "chromium" } },
     { name: "mobile-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } },
