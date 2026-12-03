@@ -21,7 +21,7 @@ The supplier is not the destination of screen 8. The WhatsApp action is addresse
 
 ## Shared visual layout
 
-All product screens follow [24 — UI layout standards](24-ui-layout-standards.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
+All product screens follow [24 — UI layout standards](24-ui-layout-standards.md) and [25 — visual language](25-visual-language.md). Common content edges, contained illustrations and the shared header/main/footer grid supersede the prototype's edge cropping after user review. Visual approval is separate from merge/CI status.
 
 ## Suggested frontend structure
 
@@ -145,12 +145,9 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 
 ## Visual system and copy
 
-- Background: sand `#F7EEDF`.
-- Soft teal surfaces: `#BFE3DC`.
-- Dark teal pill buttons: `#123B3A`.
-- Font: Plus Jakarta Sans.
-- Generous whitespace; avoid heavy borders.
-- Risk colours: red HIGH, amber MEDIUM, green CLEAR, always paired with an explicit label.
+- Visual language, component recipes and per-screen layouts: [25](25-visual-language.md). Token values: [16](16-design-tokens.md). Grid and shell: [24](24-ui-layout-standards.md). Do not restate colour values here.
+- Summary: sand ground, deep-teal ink, soft-teal character blob, gold highlights, flat white cards, Plus Jakarta Sans; one character moment and one primary action per screen.
+- Risk colours: red HIGH, amber MEDIUM, green CLEAR, neutral grey for needs review, always paired with an explicit label.
 - WhatsApp actions use WhatsApp green.
 - Saqr lines: plain language, under 20 words, explain the problem and the next action.
 - Include a persistent disclaimer that findings are flags for review, not tax advice.

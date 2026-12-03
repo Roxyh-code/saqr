@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saqr UI reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Saqr UI reference (docs/25-visual-language.md). Static, synthetic sample data; not production code.
+   VOICE: playful character app with a serious job; bold, warm, confident.
+   IDEA: the falcon's flight path over a desk of receipts; stickers slapped on invoices.
+   PICTURE: big Saqr on a teal blob, a dashed flight path, tilted sticker verdicts.
+   COLOUR and TYPE: sand ground, deep teal ink, soft teal blob, sticker red/amber/green; Plus Jakarta Sans 800.
+   LAYOUT: 430px column, 20px gutters, bento tiles on screen two, floating dock. */
+:root{color-scheme:light;--bg:#F7EEDF;--desk:#E2E5E0;--ink:#123B3A;--ink2:#0E2B2A;--muted:#49635F;--card:#FFFDF8;--line:#EADFCB;--teal:#BFE3DC;--teal2:#A9D7CF;--gold:#F2C14E;--red:#A52A24;--redbg:#FCE0DF;--green:#24623D;--greenbg:#DCEDE0;--gray:#39434B;--graybg:#E4E8EA;--g:20px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+@media(min-width:431px){body{background:var(--desk)}}
+@media(max-width:359px){:root{--g:16px}}
+button{font-family:inherit;cursor:pointer;white-space:nowrap;line-height:1.2}
+.bar{position:sticky;top:0;z-index:40;display:flex;gap:6px;justify-content:safe center;padding:8px var(--g);background:#1D2B2A;overflow-x:auto;scrollbar-width:none}
+.bar button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;line-height:1;min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #4f6463;background:transparent;color:#fff}
+.bar button[aria-pressed=true]{background:#fff;color:#1D2B2A;border-color:#fff}
+.shell{position:relative;max-width:430px;margin:0 auto;min-height:calc(100dvh - 50px);background:var(--bg);container-type:inline-size}
+.view{display:flex;flex-direction:column;min-height:calc(100dvh - 50px);padding:16px var(--g) 24px}
+.view[hidden]{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.03em}.brand i{font-style:normal;color:#B07A3B}
+.icon{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink);border-radius:14px}
+h1.hero{margin:20px 0 0;font-size:clamp(36px,12.5cqi,50px);line-height:.98;font-weight:800;letter-spacing:-.045em;position:relative;z-index:0}
+h1.hero em{font-style:normal;position:relative;white-space:nowrap}
+h1.hero em::after{content:"";position:absolute;left:-2px;right:-4px;bottom:.06em;height:.2em;background:var(--gold);border-radius:6px;z-index:-1;opacity:.8}
+.stage{position:relative;flex:1 0 auto;min-height:300px;margin-top:8px;display:grid;place-items:center;isolation:isolate}
+.blob{position:absolute;inset:8% 2% 6% 10%;background:var(--teal);border-radius:58% 42% 46% 54%/52% 48% 52% 48%;z-index:-2}
+.path{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.bird{width:min(66%,250px);height:auto;filter:drop-shadow(0 14px 18px rgb(18 59 58 / .16))}
+.stk{position:absolute;display:flex;align-items:center;gap:6px;padding:7px 11px 7px 7px;border-radius:12px;background:#fff;box-shadow:0 8px 18px rgb(18 59 58 / .14);font-size:12.5px;font-weight:800;white-space:nowrap}
+.stk b{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:13px}
+.cap{margin:4px 0 0;text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+.cta{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:60px;padding:0 8px 0 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:17px;font-weight:700;margin-top:20px}
+.cta span.go{width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center}
+.cta:active,.dock button:active{transform:scale(.98)}
+.lnk{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:700}
+.hdr{display:flex;align-items:center;gap:12px}
+.hdr .back{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:0;background:var(--card);color:var(--ink)}
+.hdr .who{flex:1}.hdr .who small{display:block;font-size:12px;font-weight:700;color:var(--muted)}.hdr .who b{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.tile{border-radius:26px;padding:18px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+.t-risk{grid-column:1/-1;background:var(--ink);border:0;color:#fff;padding:20px;min-height:168px}
+.t-risk .k{font-size:13px;font-weight:700;color:var(--teal2)}
+.t-risk .v{font-size:clamp(34px,10.5cqi,44px);line-height:1;font-weight:800;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}
+.t-risk .v small{font-size:.38em;letter-spacing:0;color:var(--teal2);margin-right:6px;vertical-align:.55em}
+.t-risk .hint{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgb(255 255 255 / .1)}
+.t-risk .hint i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.t-risk .bird2{position:absolute;right:6px;bottom:-6px;width:80px;height:auto}
+.big{font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sm{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.mini{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:12px}.mini i{height:6px;border-radius:999px;background:var(--line)}.mini i.d{background:var(--ink)}.mini i.n{background:var(--gold)}
+.t-act{background:var(--redbg);border-color:transparent}
+.t-act .big{color:var(--red)}
+.faces{display:flex;margin-top:10px}.faces span{width:28px;height:28px;border-radius:50%;border:2px solid var(--redbg);margin-left:-6px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff}.faces span:first-child{margin-left:0}
+.chips{display:flex;gap:8px;margin:24px calc(var(--g) * -1) 0;padding:0 var(--g);overflow-x:auto;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:rgb(18 59 58 / .08)}
+.chips button[aria-pressed=true] em{background:rgb(255 255 255 / .18)}
+.list{display:grid;gap:10px;margin-top:14px;padding-bottom:88px}
+.inv{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.thumb{width:46px;height:52px;flex:none;border-radius:10px;background:#fff;border:1px solid var(--line);position:relative;padding:8px 7px;display:grid;gap:4px;align-content:start}
+.thumb i{display:block;height:3px;border-radius:2px;background:#D9D2C3}.thumb i:nth-child(2){width:70%}.thumb i:nth-child(3){width:85%}
+.thumb .flag{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;border:2px solid var(--card)}
+.inv .tx{flex:1}.inv b{display:block;font-size:15px;font-weight:700;line-height:1.3}.inv .s{font-size:13px;color:var(--muted)}
+.pill{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.retry{flex:none;font-size:12px;font-weight:800;min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--ink);color:#fff}
+.dock{position:sticky;bottom:16px;margin-top:auto;display:flex;gap:8px;padding:8px;border-radius:999px;background:var(--ink2);box-shadow:0 14px 30px rgb(14 43 42 / .32)}
+.dock button{flex:1;min-height:52px;border-radius:999px;border:0;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.dock .p{background:var(--gold);color:var(--ink2)}.dock .q{background:transparent;color:#fff}
+@media(prefers-reduced-motion:no-preference){.dash{animation:fly 2.4s linear infinite}@keyframes fly{to{stroke-dashoffset:-44}}.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}}
+.guides .shell::before,.guides .shell::after{content:"";position:absolute;top:0;bottom:0;border-left:1.5px dashed #D9473B;z-index:30;pointer-events:none}
+.guides .shell::before{left:var(--g)}.guides .shell::after{right:var(--g)}
+</style>
+</head>
+<body>
+<div class="bar" data-scroll-row data-floating role="toolbar" aria-label="Preview controls">
+<button type="button" data-v="welcome" aria-pressed="true">Welcome</button>
+<button type="button" data-v="progress" aria-pressed="false">Progress</button>
+<button type="button" id="gbtn" aria-pressed="false">Show edges</button>
+</div>
+
+<div class="shell">
+<section class="view" id="v-welcome">
+<div class="top"><span class="brand">Saqr.</span><button class="icon" type="button" aria-label="Language: English"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button></div>
+<h1 class="hero">One wrong <em>digit.</em><br>Thousands lost.</h1>
+
+<div class="stage" aria-hidden="true">
+<div class="blob"></div>
+<svg class="path" viewBox="0 0 360 320" preserveAspectRatio="none"><path class="dash" d="M8 250C70 300 60 170 120 150S230 240 290 180S300 60 352 40" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 9"/></svg>
+<svg data-saqr-art class="bird bob" viewBox="0 0 200 204"><path d="M146 118Q186 98 180 48Q156 76 132 108Z" fill="#8F5E2C"/><path d="M48 112Q32 152 58 182Q72 152 68 120Z" fill="#8F5E2C"/><ellipse cx="100" cy="132" rx="56" ry="58" fill="#B07A3B"/><ellipse cx="100" cy="148" rx="37" ry="40" fill="#FBEFD9"/><path d="M86 136q3 6 0 9q-3-3 0-9zM100 132q3 6 0 9q-3-3 0-9zM114 136q3 6 0 9q-3-3 0-9zM92 152q3 6 0 9q-3-3 0-9zM108 152q3 6 0 9q-3-3 0-9z" fill="#C9975C"/><circle cx="100" cy="78" r="47" fill="#B07A3B"/><ellipse cx="100" cy="90" rx="35" ry="27" fill="#FBEFD9"/><path d="M53 82Q54 32 100 30Q146 32 147 82Q130 64 100 66Q70 64 53 82Z" fill="#6B4524"/><path d="M70 82Q63 100 72 116Q80 102 80 86ZM130 82Q137 100 128 116Q120 102 120 86Z" fill="#6B4524"/><path d="M75 87Q85 76 95 87M105 87Q115 76 125 87" fill="none" stroke="#1E2629" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="68" cy="102" rx="7" ry="4" fill="#F2A49A"/><ellipse cx="132" cy="102" rx="7" ry="4" fill="#F2A49A"/><ellipse cx="100" cy="107" rx="7" ry="5" fill="#7A3A2C"/><path d="M93 98Q100 96 107 98Q107 103 100 106Q96 103 93 100Z" fill="#3A2A1E"/><path d="M91 94Q100 89 109 94L106 99L94 99Z" fill="#F2C14E"/><path d="M86 188v8M94 188v8M106 188v8M114 188v8" stroke="#F2C14E" stroke-width="5" stroke-linecap="round"/></svg>
+<div data-sticker class="stk" style="left:0;top:4%;transform:rotate(-6deg)"><b style="background:var(--green)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></b>TRN valid</div>
+<div data-sticker class="stk" style="right:0;top:68%;transform:rotate(5deg)"><b style="background:var(--red)">!</b>VAT off by 1 AED</div>
+<div data-sticker class="stk" style="left:0;bottom:6%;transform:rotate(-3deg)"><b style="background:#C98A12">?</b>Duplicate?</div>
+</div>
+<p class="cap">Hi, I'm Saqr. I check invoices before the tax office does.</p>
+
+<button class="cta" type="button">Start scanning<span class="go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+<button class="lnk" type="button">Try demo batch</button>
+</section>
+
+<section class="view" id="v-progress" hidden>
+<div class="hdr">
+<button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div class="who"><small>Q4 2026 batch</small><b>Al Noor Trading</b></div>
+<button class="icon" type="button" aria-label="More options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+</div>
+
+<div class="bento">
+<div class="tile t-risk">
+<div class="k">VAT at risk so far</div>
+<div class="v"><small>AED</small>1,450</div>
+<div class="hint"><i></i>Reading invoice 5</div>
+<svg data-saqr-art class="bird2" viewBox="0 0 200 204" aria-hidden="true"><circle cx="160" cy="22" r="6" fill="#A9D7CF"/><circle cx="178" cy="12" r="6" fill="#A9D7CF"/><g transform="rotate(-8 100 110)"><path d="M48 112Q32 152 58 182Q72 152 68 120Z" fill="#8F5E2C"/><path d="M152 112Q168 152 142 182Q128 152 132 120Z" fill="#8F5E2C"/><ellipse cx="100" cy="132" rx="56" ry="58" fill="#B07A3B"/><ellipse cx="100" cy="148" rx="37" ry="40" fill="#FBEFD9"/><circle cx="100" cy="78" r="47" fill="#B07A3B"/><ellipse cx="100" cy="90" rx="35" ry="27" fill="#FBEFD9"/><path d="M53 82Q54 32 100 30Q146 32 147 82Q130 64 100 66Q70 64 53 82Z" fill="#6B4524"/><circle cx="85" cy="84" r="13" fill="#F2C14E"/><circle cx="115" cy="84" r="13" fill="#F2C14E"/><circle cx="88" cy="80" r="9" fill="#1E2629"/><circle cx="118" cy="80" r="9" fill="#1E2629"/><circle cx="91" cy="77" r="3" fill="#fff"/><circle cx="121" cy="77" r="3" fill="#fff"/><path d="M93 98Q100 96 107 98Q108 108 99 114Q100 106 93 101Z" fill="#3A2A1E"/><path d="M91 94Q100 89 109 94L106 99L94 99Z" fill="#F2C14E"/></g></svg>
+</div>
+<div class="tile">
+<div class="big">4/8</div><div class="sm">checked</div>
+<div class="mini" role="progressbar" aria-label="Invoices checked" aria-valuemin="0" aria-valuemax="8" aria-valuenow="4"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></div>
+</div>
+<div class="tile t-act">
+<div class="big">2</div><div class="sm" style="color:var(--red)">need a fix</div>
+<div class="faces" data-stack><span style="background:#6B4524">GO</span><span style="background:#123B3A">DL</span></div>
+</div>
+</div>
+
+<div class="chips" data-scroll-row role="toolbar" aria-label="Filter invoices">
+<button type="button" aria-pressed="true">All <em>8</em></button>
+<button type="button" aria-pressed="false">High <em>2</em></button>
+<button type="button" aria-pressed="false">Review <em>1</em></button>
+<button type="button" aria-pressed="false">Clear <em>1</em></button>
+<button type="button" aria-pressed="false">Waiting <em>3</em></button>
+</div>
+
+<div class="list">
+<div class="inv"><div class="thumb"><i></i><i></i><i></i><span class="flag" style="background:var(--red)">!</span></div><div class="tx"><b>Gulf Office Supplies</b><span class="s">TRN missing a digit</span></div><span data-pill class="pill" style="background:var(--redbg);color:var(--red)">High</span></div>
+<div class="inv"><div class="thumb"><i></i><i></i><i></i><span class="flag" style="background:var(--gray)">?</span></div><div class="tx"><b>Invoice photo 3</b><span class="s">Totals don't match</span></div><span data-pill class="pill" style="background:var(--graybg);color:var(--gray)">Needs review</span></div>
+<div class="inv"><div class="thumb"><i></i><i></i><i></i><span class="flag" style="background:var(--red)">↻</span></div><div class="tx"><b>scan_0004.pdf</b><span class="s">Upload failed</span></div><button class="retry" type="button">Retry</button></div>
+<div class="inv"><div class="thumb"><i></i><i></i><i></i><span class="flag" style="background:var(--green)">✓</span></div><div class="tx"><b>Emirates Courier</b><span class="s">No issues found</span></div><span data-pill class="pill" style="background:var(--greenbg);color:var(--green)">Clear</span></div>
+</div>
+
+<div class="dock" data-floating>
+<button class="q" type="button">Results</button>
+<button class="p" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan more</button>
+</div>
+</section>
+</div>
+
+<script>
+{
+  const views = { welcome: document.getElementById('v-welcome'), progress: document.getElementById('v-progress') };
+  const tabs = document.querySelectorAll('[data-v]');
+  const show = (name) => {
+    if (!views[name]) name = 'welcome';
+    for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
+    tabs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === name)));
+  };
+  tabs.forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.v; show(b.dataset.v); }));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+  document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  const g = document.getElementById('gbtn');
+  g.addEventListener('click', () => {
+    const on = document.body.classList.toggle('guides');
+    g.setAttribute('aria-pressed', String(on));
+    g.textContent = on ? 'Hide edges' : 'Show edges';
+  });
+}
+</script>
+</body>
+</html>

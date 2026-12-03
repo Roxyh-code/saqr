@@ -47,8 +47,8 @@ test("reference viewport shares edges and contains the entire illustration", asy
   }));
   for (const box of boxes) {
     expect(box).not.toBeNull();
-    expect(box.x).toBeCloseTo(24, 0);
-    expect(box.width).toBeCloseTo(342, 0);
+    expect(box.x).toBeCloseTo(20, 0);
+    expect(box.width).toBeCloseTo(350, 0);
   }
   for (let index = 1; index < boxes.length; index += 1) {
     expect(boxes[index].y).toBeGreaterThanOrEqual(boxes[index - 1].y + boxes[index - 1].height);

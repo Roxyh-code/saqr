@@ -1,68 +1,141 @@
-/* Saqr design tokens: semantic roles, not invoice state logic. */
+/* Saqr design tokens: semantic roles, not invoice state logic.
+   Values and roles are documented in docs/16-design-tokens.md; usage in docs/25-visual-language.md. */
 :root {
+  /* Colour */
   --saqr-background: #F7EEDF;
   --saqr-desktop-background: #E2E5E0;
-  --saqr-app-max-width: 26.875rem;
-  --saqr-page-gutter: 1.5rem;
-  --saqr-page-gutter-compact: 1rem;
-  --saqr-section-gap: 1.5rem;
-  --saqr-primary-action-height: 3.75rem;
   --saqr-foreground: #123B3A;
+  --saqr-ink-deep: #0E2B2A;
   --saqr-surface: #FFFDF8;
   --saqr-surface-accent: #BFE3DC;
+  --saqr-accent-soft: #A9D7CF;
+  --saqr-gold: #F2C14E;
+  --saqr-brand-mark: #B07A3B; /* decorative character accents; not for text */
   --saqr-primary: #123B3A;
   --saqr-primary-foreground: #FFFFFF;
   --saqr-muted: #49635F;
-  --saqr-border: #B4C2B7;
+  --saqr-border: #B4C2B7; /* decorative only; control boundaries use muted or foreground */
+  --saqr-divider: #EADFCB;
+  --saqr-track: #E6DCCB;
   --saqr-risk-high: #A52A24;
   --saqr-risk-high-surface: #FCE0DF;
   --saqr-risk-medium: #805200;
   --saqr-risk-medium-surface: #F9E7B7;
   --saqr-risk-clear: #24623D;
   --saqr-risk-clear-surface: #DCEDE0;
-  --saqr-whatsapp: #087B42;
-  --saqr-whatsapp-foreground: #FFFFFF;
+  --saqr-review: #39434B;
+  --saqr-review-surface: #E4E8EA;
+  --saqr-whatsapp: #25D366;
+  --saqr-whatsapp-foreground: #0B3B24;
+  --saqr-camera: #0F1A19;
+  --saqr-scan-frame: #F4C04E;
   --saqr-focus: #126B66;
-  --saqr-space-unit: 0.25rem;
-  --saqr-radius-control: 0.75rem;
-  --saqr-radius-card: 1.25rem;
-  --saqr-radius-pill: 9999px;
-  --saqr-text-caption: 0.75rem;
-  --saqr-text-body: 1rem;
-  --saqr-text-title: 1.5rem;
-  --saqr-text-display: 2rem;
-  --saqr-shadow-card: 0 4px 16px rgb(18 59 58 / 0.08);
-  --saqr-motion-fast: 200ms;
+
+  /* Layout */
+  --saqr-app-max-width: 26.875rem;
+  --saqr-page-gutter: 1.25rem;
+  --saqr-page-gutter-compact: 1rem;
+  --saqr-section-gap: 1.5rem;
+  --saqr-group-gap: 1.25rem;
+  --saqr-primary-action-height: 3.75rem;
+  --saqr-secondary-action-height: 3.25rem;
+  --saqr-field-height: 3.25rem;
   --saqr-touch-target: 44px;
+  --saqr-dock-clearance: 5.5rem;
+  --saqr-space-unit: 0.25rem;
+
+  /* Shape */
+  --saqr-radius-control: 1rem;
+  --saqr-radius-icon: 0.875rem;
+  --saqr-radius-card: 1.375rem;
+  --saqr-radius-tile: 1.625rem;
+  --saqr-radius-pill: 9999px;
+
+  /* Type roles (size; line height and weight are paired in @theme below) */
+  --saqr-text-label: 0.75rem;
+  --saqr-text-support: 0.875rem;
+  --saqr-text-row: 0.9375rem;
+  --saqr-text-body: 1rem;
+  --saqr-text-title: 1.125rem;
+  --saqr-text-wordmark: 1.375rem;
+  --saqr-text-number: 1.5rem;
+  --saqr-text-page: 1.75rem;
+  --saqr-text-metric: clamp(2.125rem, 10.5cqi, 2.75rem);
+  --saqr-text-hero: clamp(2.25rem, 12.5cqi, 3.125rem);
+
+  /* Depth: cards are flat; only floating or character elements carry shadow */
+  --saqr-shadow-float: 0 14px 30px rgb(14 43 42 / 0.32);
+  --saqr-shadow-sticker: 0 8px 18px rgb(18 59 58 / 0.14);
+  --saqr-shadow-cta: 0 6px 18px rgb(18 59 58 / 0.22);
+
+  /* Motion */
+  --saqr-motion-fast: 120ms;
+  --saqr-motion-base: 200ms;
+  --saqr-motion-slow: 320ms;
+  --saqr-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
   --color-background: var(--saqr-background);
   --color-foreground: var(--saqr-foreground);
+  --color-ink-deep: var(--saqr-ink-deep);
   --color-surface: var(--saqr-surface);
   --color-surface-accent: var(--saqr-surface-accent);
+  --color-accent-soft: var(--saqr-accent-soft);
+  --color-gold: var(--saqr-gold);
+  --color-brand-mark: var(--saqr-brand-mark);
   --color-primary: var(--saqr-primary);
   --color-primary-foreground: var(--saqr-primary-foreground);
   --color-muted: var(--saqr-muted);
   --color-border: var(--saqr-border);
+  --color-divider: var(--saqr-divider);
+  --color-track: var(--saqr-track);
   --color-risk-high: var(--saqr-risk-high);
   --color-risk-high-surface: var(--saqr-risk-high-surface);
   --color-risk-medium: var(--saqr-risk-medium);
   --color-risk-medium-surface: var(--saqr-risk-medium-surface);
   --color-risk-clear: var(--saqr-risk-clear);
   --color-risk-clear-surface: var(--saqr-risk-clear-surface);
+  --color-review: var(--saqr-review);
+  --color-review-surface: var(--saqr-review-surface);
   --color-whatsapp: var(--saqr-whatsapp);
   --color-whatsapp-foreground: var(--saqr-whatsapp-foreground);
+  --color-camera: var(--saqr-camera);
+  --color-scan-frame: var(--saqr-scan-frame);
   --color-focus: var(--saqr-focus);
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
   --spacing: var(--saqr-space-unit);
   --radius-control: var(--saqr-radius-control);
+  --radius-icon: var(--saqr-radius-icon);
   --radius-card: var(--saqr-radius-card);
+  --radius-tile: var(--saqr-radius-tile);
   --radius-pill: var(--saqr-radius-pill);
-  --text-caption: var(--saqr-text-caption);
+  --text-caption: var(--saqr-text-label);
+  --text-caption--line-height: 1.35;
+  --text-label: var(--saqr-text-label);
+  --text-label--line-height: 1.35;
+  --text-support: var(--saqr-text-support);
+  --text-support--line-height: 1.45;
+  --text-row: var(--saqr-text-row);
+  --text-row--line-height: 1.3;
   --text-body: var(--saqr-text-body);
+  --text-body--line-height: 1.5;
   --text-title: var(--saqr-text-title);
-  --text-display: var(--saqr-text-display);
-  --shadow-card: var(--saqr-shadow-card);
+  --text-title--line-height: 1.3;
+  --text-wordmark: var(--saqr-text-wordmark);
+  --text-wordmark--line-height: 1.2;
+  --text-number: var(--saqr-text-number);
+  --text-number--line-height: 1.1;
+  --text-page: var(--saqr-text-page);
+  --text-page--line-height: 1.1;
+  --text-metric: var(--saqr-text-metric);
+  --text-metric--line-height: 1;
+  --text-hero: var(--saqr-text-hero);
+  --text-hero--line-height: 0.98;
+  --text-display: var(--saqr-text-page);
+  --text-display--line-height: 1.1;
+  --shadow-float: var(--saqr-shadow-float);
+  --shadow-sticker: var(--saqr-shadow-sticker);
+  --shadow-cta: var(--saqr-shadow-cta);
 }

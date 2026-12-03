@@ -48,15 +48,23 @@ body {
 }
 
 .saqr-app-header {
-  padding-block: 1.5rem 0.75rem;
+  padding-block: 1rem 0;
 }
 
 .saqr-app-main {
-  padding-block: 1rem;
+  padding-block: var(--saqr-group-gap);
 }
 
 .saqr-app-footer {
-  padding-block: 0.5rem 1.25rem;
+  padding-block: 0 1.5rem;
+}
+
+/* Single-line labels never wrap (docs/25 §8). Base layer so utilities can still override deliberately. */
+@layer base {
+  button,
+  [role="button"] {
+    white-space: nowrap;
+  }
 }
 
 /* Hero uses intrinsic height on short screens and gives extra space to artwork. */
@@ -70,9 +78,9 @@ body {
 
 .saqr-welcome-heading {
   font-size: 2.5rem;
-  font-size: clamp(2rem, 13.333cqi, 3.25rem);
-  line-height: 1.03;
-  letter-spacing: -0.055em;
+  font-size: var(--saqr-text-hero);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
