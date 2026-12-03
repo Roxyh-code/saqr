@@ -4,10 +4,10 @@ type SaqrProps = { mood: "wave" };
 
 export function Saqr({ mood }: SaqrProps) {
   return (
-    <svg aria-hidden="true" focusable="false" data-mood={mood} viewBox="0 0 400 300" className="mx-auto block h-auto w-full max-w-[25rem]">
-      <path d="M122 65C184 3 327 1 383 71C431 135 397 239 308 268C223 297 111 260 99 180C92 133 96 93 122 65Z" fill="var(--saqr-surface-accent)" />
-      <path d="M16 259C93 191 67 146 146 125C230 102 259 225 320 173C372 127 298 72 370 38" fill="none" stroke="var(--saqr-surface)" strokeWidth="2.5" strokeLinecap="round" />
-      <ellipse cx="209" cy="259" rx="58" ry="7" fill="#123B3A" opacity=".13" />
+    <svg aria-hidden="true" focusable="false" data-mood={mood} viewBox="0 0 400 300" className="block h-auto w-full">
+      <path d="M91 73C155 12 310 9 369 73C392 100 392 174 365 219C330 280 224 290 151 267C71 243 52 167 68 116C73 99 81 85 91 73Z" fill="var(--saqr-surface-accent)" />
+      <path d="M16 259C93 191 67 146 146 125C230 102 259 225 320 173C366 127 298 72 369 40" fill="none" stroke="var(--saqr-surface)" strokeWidth="2.5" strokeLinecap="round" />
+      <ellipse cx="209" cy="259" rx="58" ry="7" fill="var(--saqr-foreground)" opacity=".13" />
       <g strokeLinejoin="round">
         <path d="M251 153Q291 115 306 72Q320 132 269 170Z" fill="#98642F" />
         <path d="M267 147L298 103" stroke="#68431F" strokeWidth="3" strokeLinecap="round" />
