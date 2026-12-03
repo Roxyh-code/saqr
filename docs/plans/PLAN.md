@@ -11,8 +11,8 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.20 Persistent task planning | Roxy | P0 | Merged | [Workflow](../13-agentic-workflow.md) | [#39](https://github.com/Roxyh-code/saqr/pull/39) |
 | 3.01 Welcome | Roxy | P0 | Merged | [Welcome plan](tasks/3.01-welcome-screen.md) | [#40](https://github.com/Roxyh-code/saqr/pull/40) |
 | 1.10 / 3.01 refinement: UI layout foundation | Roxy | P0 | Merged | [Layout refinement](tasks/1.10-ui-layout-refinement.md) | [#41](https://github.com/Roxyh-code/saqr/pull/41) |
-| 1.11 Visual language, component recipes and layout audit | Roxy | P0 | In Review | [Visual language](tasks/1.11-visual-language.md) | [#42](https://github.com/Roxyh-code/saqr/pull/42) |
-| 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | Pending | — | — |
+| 1.11 Visual language, component recipes and layout audit | Roxy | P0 | Merged | [Visual language](tasks/1.11-visual-language.md) | [#42](https://github.com/Roxyh-code/saqr/pull/42) |
+| 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | In Progress | [Task plan](tasks/3.01b-welcome-rebuild.md) | — |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Pending | — | — |
 | 3.04 Demo entry | Roxy | P0 | Pending | — | — |
 | 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
@@ -102,7 +102,7 @@ Foundation merged in #17–25; component tests #30. Checked means implementation
 - [x] 1.08 Accessibility & RTL Foundation (P0)
 - [x] 1.09 Mobile Viewport & Safe Area Support (P0)
 - [x] 1.10 Shared UI layout and visual quality gate (P0; merged #41; [task plan](tasks/1.10-ui-layout-refinement.md))
-- [ ] 1.11 Visual language, component recipes and layout audit (P0; [task plan](tasks/1.11-visual-language.md))
+- [x] 1.11 Visual language, component recipes and layout audit (P0; merged #42; [task plan](tasks/1.11-visual-language.md))
 
 ### Phase 2 — Frontend API Foundation
 
@@ -117,6 +117,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 3 — Welcome & Client Setup
 - [x] 3.01 Welcome Screen (P0; merged #40; visual refinement tracked in 1.10; [task plan](tasks/3.01-welcome-screen.md))
+- [ ] 3.01b Welcome rebuild to current visual language (P0; [task plan](tasks/3.01b-welcome-rebuild.md))
 - [ ] 3.02 Choose Client Screen (P0)
 - [ ] 3.03 Recent Clients & Client Creation (P0)
 - [ ] 3.04 Demo Batch Entry Flow (P0)
