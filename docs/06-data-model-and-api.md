@@ -133,6 +133,7 @@ Illustrative response; the VAT-at-risk amount is computed by the API in integer 
   "status": "PROCESSING",
   "progress": { "total": 8, "ready": 3, "manual_review": 0, "failed": 0 },
   "vat_at_risk_fils": 1245000,
+  "vat_at_risk_unquantified_invoice_count": 1,
   "currency": "AED",
   "invoices": [
     {
