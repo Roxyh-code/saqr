@@ -1,4 +1,5 @@
 // Provisional frontend wire contract. Reconcile with backend OpenAPI before live integration.
+export const MAX_BATCH_INVOICES = 20;
 export const invoiceStatuses = ["UPLOADED", "EXTRACTING", "VALIDATING", "CHECKING_RULES", "INVESTIGATING", "READY", "NEEDS_MANUAL_REVIEW", "FAILED"] as const;
 export type InvoiceStatus = typeof invoiceStatuses[number];
 export type Locale = "en" | "ar";

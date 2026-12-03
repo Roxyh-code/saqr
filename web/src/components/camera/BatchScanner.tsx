@@ -14,14 +14,13 @@ import { Saqr } from "@/components/saqr/Saqr";
 import { getBrowserApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/http";
 import { batchQuery } from "@/lib/api/queries";
-import type { Batch } from "@/lib/api/contracts";
+import { MAX_BATCH_INVOICES, type Batch } from "@/lib/api/contracts";
 import { formatMoney } from "@/lib/format-money";
 import { acceptedCapture, captureFrame, type CameraFailure } from "@/lib/camera";
 import { useCamera } from "./useCamera";
 import { CapturedFiles, type CapturedFile } from "./CapturedFiles";
 
 const browserBatch = { getBatch: (id: string, signal?: AbortSignal) => getBrowserApi().getBatch(id, signal) };
-const MAX_INVOICES = 20;
 
 function BlockedMessage({ reason }: { reason: CameraFailure | "paused" }) {
   const message: Record<CameraFailure | "paused", string> = {
@@ -69,7 +68,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   const [error, setError] = useState("");
   const regularPicker = useRef<HTMLInputElement>(null);
   const nativePicker = useRef<HTMLInputElement>(null);
-  const remaining = Math.max(0, MAX_INVOICES - batch.progress.total - files.length);
+  const remaining = Math.max(0, MAX_BATCH_INVOICES - batch.progress.total - files.length);
   const blocked = camera.state.phase === "blocked" || camera.state.phase === "paused";
 
   useEffect(() => {
@@ -90,7 +89,7 @@ function ScanSession({ batch }: { batch: Batch }) {
       setError("Choose a nonempty image or PDF.");
       return;
     }
-    if (batch.progress.total + filesRef.current.length + incoming.length > MAX_INVOICES) {
+    if (batch.progress.total + filesRef.current.length + incoming.length > MAX_BATCH_INVOICES) {
       setError("You can add up to 20 invoices per batch.");
       return;
     }
@@ -182,7 +181,7 @@ function ScanSession({ batch }: { batch: Batch }) {
               <p className="text-label font-bold text-accent-soft">VAT at risk</p>
               <p className="break-words text-number font-extrabold tabular-nums">{formatMoney(batch.vat_at_risk_fils)}</p>
             </div>
-            <p className="text-support font-bold tabular-nums">{batch.progress.total + files.length}/{MAX_INVOICES}</p>
+            <p className="text-support font-bold tabular-nums">{batch.progress.total + files.length}/{MAX_BATCH_INVOICES}</p>
           </div>
         </div>
         <div className="saqr-camera-viewfinder" data-camera-viewfinder="">

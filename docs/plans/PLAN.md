@@ -16,7 +16,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
-| 4.01–4.03 Camera | Roxy | P0 | In Progress | [Task plan](tasks/4.01-4.03-live-camera.md) | — |
+| 4.01–4.03 Camera | Roxy | P0 | Validating | [Task plan](tasks/4.01-4.03-live-camera.md) | — |
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
@@ -186,6 +186,6 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [ ] 9.13 PWA Standalone Experience Testing (P1)
 
 ## Critical path and acceptance
-- Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
+- Camera feasibility is established by browser documentation; no separate PoC route. Phase 4.01–4.03 implements the scanner; retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
 - Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
 - Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.

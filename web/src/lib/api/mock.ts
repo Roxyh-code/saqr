@@ -1,4 +1,4 @@
-import type { Batch, Client, ClientReport, InvoiceDetail, InvoiceSummary, Locale, SaqrApi } from "./contracts";
+import { MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
 import { ApiError } from "./http";
 import { demoCases, makeDemoInvoice } from "./fixtures";
 
@@ -38,7 +38,7 @@ export function createMockApi(now = Date.now): SaqrApi {
     async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), readyAt: now() + (i + 1) * 600 })); },
     async upload(id, files, signal) {
       check(signal); const b = get(id);
-      if (!files.length || b.items.length + files.length > 20) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
+      if (!files.length || b.items.length + files.length > MAX_BATCH_INVOICES) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
       if (files.some(f => !f.type.startsWith("image/") && f.type !== "application/pdf")) throw new ApiError("UPLOAD_TYPE_NOT_ALLOWED", 400);
       // No OCR in mock mode: user uploads always end in manual review, never fake tax findings.
       const items: RecordItem[] = files.map(() => {
