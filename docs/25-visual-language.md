@@ -44,7 +44,7 @@ Plus Jakarta Sans for Latin; system fallback for Arabic until RTL typography is 
 | `row` | 15px | 1.3 | 700 | 0 | Card/list row titles |
 | `support` | 13–14px | 1.45 | 500–600 | 0 | Row subtitles, helper copy, captions under titles |
 | `label` | 12px | 1.35 | 700–800 | 0 | Pills, chips, eyebrow above a title (sentence case, no tracking caps) |
-| `wordmark` | 22px | 1.2 | 800 | −0.03em | "Saqr." with gold full stop |
+| `wordmark` | 22px | 1.2 | 800 | −0.03em | "Saqr." as one text node (assistive tech and tests read it whole) |
 
 Rules: all money and counts use `font-variant-numeric: tabular-nums`; currency code is set smaller (`0.38em`, muted teal) before the figure; wrap AED amounts in `<bdi>` in RTL. Headlines use `text-wrap: balance`. Highlight one key word in the hero with the gold highlighter stroke (§6.2); never colour the word itself.
 
@@ -170,6 +170,7 @@ Do:
 - Use `minmax(0,1fr)` columns and `min-width: 0` on flex children that hold text.
 - Add bottom padding equal to dock height + 20px under scrolling content when a dock is present.
 - Test the longest realistic values: 12-digit AED amounts, two-line supplier names, Arabic.
+- Keep text that is read as one unit (wordmark, amounts, labels) in one text node; style parts with tokens, not by splitting words into spans.
 
 Don't:
 - Don't add a floating bubble, badge or sticker inside a tile next to text — move the information into the tile's own text.

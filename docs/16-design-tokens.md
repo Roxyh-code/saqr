@@ -15,7 +15,7 @@ Source of truth: `web/src/styles/tokens.css`. Use semantic Tailwind utilities (`
 | surface-accent | #BFE3DC | Character blob, accent panels, count bubbles |
 | accent-soft | #A9D7CF | Labels on ink, thinking dots |
 | gold | #F2C14E | Highlighter, CTA go-circle, dock primary, in-progress segment (never text on sand) |
-| brand-mark | #B07A3B | Wordmark full stop, decorative character accents |
+| brand-mark | #B07A3B | Decorative character accents (not text) |
 | muted | #49635F | Secondary text; control boundaries |
 | border | #B4C2B7 | Decorative only (1.7:1 on sand — not for control boundaries) |
 | divider | #EADFCB | Card hairlines and row separators (decorative) |
