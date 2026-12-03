@@ -19,7 +19,14 @@ function array<T>(v: unknown, decode: (item: unknown) => T): T[] { if (!Array.is
 const status = (v: unknown): InvoiceStatus => oneOf(v, invoiceStatuses);
 export function decodeId(v: unknown) { return { id: string(object(v).id) }; }
 export function decodeClient(v: unknown): Client {
-  const o = object(v); return { id: string(o.id), display_name: string(o.display_name), contact_name: optional(o.contact_name), contact_whatsapp: optional(o.contact_whatsapp), contact_email: optional(o.contact_email) };
+  const o = object(v), id = string(o.id), display_name = string(o.display_name);
+  if (!id.trim() || !display_name.trim()) throw new ContractError("client identity");
+  return { id, display_name, contact_name: optional(o.contact_name), contact_whatsapp: optional(o.contact_whatsapp), contact_email: optional(o.contact_email) };
+}
+export function decodeClientList(v: unknown): Client[] {
+  const clients = array(v, decodeClient);
+  if (new Set(clients.map(client => client.id)).size !== clients.length) throw new ContractError("duplicate client IDs");
+  return clients;
 }
 export function decodeBatch(v: unknown): Batch {
   const o = object(v), p = object(o.progress);

@@ -3,7 +3,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { SaqrStage } from "@/components/saqr/SaqrStage";
 import { Button, IconButton } from "@/components/ui/Button";
-import { PrimaryCTA } from "@/components/ui/PrimaryCTA";
+import { PrimaryCTALink } from "@/components/ui/PrimaryCTA";
 
 export default function Home() {
   return (
@@ -23,12 +23,12 @@ export default function Home() {
       }
       footer={
         <div className="grid gap-2">
-          <PrimaryCTA disabled aria-describedby="welcome-availability">Start scanning</PrimaryCTA>
+          <PrimaryCTALink href="/clients">Start scanning</PrimaryCTALink>
           <Button disabled aria-describedby="welcome-availability" variant="text" className="w-full">
             Try demo batch
           </Button>
           <p id="welcome-availability" className="text-center text-caption text-muted">
-            Coming next: client setup and demo batch. Language switching is not available yet.
+            Coming next: demo batch. Language switching is not available yet.
           </p>
         </div>
       }

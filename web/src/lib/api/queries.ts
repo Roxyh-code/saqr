@@ -9,10 +9,15 @@ export function batchPollInterval(batch: Batch | undefined): number | false {
 }
 
 export const queryKeys = {
+  clients: () => ["clients"] as const,
   batch: (id: string) => ["batch", id] as const,
   invoice: (id: string) => ["invoice", id] as const,
   report: (id: string, locale: Locale) => ["report", id, locale] as const,
 };
+
+export function clientsQuery(api: Pick<SaqrApi, "listClients">) {
+  return queryOptions({ queryKey: queryKeys.clients(), queryFn: ({ signal }) => api.listClients(signal) });
+}
 
 export function batchQuery(api: SaqrApi, id: string) {
   return queryOptions({

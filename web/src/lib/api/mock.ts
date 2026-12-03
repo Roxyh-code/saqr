@@ -6,7 +6,12 @@ type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: num
 type MockBatch = { clientId: string; items: RecordItem[]; reports: Map<Locale, ClientReport> };
 
 export function createMockApi(now = Date.now): SaqrApi {
-  const clients = new Map<string, Client>();
+  // Clearly synthetic records; stable IDs permit seed selection after a mock reload.
+  const clients = new Map<string, Client>([
+    ["mock-seed-3", { id: "mock-seed-3", display_name: "Example Pearl Services" }],
+    ["mock-seed-2", { id: "mock-seed-2", display_name: "Example Desert Consulting" }],
+    ["mock-seed-1", { id: "mock-seed-1", display_name: "Example Al Noor Trading" }],
+  ]);
   const batches = new Map<string, MockBatch>();
   let sequence = 0;
   const next = (kind: string) => "mock-" + kind + "-" + ++sequence;
@@ -22,7 +27,8 @@ export function createMockApi(now = Date.now): SaqrApi {
     return { id, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed === invoices.length ? "COMPLETED" : "PROCESSING", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), invoices };
   };
   return {
-    async createClient(input, signal) { check(signal); const c = { ...input, id: next("client") }; clients.set(c.id, c); return { ...c }; },
+    async listClients(signal) { check(signal); return [...clients.values()].reverse().map(client => ({ ...client })); },
+    async createClient(input, signal) { check(signal); if (!input.display_name.trim()) throw new ApiError("CLIENT_NAME_REQUIRED", 400); const c = { ...input, display_name: input.display_name.trim(), id: next("client") }; clients.set(c.id, c); return { ...c }; },
     async createBatch(clientId, signal) { check(signal); if (!clients.has(clientId)) throw new ApiError("CLIENT_NOT_FOUND", 404); const id = next("batch"); batches.set(id, { clientId, items: [], reports: new Map() }); return { id }; },
     async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), readyAt: now() + (i + 1) * 600 })); },
     async upload(id, files, signal) {
