@@ -118,7 +118,7 @@ Do not migrate from an existing Poetry/pip/requirements workflow to uv unless th
 | Client polling/server cache | TanStack Query docs and 20-query-state.md |
 | FastAPI route, dependency, background task | FastAPI docs |
 | Request/response or extraction schema | Pydantic docs; then FastAPI docs |
-| ORM model, relationship, transaction | SQLAlchemy docs; then SQLite docs for dialect-specific behaviour |
+| ORM model, relationship, transaction | SQLAlchemy PostgreSQL dialect docs; then PostgreSQL/Psycopg docs for database-specific behaviour |
 | OCR output/coordinates/language data | Tesseract manual and command-line reference |
 | Vision, tool calling, structured model response | Docs for the one provider actually configured |
 | Arabic/English voice generation | ElevenLabs TTS docs (P1) |
