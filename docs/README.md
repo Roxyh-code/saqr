@@ -127,13 +127,14 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 - [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — historical delta pointer; the focused product and engineering documents remain authoritative.
 - [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
 - [`24-ui-layout-standards.md`](24-ui-layout-standards.md) — mandatory shared mobile layout, spacing, illustration containment and visual quality gate for every screen.
+- [`25-visual-language.md`](25-visual-language.md) — visual language, component recipes with exact measurements, per-screen block order, defect-prevention rules and the layout audit; reference page in [`design/`](design/saqr-ui-reference.html).
 - [`12-testing-strategy.md`](12-testing-strategy.md) — maintained quality gates and Definition of Done.
 - [`plans/PLAN.md`](plans/PLAN.md) — canonical task index, ownership, status and work-package links; historical PR references are scoped to Roxyh-code/saqr.
 - [`plans/tasks/TEMPLATE.md`](plans/tasks/TEMPLATE.md) — concise persistent implementation plan for each feature/work-package PR; follow the active task link in PLAN rather than reading every plan.
 - [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
 - [`14-code-review.md`](14-code-review.md) — independent review protocol.
 - [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.
-- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source, palette, and static contrast calculations.
+- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source: palette, type roles, layout, shape, depth, motion and static contrast calculations.
 - [`17-accessibility-rtl.md`](17-accessibility-rtl.md) — accessibility and right-to-left layout foundations; validation remains required in real browsers.
 - [`18-component-preview.md`](18-component-preview.md) — local-only visual fixture and manual review checklist for shared components.
 - [`19-frontend-api-contract.md`](19-frontend-api-contract.md) — provisional frontend DTOs, transport, and runtime decoding; reconcile with backend OpenAPI before live integration.
