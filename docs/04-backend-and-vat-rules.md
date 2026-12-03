@@ -1,6 +1,6 @@
 # 04 — Backend design and deterministic VAT rules
 
-> **Design basis:** The current backend contracts and the approved invoice/report behaviour documented across this directory.
+> **Design basis:** The current backend contracts and the approved invoice/report behaviour documented across this directory. Implementation decisions that close schema ambiguities are centralized in [25 — Backend execution contract](25-backend-execution-contract.md).
 
 ## Backend module proposal
 
@@ -136,9 +136,9 @@ The source PRD refers to FTA Decision No. 13 of 2026, but the current engineerin
 
 Do not infer missing legal requirements from this file. This is an engineering design, not tax advice.
 
-## Proposed configuration example (placeholders only)
+## Provisional configuration example (engineering fixtures only)
 
-The following values are an illustrative implementation baseline. They are **not final legal/product decisions**.
+The API configuration contains runnable, explicitly provisional values for deterministic engineering tests. They are **not approved legal/product decisions**; do not present them as approved UAE tax requirements.
 
 ```yaml
 ruleset_version: "demo-2026-12-01"
@@ -164,7 +164,7 @@ severity_map:
   possible_duplicate: medium
 ```
 
-Before evaluation/demo, confirm the threshold boundary, arithmetic tolerance, duplicate match threshold, mandatory fields and severity mapping. Each rule result should store `rule_id`, `outcome`, `severity`, `evidence`, `source_ref`, `ruleset_version`, and computed facts.
+Before customer-facing legal claims, confirm the threshold boundary, arithmetic tolerance, duplicate match threshold, mandatory fields, accepted record types and severity mapping with the product/legal owner. Each result must store rule ID, outcome, severity, evidence, source reference, ruleset version and computed facts. See [25](25-backend-execution-contract.md) for supplier identity, R4 scope, R3 input and R2 risk semantics.
 
 ## Risk aggregation
 
