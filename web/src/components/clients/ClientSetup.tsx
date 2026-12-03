@@ -9,6 +9,7 @@ import { BackHeader } from "@/components/layout/BackHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { TextField } from "@/components/ui/TextField";
 import { Card } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
 import { PrimaryCTA } from "@/components/ui/PrimaryCTA";
 import { clientsQuery } from "@/lib/api/queries";
@@ -38,7 +39,6 @@ export function ClientSetup() {
   const clients = query.data ?? [];
   const selected = query.isSuccess ? clients.find(client => client.id === selectedId) : undefined;
   const visible = clients.filter(client => client.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const mockMode = process.env.NEXT_PUBLIC_API_MODE === "mock";
 
   return (
     <AppShell
@@ -55,15 +55,14 @@ export function ClientSetup() {
           <h1 id="choose-title" className="text-page font-extrabold tracking-[-0.03em]">Choose client</h1>
           <p className="text-support text-muted">Whose invoices are we checking today?</p>
         </div>
-        {mockMode && <p className="rounded-control bg-surface-accent p-3 text-support font-semibold">Mock mode · Use synthetic client details only. New clients reset on reload.</p>}
         <TextField id="client-search" label="Client name" placeholder="Search clients" value={search} onChange={event => setSearch(event.target.value)} autoComplete="off" />
         <section aria-labelledby="recent-title" className="grid min-w-0 gap-3">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-1">
             <h2 id="recent-title" className="text-title font-extrabold">Recent clients</h2>
             <Link href="/clients/new" className="inline-flex min-h-[var(--saqr-touch-target)] items-center whitespace-nowrap rounded-control px-2 text-support font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus">Add client</Link>
           </div>
-          {query.isPending && <Card role="status" className="grid gap-3"><p className="text-support text-muted">Loading clients…</p><div aria-hidden="true" className="h-10 rounded-control bg-track" /></Card>}
-          {query.isError && <Card role="alert" className="grid gap-3"><p className="text-row font-bold text-risk-high">Couldn&apos;t load clients.</p><p className="text-support text-muted">Check the API connection and try again.</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button></Card>}
+          {query.isPending && <Card role="status" className="grid gap-3"><p className="text-support text-muted">Loading clients…</p><Skeleton className="h-10" /></Card>}
+          {query.isError && <Card role="alert" className="grid gap-3"><p className="text-row font-bold text-risk-high">Couldn&apos;t load clients.</p><p className="text-support text-muted">Please try again.</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button></Card>}
           {query.isSuccess && (
             <>
               {selectedId && !selected && <p role="status" className="text-support text-muted">Your selected client is no longer available. Choose a client again.</p>}

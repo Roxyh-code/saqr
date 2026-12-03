@@ -40,6 +40,7 @@ For product-flow or contract changes read the owning focused documents via `docs
 **Cross-cutting work:** read the primary document for the task plus only the directly connected reference(s). Examples: a new finding field may require `04-backend-and-vat-rules.md` and `06-data-model-and-api.md`; an end-to-end invoice change may require `02-invoice-processing.md`, `04-backend-and-vat-rules.md`, and `06-data-model-and-api.md`.
 
 ## 1.1 Visual asset policy
+- Product previews use final product copy, realistic synthetic data or neutral placeholders in the intended component layout; do not render temporary development or mock-mode banners. Follow the production-like preview copy rule in `docs/24-ui-layout-standards.md`. Preserve real error/recovery states and synthetic-output safety boundaries.
 
 The focused Markdown files are the maintained design references. The two current diagrams are optional aids, not independent specifications.
 

@@ -66,13 +66,12 @@ export function NewClientForm() {
           <h1 id="new-client-title" className="text-page font-extrabold tracking-[-0.03em]">New client</h1>
           <p className="text-support text-muted">Add a client and their finance contact.</p>
         </div>
-        {process.env.NEXT_PUBLIC_API_MODE === "mock" && <p className="rounded-control bg-surface-accent p-3 text-support font-semibold">Mock mode · Use synthetic details only.</p>}
         <form id={FORM_ID} onSubmit={event => void submit(event)} className="grid min-w-0 gap-6">
           <TextField id="client-name" name="display_name" label="Client name" required autoComplete="organization" placeholder="Company name" disabled={locked} error={nameError || undefined} onChange={() => setNameError("")} />
           <section aria-labelledby="contact-title" className="grid min-w-0 gap-4">
             <div className="grid gap-2">
               <h2 id="contact-title" className="text-title font-extrabold">Finance contact</h2>
-              <p className="text-support text-muted">Optional for now. Reports go to this client contact, not the supplier.</p>
+              <p className="text-support text-muted">Reports go to your client’s finance contact.</p>
             </div>
             <TextField id="contact-name" name="contact_name" label="Finance contact (optional)" autoComplete="name" disabled={locked} />
             <TextField id="contact-whatsapp" name="contact_whatsapp" label="WhatsApp (optional)" type="tel" autoComplete="tel" disabled={locked} />

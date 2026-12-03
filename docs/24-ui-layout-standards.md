@@ -10,7 +10,7 @@ Required for all product screens. This document owns the shell, the content grid
 
 ## Shell and vertical rhythm
 - AppShell owns: header 16px top padding (top bar is 44px tall); main 20px block padding; footer 0 top / 24px bottom. Bottom actions go in the footer slot or in a floating dock (see 25 §6.5) — never both.
-- Spacing scale: 4 (mark ↔ label), 8 (title ↔ subtitle, stacked actions, headline ↔ stage), 10 (stacked cards), 12 (section header ↔ content, tile grid gap, related rows), 14 (chip row ↔ list), 16 (card padding, callout ↔ disclaimer), 20 (top bar ↔ first block, block ↔ block within a group), 24 (separate sections), 32 (only for a major break). Multiples of 4 only; group by meaning, never distribute evenly.
+- Spacing scale: 4 (mark ↔ label), 8 (title ↔ subtitle, stacked actions, headline ↔ stage), 10 (stacked cards), 12 (section header ↔ content, tile grid gap, related rows), 14 (chip row ↔ list), 16 (card padding, callout ↔ disclaimer), 20 (top bar ↔ first block, block ↔ block within a group), 24 (separate sections), 32 (only for a major break). Use the listed scale, including the explicit 10px and 14px row gaps; group by meaning, never distribute evenly.
 - Exactly one flexible space per screen: the character stage, or a spacer before the bottom action. Never `space-between` on the page column, never fixed screen heights. Short screens, 200% text zoom and long translations scroll naturally and never overlap.
 - With a floating dock, scrolling content ends with `dock-clearance` (88px) bottom padding so the last item can scroll above the dock.
 - Per-screen block order and gaps: [25 §7](25-visual-language.md#7-screen-recipes-block-order-and-gaps).
@@ -19,6 +19,10 @@ Required for all product screens. This document owns the shell, the content grid
 - Plus Jakarta Sans; type roles from 16/25 only. Hero and metric sizes are container-relative (`cqi`), never viewport-relative. Single-line labels (buttons, pills, chips, stickers) never wrap: size the container or shorten the copy.
 - Primary CTA 60px, secondary 52px, text actions and icon buttons ≥ 44px, fields 52px. Disabled controls use the shared disabled treatment; keep a concise accessible reason where needed. Do not add visible development-progress copy for unfinished features. Keep only user-relevant instructions, validation, error, safety and empty-state messages.
 - Reuse AppShell, AppHeader, SkipLink, Button, Card, StatusBadge, TextField, ProgressBar. Build feature components following the recipes in 25; avoid duplicate variants and blanket CSS overrides.
+
+## Production-like preview copy
+- Preview screens must match the intended final UI: use approved product copy, plausible synthetic fixture values, or neutral placeholders/skeletons within the final component footprint. Do not introduce temporary mock-mode banners, implementation notes, feature-progress text, or controls that would later need removing. Record mode, limitations and pending work in developer configuration/docs and task plans instead.
+- Keep actual loading, validation, error, missing-data and recovery states, and the safety cues required to prevent synthetic reports or unverified findings being mistaken for real outputs. Never enable external sending from mock mode. Developer previews use explicitly configured synthetic-only data; live mode never falls back to mock.
 
 ## Visual quality gate
 Before a UI feature is visually complete:
