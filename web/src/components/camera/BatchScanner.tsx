@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from "react";
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { BackHeader } from "@/components/layout/BackHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/Loading";
 import { Saqr } from "@/components/saqr/Saqr";
 import { getBrowserApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/http";
-import { batchQuery } from "@/lib/api/queries";
+import { batchQuery, queryKeys } from "@/lib/api/queries";
+import { submitUpload, UploadFailure, type UploadPhase } from "@/lib/upload-pipeline";
 import { MAX_BATCH_INVOICES, type Batch } from "@/lib/api/contracts";
 import { formatMoney } from "@/lib/format-money";
 import { acceptedCapture, captureFrame, type CameraFailure } from "@/lib/camera";
@@ -59,6 +60,12 @@ function ScanGuide() {
 
 function ScanSession({ batch }: { batch: Batch }) {
   const { videoRef, state: cameraState, retry: retryCamera } = useCamera();
+  const router = useRouter();
+  const cache = useQueryClient();
+  const uploadLock = useRef(false);
+  const uploadAbort = useRef<AbortController | null>(null);
+  const [uploadState, setUploadState] = useState<"idle" | UploadPhase | "uncertain" | "confirmed">("idle");
+  const editingLocked = uploadState !== "idle";
   const [files, setFiles] = useState<CapturedFile[]>([]);
   const filesRef = useRef<CapturedFile[]>([]);
   const nextId = useRef(0);
@@ -73,7 +80,7 @@ function ScanSession({ batch }: { batch: Batch }) {
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => { mounted.current = false; uploadAbort.current?.abort(); };
   }, []);
 
   useEffect(() => {
@@ -84,7 +91,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   }, [files.length]);
 
   function addFiles(incoming: File[]) {
-    if (!incoming.length || !mounted.current) return;
+    if (!incoming.length || !mounted.current || uploadLock.current) return;
     if (incoming.some(file => !acceptedCapture(file))) {
       setError("Choose a nonempty image or PDF.");
       return;
@@ -106,6 +113,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   }
 
   function remove(id: number) {
+    if (uploadLock.current) return;
     const updated = filesRef.current.filter(item => item.id !== id);
     filesRef.current = updated;
     setFiles(updated);
@@ -114,7 +122,7 @@ function ScanSession({ batch }: { batch: Batch }) {
 
   async function takePhoto() {
     const video = videoRef.current;
-    if (!video || cameraState.phase !== "live" || busy.current || remaining === 0) return;
+    if (!video || cameraState.phase !== "live" || busy.current || uploadLock.current || remaining === 0) return;
     busy.current = true;
     setCapturing(true);
     try {
@@ -127,7 +135,42 @@ function ScanSession({ batch }: { batch: Batch }) {
     }
   }
 
+  async function startChecking() {
+    if (uploadLock.current || busy.current || !filesRef.current.length) return;
+    uploadLock.current = true;
+    const controller = new AbortController();
+    uploadAbort.current = controller;
+    setError("");
+    setUploadState("preparing");
+    try {
+      await submitUpload(getBrowserApi(), batch.id, filesRef.current.map(item => item.file), phase => {
+        if (mounted.current) setUploadState(phase);
+      }, controller.signal);
+      if (mounted.current) {
+        filesRef.current = [];
+        setFiles([]);
+        setUploadState("confirmed");
+        router.push("/batches/" + encodeURIComponent(batch.id));
+      }
+    } catch (failure) {
+      const uncertain = failure instanceof UploadFailure && failure.kind === "uncertain";
+      if (!uncertain) uploadLock.current = false;
+      if (mounted.current) {
+        setUploadState(uncertain ? "uncertain" : "idle");
+        setError(failure instanceof UploadFailure ? failure.message : "Couldn’t prepare the batch. Try again.");
+      }
+    } finally {
+      uploadAbort.current = null;
+      void cache.invalidateQueries({ queryKey: queryKeys.batch(batch.id) });
+      void cache.invalidateQueries({ queryKey: ["report", batch.id] });
+    }
+  }
+
   function guardLeave(event: MouseEvent<HTMLAnchorElement>) {
+    if (uploadState === "preparing" || uploadState === "uploading" || uploadState === "confirmed") {
+      event.preventDefault();
+      return;
+    }
     if (filesRef.current.length && !window.confirm("Leave this batch and discard captured files?")) {
       event.preventDefault();
     }
@@ -135,17 +178,22 @@ function ScanSession({ batch }: { batch: Batch }) {
 
   const fileInputs = (
     <>
-      <input ref={regularPicker} type="file" accept="image/*,application/pdf" multiple hidden aria-label="Choose photos or PDFs" onChange={pick} />
-      <input ref={nativePicker} type="file" accept="image/*" capture="environment" hidden aria-label="Native camera" onChange={pick} />
+      <input ref={regularPicker} type="file" accept="image/*,application/pdf" multiple hidden disabled={editingLocked} aria-label="Choose photos or PDFs" onChange={pick} />
+      <input ref={nativePicker} type="file" accept="image/*" capture="environment" hidden disabled={editingLocked} aria-label="Native camera" onChange={pick} />
     </>
   );
-  const review = batch.progress.total > 0 && files.length === 0
-    ? <PrimaryCTALink href={"/batches/" + encodeURIComponent(batch.id)}>Review batch</PrimaryCTALink>
-    : <PrimaryCTA disabled>Review batch</PrimaryCTA>;
+  const progressHref = "/batches/" + encodeURIComponent(batch.id);
+  const review = uploadState === "uncertain"
+    ? <PrimaryCTALink href={progressHref}>View batch</PrimaryCTALink>
+    : batch.progress.total > 0 && files.length === 0 && uploadState === "idle"
+      ? <PrimaryCTALink href={progressHref}>Review batch</PrimaryCTALink>
+      : <PrimaryCTA disabled={editingLocked || capturing || !files.length || batch.progress.total + files.length > MAX_BATCH_INVOICES} onClick={() => void startChecking()}>
+          {uploadState === "preparing" ? "Preparing files…" : uploadState === "uploading" ? "Uploading…" : uploadState === "confirmed" ? "Opening batch…" : "Start checking"}
+        </PrimaryCTA>;
   const captures = (
     <>
       {error && <p role="alert" className="text-support font-semibold text-risk-high">{error}</p>}
-      <CapturedFiles files={files} onRemove={remove} />
+      <CapturedFiles files={files} onRemove={remove} disabled={editingLocked} />
       {remaining === 0 && <p className="text-support text-muted">Batch limit reached.</p>}
       {review}
     </>
@@ -160,9 +208,9 @@ function ScanSession({ batch }: { batch: Batch }) {
         <section className="grid min-w-0 content-start gap-5">
           <BlockedMessage reason={reason} />
           <div className="grid gap-2">
-            <PrimaryCTA onClick={retryCamera}>Try again</PrimaryCTA>
-            <Button variant="secondary" disabled={remaining === 0} onClick={() => nativePicker.current?.click()}>Take photo instead</Button>
-            <Button variant="secondary" disabled={remaining === 0} onClick={() => regularPicker.current?.click()}>Choose files</Button>
+            <PrimaryCTA disabled={editingLocked} onClick={retryCamera}>Try again</PrimaryCTA>
+            <Button variant="secondary" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()}>Take photo instead</Button>
+            <Button variant="secondary" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()}>Choose files</Button>
           </div>
           {fileInputs}
           {captures}
@@ -193,11 +241,11 @@ function ScanSession({ batch }: { batch: Batch }) {
           )}
         </div>
         <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
-          <Button variant="text" aria-label="Choose files" disabled={remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
-          <IconButton variant="text" aria-label="Take photo" disabled={cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
+          <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
+          <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
             <span aria-hidden="true" className="size-14 rounded-pill bg-primary-foreground" />
           </IconButton>
-          <Button variant="text" aria-label="Use native camera" disabled={remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
+          <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
         </div>
         <div className="saqr-camera-sheet grid min-w-0 gap-4 bg-background text-foreground">
           {fileInputs}
@@ -211,7 +259,7 @@ function ScanSession({ batch }: { batch: Batch }) {
 export function BatchScanner() {
   const params = useParams<{ batchId: string }>();
   const query = useQuery(batchQuery(browserBatch, params.batchId));
-  if (query.data && !query.isError) return <ScanSession key={query.data.id} batch={query.data} />;
+  if (query.data) return <ScanSession key={query.data.id} batch={query.data} />;
 
   const missing = query.error instanceof ApiError && query.error.status === 404;
   return (
