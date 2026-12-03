@@ -36,11 +36,12 @@ test("reference viewport shares edges and contains the entire illustration", asy
   await page.goto("/");
   await page.evaluate(async () => { await document.fonts.ready; });
   const heading = page.getByRole("heading", { level: 1 });
+  const stage = page.locator("[data-saqr-stage]");
   const art = page.locator('svg[data-mood="wave"]');
   const intro = page.getByText("Hi, I'm Saqr. I check your invoices before the tax office does.");
   const primary = page.getByRole("button", { name: "Start scanning" });
   const secondary = page.getByRole("button", { name: "Try demo batch" });
-  const boxes = await Promise.all([heading, art, intro, primary, secondary].map(async (locator) => {
+  const boxes = await Promise.all([heading, stage, intro, primary, secondary].map(async (locator) => {
     const box = await locator.boundingBox();
     if (!box) throw new Error("Expected visible layout region");
     return box;
@@ -53,6 +54,7 @@ test("reference viewport shares edges and contains the entire illustration", asy
   for (let index = 1; index < boxes.length; index += 1) {
     expect(boxes[index].y).toBeGreaterThanOrEqual(boxes[index - 1].y + boxes[index - 1].height);
   }
+  expect(boxes[1].height).toBeGreaterThanOrEqual(300);
   expect(boxes[3].height).toBeGreaterThanOrEqual(60);
   expect(boxes[4].height).toBeGreaterThanOrEqual(44);
   expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -79,4 +81,31 @@ test("desktop preserves centered mobile app width and common content edges", asy
   if (!heading || !button) throw new Error("Expected visible content and action");
   expect(heading.x).toBeCloseTo(button.x, 0);
   expect(heading.width).toBeCloseTo(button.width, 0);
+});
+
+test("decorative stage stays contained and motion stops when requested", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.evaluate(async () => { await document.fonts.ready; });
+    const stage = page.locator("[data-saqr-stage]");
+    const bounds = await stage.boundingBox();
+    if (!bounds) throw new Error("Expected character stage");
+    const art = stage.locator("[data-saqr-art]");
+    const figure = await art.boundingBox();
+    if (!figure) throw new Error("Expected character artwork");
+    expect(figure.width).toBeLessThanOrEqual(Math.min(bounds.width * 0.66, 250) + 1);
+    for (const item of await stage.locator("[data-sticker], [data-saqr-art], [data-flight-path]").all()) {
+      const box = await item.boundingBox();
+      if (!box) throw new Error("Expected contained artwork");
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      expect(box.y).toBeGreaterThanOrEqual(bounds.y - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
+    }
+    await expect(art).toHaveCSS("animation-name", "none");
+    await expect(stage.locator("[data-flight-path] path")).toHaveCSS("animation-name", "none");
+    await expect(page.getByRole("button", { name: "Language: English" })).toBeDisabled();
+  }
 });

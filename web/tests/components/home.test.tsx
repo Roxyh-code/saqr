@@ -35,3 +35,24 @@ describe("Welcome screen", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });
+
+describe("Welcome visual composition", () => {
+  it("highlights the approved keyword and keeps example verdicts decorative", () => {
+    const { container } = render(<Home />);
+    expect(screen.getByRole("heading", { level: 1 }).querySelector("em")).toHaveTextContent("digit.");
+    const stage = container.querySelector("[data-saqr-stage]");
+    expect(stage).toHaveAttribute("aria-hidden", "true");
+    expect(stage?.querySelectorAll("[data-sticker]")).toHaveLength(3);
+    expect(stage).toHaveTextContent("Example checks");
+    expect(stage).toHaveTextContent("TRN valid");
+    expect(stage).toHaveTextContent("VAT off by 1 AED");
+    expect(stage).toHaveTextContent("Duplicate?");
+  });
+
+  it("does not pretend language switching is implemented", () => {
+    render(<Home />);
+    const language = screen.getByRole("button", { name: "Language: English" });
+    expect(language).toBeDisabled();
+    expect(language).toHaveAccessibleDescription(/not available yet/i);
+  });
+});
