@@ -26,7 +26,7 @@ Before writing or changing code that depends on a framework, library, provider A
 
 The proposed architecture is a baseline, not a mandate to use every listed technology. In particular:
 
-- TanStack Query is described as a reasonable option, not a mandatory requirement.
+- TanStack Query is installed and adopted for the frontend server-state foundation; see 20-query-state.md.
 - OpenAI and Anthropic are alternative provider examples. Keep the provider behind one adapter and choose one through an explicit project decision.
 - ElevenLabs TTS is P1, not a P0 dependency.
 - Vercel is the suggested frontend host; Render, Railway, and Fly are alternative API hosting options. Do not configure every platform.
@@ -41,9 +41,9 @@ The proposed architecture is a baseline, not a mandate to use every listed techn
 | TypeScript | Typed frontend code and API contracts | [TypeScript documentation](https://www.typescriptlang.org/docs/) · [TSConfig reference](https://www.typescriptlang.org/tsconfig/) |
 | Tailwind CSS | Utility-first styling and responsive UI | [Tailwind CSS core concepts](https://tailwindcss.com/docs/styling-with-utility-classes) · [Next.js installation guide](https://tailwindcss.com/docs/installation/framework-guides/nextjs) |
 | Motion for React / Framer Motion | Saqr mood transitions and UI animation | [Motion for React docs](https://motion.dev/docs/react) · [Motion docs](https://motion.dev/docs) · [Framer Motion upgrade guide](https://motion.dev/docs/react-upgrade-guide) |
-| TanStack Query | Optional server-state cache, fetching and polling | [TanStack Query for React](https://tanstack.com/query/latest/docs/framework/react/overview) · [TypeScript guide](https://tanstack.com/query/latest/docs/framework/react/typescript) |
+| TanStack Query | Implemented server-state cache, fetching and polling foundation | [TanStack Query for React](https://tanstack.com/query/latest/docs/framework/react/overview) · [TypeScript guide](https://tanstack.com/query/latest/docs/framework/react/typescript) |
 
-**Task routing:** Read Next.js/React docs for routing, rendering, server/client components, forms, or component behaviour; Tailwind docs for styling; Motion docs for animation; TanStack Query docs only if the project actually adopts it.
+**Task routing:** Read Next.js/React docs for routing, rendering, server/client components, forms, or component behaviour; Tailwind docs for styling; Motion docs for animation; TanStack Query docs for the adopted query foundation.
 
 ## 3. Backend and persistence
 
@@ -113,7 +113,7 @@ Do not migrate from an existing Poetry/pip/requirements workflow to uv unless th
 | Next.js route, page, server/client component | Next.js docs; then React docs |
 | Tailwind layout, responsive styling | Tailwind CSS docs |
 | Saqr animation or mood transition | Motion docs; first confirm installed package name |
-| Client polling/server cache | TanStack Query docs only if installed/adopted |
+| Client polling/server cache | TanStack Query docs and 20-query-state.md |
 | FastAPI route, dependency, background task | FastAPI docs |
 | Request/response or extraction schema | Pydantic docs; then FastAPI docs |
 | ORM model, relationship, transaction | SQLAlchemy docs; then SQLite docs for dialect-specific behaviour |

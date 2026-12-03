@@ -96,7 +96,7 @@ These constraints apply to every implementation task unless the user explicitly 
 - Unknown or unreadable values remain `null`; do not guess a TRN, invoice date, amount, or supplier identifier.
 - Normalize Arabic-Indic and Eastern Arabic-Indic digits in backend code while preserving original display text.
 - Store, calculate, aggregate, and transmit money as integer fils. Do not use floating-point values for monetary calculations or persistence.
-- Recompute arithmetic independently. On an inconsistency, retry extraction once with validation feedback; if it remains unusable, return `NEEDS_MANUAL_REVIEW`. Do not silently rewrite extracted values.
+- Recompute arithmetic independently. Distinguish unreliable extraction from faithfully extracted incorrect source arithmetic; retry uncertain extraction at most once within budget, then manual review if still unreliable. Reliably extracted arithmetic defects must reach R2 under the agreed evidence policy in `docs/04-backend-and-vat-rules.md`. Do not silently rewrite source values or invent legal tolerance.
 
 ### OCR overlays
 - A finding may exist even when its field cannot be located visually.
@@ -109,16 +109,19 @@ These constraints apply to every implementation task unless the user explicitly 
 - For investigator implementation or review, check task B.01 (On-demand Context Retrieval) in `docs/plans/PLAN.md` and the corresponding section in `docs/05-agent-and-trust-guardrails.md`. Keep full application state separate from the finding-scoped model context; retrieve only relevant evidence through bounded tools and verify actual model inputs with tests.
 - Check B.02 (Unified Investigator State) in the same plan and guardrails when implementing or reviewing the run loop, persistence, or trace. Keep execution status and ordered run events consistent; enforce the tool-call budget across interruptions and use filtered projections for model context and UI. Do not impose full event sourcing on the domain.
 - It is advisory: it may investigate, explain, and select one permitted action; it cannot edit validated facts, findings, severity, or risk.
+- Check B.03 evidence/semantic validation and B.04 shared execution budget in `docs/05-agent-and-trust-guardrails.md`; use typed action/template/role-bound fact references and deterministic rendering, explicit routing and safe fallback. No framework migration required.
+- Check B.05 in `docs/02-invoice-processing.md` for upload/report/retry work; distinguish transport retries from R4 business duplicates and preserve atomic cap and state consistency.
+- Check 9.05/9.08 in `docs/07-quality-security-and-deployment.md` for correlated sanitized telemetry and repeatable synthetic evaluation. Do not claim unmeasured improvements.
 - Enforce a maximum of five tool calls **in the orchestrator**, per finding. Tools must be typed, narrow, and read-only. Never expose arbitrary SQL, shell, filesystem, or unrestricted HTTP access to the agent.
 - Validate its action against the fixed action enum and validate every numeric token in final user-facing text against a server-owned fact table.
-- Allow one text-generation retry. If validation still fails, use a deterministic template. Never display or speak rejected text.
+- Allow at most one corrective text-generation retry within B.04 shared budget. Otherwise use the approved deterministic fallback; never display or speak rejected text.
 - Generate TTS only from the final checked line. Text and audio must match.
 
 ### Risk counter and client report / supplier-note actions
 - The VAT-at-risk amount is computed by the API, not the browser.
 - Proposed aggregation counts an invoice once if it has at least one open HIGH or MEDIUM finding; multiple findings must not double-count that invoice. P1 overrides require recomputation from remaining open findings and an audit event.
 - A `ClientReport` is addressed to the selected client's finance contact. `ClientReport` is one per batch and language; `SupplierNote` is one per supplier that needs reissue/supporting-document action.
-- WhatsApp (`wa.me`) and `mailto:` must target `Client.contact_whatsapp` and `Client.contact_email`, never a supplier. Opening/copying is user-initiated. **Do not automatically send** reports or notes.
+- WhatsApp (`wa.me`) and `mailto:` must target `Client.contact_whatsapp` and `Client.contact_email`, never a supplier. WhatsApp uses the verified `ClientReport.body` exactly once; server-side body composition remains open. Opening/copying is user-initiated. **Do not automatically send** reports or notes.
 - The client—not Saqr—decides whether to forward a `SupplierNote` to a supplier. Possible duplicates are mentioned as excluded in the client summary but receive no supplier note; bookkeeper-judgment and `NEEDS_MANUAL_REVIEW` items are excluded from the report.
 - Client contact fields, supplier identity, TRN, invoice number, and report placeholders must come from verified data or explicit user-entered fixtures; never infer missing contact details.
 

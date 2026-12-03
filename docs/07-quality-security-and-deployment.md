@@ -2,8 +2,6 @@
 
 > **Design basis:** The current upload, privacy, reliability, testing, and deployment requirements for the Saqr demo and its production-readiness boundaries.
 
-> Dec 2 delta: [product updates](10-dec-2-product-updates.md) supersede conflicting v0.1 proposals for frontend planning; backend contract requires team agreement.
-
 ## Upload and file safety
 
 - Allow only explicitly supported image and PDF MIME types.
@@ -32,13 +30,13 @@
 |---|---|---|
 | Photo-to-reaction | Target ≤10 seconds; measure each stage | Show processing state; never fabricate a partial result |
 | Camera | Live viewfinder for demo; verify on target phones | Camera-blocked guidance plus image/PDF upload; native camera picker if required |
-| LLM extraction | One retry; schema validation, token/time limits | `NEEDS_MANUAL_REVIEW` |
+| LLM extraction | At most one targeted retry within B.04; schema and evidence validation | `NEEDS_MANUAL_REVIEW` if extraction remains unreliable; source arithmetic defects reach R2 under agreed policy |
 | OCR alignment | Bound page resolution and OCR time | Show finding without a box |
 | Agent | At most five tools per finding; timeout; structured response | Deterministic action/template and visible trace status |
 | Client report generation | Deterministic EN/AR templates; normalized supplier grouping; number guard | Do not publish unsafe text; show generation error and keep verified batch results available |
 | Client contact | Validate the selected client's configured contact channel | Keep Copy available; explain missing/invalid destination; never guess a recipient |
 | TTS | P1; cache by checked text + voice + locale | Text-only checked Saqr line |
-| Background processing | FastAPI background tasks for demo | Stale-processing recovery policy required before production |
+| Background processing | FastAPI background tasks for demo; B.05 operation identity and safe failure/retry | Detect stale attempts and safely recover or mark explicit retryable failure; no durable queue guarantee |
 
 ## Risk and trust UX
 
@@ -67,7 +65,7 @@ Keep generated evaluation documents separate from printed/camera tests so OCR/la
 | Layer | Cases | Pass condition |
 |---|---|---|
 | Unit — normalization | Arabic-Indic/Eastern Arabic-Indic digits, whitespace, punctuation, null, malformed input | Deterministic normalization; original display preserved |
-| Unit — arithmetic | Correct totals, VAT mismatch, line rounding, missing totals, invalid numeric values | Integer-fils calculation matches approved examples; inconsistent data becomes manual review after retry |
+| Unit — arithmetic | Correct totals, VAT mismatch, line rounding, missing totals, invalid numeric values | Integer-fils calculation matches approved examples; unreliable extraction becomes manual review after retry; reliably extracted arithmetic defects reach R2 under agreed evidence policy |
 | Unit — rules | Positive/negative case for R1–R4, AED 10,000 boundary, duplicate near-match | Outcome, severity and evidence match fixture labels |
 | Unit — number guard | Allowed, altered, unsupported number, Arabic digits, date, invoice number | Unsupported claim rejected; deterministic fallback is safe |
 | Unit — report eligibility | Corrected invoice, missing support record, possible duplicate, judgment-required finding, manual-review invoice, clear invoice | Only supplier-action findings create notes; duplicate is marked excluded; judgment/manual-review/clear are omitted |
@@ -80,6 +78,12 @@ Keep generated evaluation documents separate from printed/camera tests so OCR/la
 | Frontend — report | Contact preview, grouped suppliers, forward-ready notes, WhatsApp/copy/email, RTL | User can send the client summary manually and copy supplier notes; no supplier is contacted by Saqr |
 | Evaluation — 30 invoices | Clean invoices and representative injected defects | Per-rule accuracy and agent-action accuracy reported; demo targets met or gaps disclosed |
 
+## Pipeline observability and evaluation harness
+
+9.05: correlate sanitized structured logs and persisted stage/run records using request/trace, batch, invoice, finding and run IDs as applicable. Record stage durations, outcome, error category, retry/fallback reason, provider/model, prompt/template/harness/config and ruleset versions, usage and cost estimate where available. Keep sensitive content redacted; never emit raw invoices, private prompts or hidden reasoning to logs/UI. Report p50/p95 by stage and total wall-clock; parallel stage durations are not additive. Full replay/branching and external tracing service are optional P1, not prerequisites.
+
+9.08: extend the existing 30-invoice synthetic ground-truth dataset into a repeatable runner (seed, dataset version, model/config, ruleset, prompt/harness version, run ID). Score extraction fields, per-rule positive/negative outcomes, action eligibility, evidence roles and unsupported claims using deterministic ground truth where possible. Include failed/manual-review cases, missing evidence, retries, injection-like source text, swapped valid facts and tool/budget violations. Report fallback/coverage, tool and model calls, input/output tokens, latency and measured/estimated cost (label unavailable metrics). Compare B.01 full-context baseline versus filtered retrieval on representative synthetic cases; optional model/prompt comparisons use identical fixtures and report configuration differences. Do not claim statistical generalization from 30 invoices or a measured improvement without data. Separate deterministic CI fixtures from opt-in live-provider evaluation; no production credentials or customer data in CI. Preserve reproducible sanitized artifacts for demo; no extra eval platform required.
+
 ## Evaluation report format
 
 ```text
@@ -91,6 +95,10 @@ R3 check record:    accuracy <...> / 30
 R4 duplicate:       accuracy <...> / 30
 Agent action:       accuracy <...> / findings
 Unsupported numbers: 0 (required)
+Unsupported/incorrect evidence roles: <...>
+Action accuracy / coverage / fallback rate: <...>
+Tool/model calls / token usage / cost estimate: <...>
+Budget violations / duplicate-processing failures: <...>
 Latency p50 / p95: <...> / <...> seconds
 Failures by stage: extraction <...>, OCR <...>, agent <...>
 Client report: EN/AR generated; eligible supplier notes <...>; exclusions verified
@@ -101,7 +109,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 ## CI checks
 
 - Backend: `ruff`, `mypy`, `pytest`.
-- Frontend: `tsc`, ESLint, production build.
+- Frontend: locked install, Vitest unit/component tests, ESLint, production build, then `tsc`; Playwright remains opt-in.
 - Fast deterministic tests on every pull request.
 - Full 30-invoice evaluation at least before feature freeze/demo.
 - CI must use test credentials or mocked integrations; never expose production keys in logs.
@@ -115,7 +123,7 @@ Do not collapse rule outcomes into one aggregate accuracy. Keep generator seed a
 | Database | SQLite for demo | Database file on persistent disk/volume, not ephemeral filesystem |
 | Invoice files | Persistent upload directory for demo | Keep outside source tree; private object storage is production direction |
 | LLM/OCR/TTS | External provider APIs/local Tesseract | Backend-only calls with timeouts and usage limits |
-| WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; prefill composition remains open; Saqr does not use an automated delivery API |
+| WhatsApp/email handoff | User's local app/browser via `wa.me` and `mailto:` | Destination is the client contact; user reviews/sends; WhatsApp uses verified report body once; server-side composition remains open; no automated delivery API |
 
 ## Environment variable names from the design
 
@@ -153,7 +161,7 @@ Use platform secret settings or a secret manager. Keep the same Pydantic setting
 1. Open the public HTTPS URL on a real phone; test the live viewfinder and shutter.
 2. Deny camera permission; confirm the Camera blocked screen explains how to re-enable it and PDF/image upload remains usable.
 3. Load the demo batch; confirm eight invoices and progressive per-invoice states.
-4. Confirm completed invoices show findings, evidence, the correct Saqr mood and checked line; verify the needs-review path for an intentionally inconsistent invoice.
+4. Confirm completed invoices show findings, evidence, the correct Saqr mood and checked line; verify both unreliable extraction leading to manual review and reliably extracted arithmetic error reaching R2.
 5. Confirm the VAT-at-risk counter changes only when the API reports completed results.
 6. Generate the English and Arabic client reports; confirm each eligible supplier note is included and duplicates are mentioned as excluded; confirm manual-review and bookkeeper-judgment items are omitted.
 7. Test the WhatsApp link to the **client finance contact** and Copy; test email fallback where configured. Review the prefilled message but do not send automatically during the smoke test. Confirm no link opens a supplier chat.

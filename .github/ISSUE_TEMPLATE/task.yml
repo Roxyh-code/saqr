@@ -1,5 +1,5 @@
 name: Engineering task
-description: One independently reviewable Saqr subtask
+description: One independently reviewable Saqr logical change
 title: "[Task ID] "
 body:
   - type: input
@@ -45,5 +45,5 @@ body:
     attributes:
       label: Scope and data
       options:
-        - label: One independent subtask per PR; synthetic data only.
+        - label: One logical change per PR; related tasks may be grouped; synthetic data only.
           required: true

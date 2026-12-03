@@ -77,12 +77,12 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 |---|---|---|
 | [`00-product-context.md`](00-product-context.md) | Product scope, user roles, goals, approved screens and demo acceptance | P0/P1/P2, client-report policy, trust promise, visual identity |
 | [`01-system-architecture.md`](01-system-architecture.md) | Architecture, boundaries, integrations and deployment shape | Runtime components, responsibilities, repository placement, client communication boundary |
-| [`02-invoice-processing.md`](02-invoice-processing.md) | Invoice and batch lifecycle | Capture, extraction, arithmetic, OCR alignment, rules, agent, client-report stage, retry/recovery states |
+| [`02-invoice-processing.md`](02-invoice-processing.md) | Invoice and batch lifecycle | Capture, extraction, OCR alignment, rules, agent, report stage, lifecycle and B.05 idempotency/recovery |
 | [`03-frontend-and-experience.md`](03-frontend-and-experience.md) | Pages, UI state, camera, Saqr and accessibility | Approved screen sequence, route/component target, mood contract, overlays, locale, report hand-off |
 | [`04-backend-and-vat-rules.md`](04-backend-and-vat-rules.md) | Backend modules and deterministic financial logic | Extraction schema, normalization, integer-fils arithmetic, R1–R4, risk aggregation, separation of responsibilities |
-| [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md) | Investigator orchestration and generated-text safety | Read-only tools, action contract, number guard, report eligibility, trace, voice safety |
+| [`05-agent-and-trust-guardrails.md`](05-agent-and-trust-guardrails.md) | Investigator orchestration and generated-text safety | B.01–B.04 context/state/evidence/budgets, typed tools, number guard, report eligibility, trace, voice safety |
 | [`06-data-model-and-api.md`](06-data-model-and-api.md) | Persistence and API implementation | Entities, relationships, constraints, endpoints, request/response examples, error envelope, repository reconciliation |
-| [`07-quality-security-and-deployment.md`](07-quality-security-and-deployment.md) | File safety, privacy, tests, evaluation, CI and deployment | Test matrix, evaluation format, environment variables, smoke test |
+| [`07-quality-security-and-deployment.md`](07-quality-security-and-deployment.md) | File safety, privacy, tests, evaluation, CI and deployment | Test matrix, 9.05 observability, 9.08 evaluation harness, environment variables, smoke test |
 | [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md) | Ownership, delivery plan, definition of done and unresolved choices | Critical path, risks, product/legal/API decisions that require confirmation |
 | [`09-tech-stack-reference.md`](09-tech-stack-reference.md) | Official external technology references | Frontend/backend frameworks, OCR/LLM/TTS, tests, CI, hosting, documentation retrieval |
 
@@ -126,8 +126,8 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 
 - [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — historical delta pointer; the focused product and engineering documents remain authoritative.
 - [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
-- [`12-testing-strategy.md`](12-testing-strategy.md) — proposed quality gates and Definition of Done.
-- [`plans/PLAN.md`](plans/PLAN.md) — task IDs and backlog; its baseline PR references are scoped to the source planning fork.
+- [`12-testing-strategy.md`](12-testing-strategy.md) — maintained quality gates and Definition of Done.
+- [`plans/PLAN.md`](plans/PLAN.md) — task IDs and backlog; its dated status snapshot and PR references are scoped to Roxyh-code/saqr.
 - [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
 - [`14-code-review.md`](14-code-review.md) — independent review protocol.
 - [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.
@@ -147,6 +147,17 @@ These references mix implemented infrastructure and proposed feature contracts; 
 ## Original design source and figure provenance
 
 The archived **Saqr Technical Design Document v0.1** PDF is retained under `source/` for wording and visual comparison. Its figures are in `assets/`: `system-architecture.png` (page 5), `six-step-product-workflow.png` (page 6), and `invoice-processing-lifecycle.png` (page 7). Page numbers in the source notes refer to printed PDF pages.
+
+## Canonical ownership of cross-cutting contracts
+
+- Product inclusion/exclusion policy: 00; user-facing screens/interaction: 03.
+- Extraction reliability/R2 and risk computation: 04; lifecycle and mutation recovery (B.05): 02; wire and persistence contracts: 06.
+- Investigator constraints B.01–B.04 and checked text: 05; pipeline metrics and evaluation: 07.
+- Unresolved choices and ownership: 08; task IDs and implementation backlog: PLAN.
+- Frontend provisional transport/decoding: 19; cache/polling: 20; synthetic mocks: 21.
+- CI commands and testing setup: 12, 22, 23 and .github/README.md.
+
+Summaries in AGENTS and other focused docs route to these owners; do not treat them as independent implementations or duplicate specifications. Report and supplier-note inclusion follows F10 in 00; WhatsApp prefill uses verified ClientReport.body once, while its server-side composition is unresolved in 08.
 
 ## Maintenance rules
 
