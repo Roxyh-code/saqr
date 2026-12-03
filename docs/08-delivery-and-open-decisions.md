@@ -68,7 +68,10 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Image/PDF limits | 20 invoices is specified, but bytes/pages/accepted detail are not | Set upload byte/page limits and supported MIME types |
 | Authentication and tenant isolation | Multiple businesses are described but login/ownership model is undefined | Keep demo scope explicit; design auth/isolation before customer use |
 | Retention and data residency | Invoices and client finance-contact details are sensitive business data | Agree storage region, retention/deletion and provider data handling before production |
-| Background-job durability | FastAPI background work can be lost on process restart | Accept demo limitation or add durable queue/recovery for production |
+| Background-job durability | FastAPI background work can be lost on process restart | B.05 requires safe stale-work detection/failure/retry for demo; full durable queue remains a production decision |
+| Extraction reliability vs R2 | Incorrect source arithmetic may be rejected before R2 | Agree evidence policy and paired fixture acceptance in 04; do not infer legal tolerance |
+| Harness budgets and evidence schema | Provider limits, semantic slots and retry accounting need concrete contracts | Agree B.03/B.04 typed evidence schema, measured limits, shared retry ownership and concurrency before live use |
+| Idempotent mutation contract | Network retries and intentional duplicate invoices differ | Agree B.05 operation scope, key/fingerprint, conflict response, retention and retry semantics before integration |
 | Duplicate matching policy | False positives create unnecessary exclusions or follow-up | Define candidate fields, score threshold, fixtures and cautious “possible duplicate” language |
 | At-risk override semantics | Several findings can exist on one invoice | Confirm invoice-level contribution rule: remains at risk while any open HIGH/MEDIUM finding exists |
 | Client finance-contact validation | The new `contact_name`, `contact_whatsapp` and `contact_email` fields need a safe UX and normalization policy | Decide required/optional fields, accepted phone format/country handling, email validation and behaviour when a channel is absent |

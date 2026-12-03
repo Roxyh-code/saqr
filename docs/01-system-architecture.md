@@ -21,6 +21,17 @@ The system is split into six major areas:
 
 The browser communicates with the API over HTTPS. Provider credentials stay on the server. The LLM client wrapper should centralize provider selection, request timeouts, bounded retries, and logging.
 
+## Harness boundaries (proposed refinement)
+
+The existing modular FastAPI pipeline remains the architecture; no new service, agent framework or infrastructure is required. Distinguish application orchestration, model reasoning, tool execution and persistent state.
+
+- Application harness: explicit processing transitions, scoped access, idempotency and recovery (B.05), shared execution budgets (B.04), provider adapters and stage telemetry (9.05).
+- Investigator harness: finding-scoped context (B.01), authoritative run events (B.02), typed allowlisted tool routing, evidence/semantic validation and deterministic rendering (B.03), final number guard/fallback. The LLM proposes actions; application code enforces all business constraints. Python or an explicit graph runtime is acceptable if the same acceptance tests pass.
+- Extraction reliability and VAT validity are separate gates; see [04](04-backend-and-vat-rules.md#normalization-and-arithmetic-validation). Preserve source values, deterministic rule outcomes and server-owned risk.
+- Persistence and observability are separate from model context; use existing database and structured logs for demo. Evaluation harness (9.08) is an offline/controlled runner against synthetic ground truth, not a production agent decision-maker.
+
+See [05](05-agent-and-trust-guardrails.md), [02](02-invoice-processing.md), [07](07-quality-security-and-deployment.md) and [PLAN](plans/PLAN.md) for owning contracts. This is a target design, not evidence of implemented backend functionality.
+
 ## Current repository placement
 
 The application directories are top-level siblings; there is no intermediate application-workspace directory. The repository layout is:

@@ -1,4 +1,4 @@
-# Saqr — Master Development Plan v0.4
+# Saqr — Master Development Plan v0.5
 
 Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
 
@@ -29,7 +29,12 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 
 - [ ] B.01 — On-demand Context Retrieval (P0, Investigator implementation/review). Build a finding-scoped context from verified facts; retrieve additional evidence only through bounded read-only tools; enforce scope, response/token budgets and the existing five-call limit. Review prompt inputs and tool results with synthetic tests before integration (9.01). Backend owner to confirm implementation details; see [agent guardrails](../05-agent-and-trust-guardrails.md#on-demand-context-retrieval).
 
-- [ ] B.02 — Unify Investigator Execution State and Business State (P0, scoped state/trace consistency; coordinate with backend owner). Use a single authoritative ordered run-event record to derive progress and tool-call usage where practical; persist consistent checkpoints and terminal outcomes; test interruption, duplicate events and recovery/fallback. Full event sourcing, arbitrary replay/forking and durable job orchestration are not required for the hackathon. Review with B.01, 6.06 and 9.01; see [agent guardrails](../05-agent-and-trust-guardrails.md#unified-investigator-state).
+- [ ] B.02 — Unify Investigator Execution State and Business State (P0, scoped state/trace consistency; coordinate with backend owner). Use a single authoritative ordered run-event record to derive progress and tool-call usage where practical; persist consistent checkpoints and terminal outcomes; test interruption, duplicate events and recovery/fallback. Full event sourcing, arbitrary replay/forking and durable job orchestration are not required for the hackathon. Review with B.01, B.03–B.05, 6.06, 9.01 and 9.05; retain sanitized trace and consistent terminal outcomes; see [agent guardrails](../05-agent-and-trust-guardrails.md#unified-investigator-state).
+
+- [ ] B.03 — Evidence Grounding & Semantic Validation (P0). Require typed action/template/role-bound evidence references; verify provenance, scope, semantic roles and action eligibility before deterministic localized rendering and number guard. Test swapped real values, wrong fact roles, unsupported conclusions and fallback. See [guardrails](../05-agent-and-trust-guardrails.md#evidence-grounding-and-semantic-validation).
+- [ ] B.04 — Unified Execution Budget & Retry Policy (P0). Bound model calls, input/output tokens, elapsed time, retries and batch concurrency under shared accounting; retain five admitted tool calls per finding. Track usage/cost when available, establish numeric limits after representative measurements; test exhaustion, nested retries and cancellation. See [guardrails](../05-agent-and-trust-guardrails.md#execution-budget-and-control-flow).
+- [ ] B.05 — Idempotency & Pipeline Recovery (P0, demo scope). Coordinate mutation identity, atomic batch cap, safe retry, stale-work recovery/failure and report uniqueness with backend owner. Distinguish transport retries from business duplicate invoices. No durable engine required. See [pipeline](../02-invoice-processing.md#idempotency-and-pipeline-recovery).
+- Existing extraction/R2 open decision: resolve extraction fidelity versus business arithmetic validity with backend owner before rule integration; add fixtures proving reliably extracted incorrect arithmetic reaches R2, while unreliable readings remain manual review. No new legal rules or tolerance assumed.
 
 ## Subsequent phases
 
@@ -109,10 +114,10 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 - [ ] 9.02 End-to-end Workflow Testing (P0)
 - [ ] 9.03 Physical Mobile Device Testing (P0)
 - [ ] 9.04 Accessibility & Responsive QA (P0)
-- [ ] 9.05 Performance & Error Handling (P0)
+- [ ] 9.05 Performance, Pipeline Observability & Error Handling (P0; correlate stages, usage, versions, retries/fallback and latency)
 - [ ] 9.06 Frontend Deployment (P0)
 - [ ] 9.07 Production Smoke Test (P0)
-- [ ] 9.08 Evaluation Results Integration (P0)
+- [ ] 9.08 Evaluation Harness & Regression Evaluation (P0; reusable synthetic golden dataset, deterministic scoring, failure/usage metrics; integrate report into demo)
 - [ ] 9.09 README & Product Screenshots (P0)
 - [ ] 9.10 Demo Video & Submission (P0)
 - [ ] 9.11 Forger vs Saqr Experience (P2)

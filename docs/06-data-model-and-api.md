@@ -54,6 +54,10 @@ The relationship above replaces `Batch 1 ---- * SupplierMessage`. A `SupplierNot
 - **Supplier-note uniqueness:** at most one note per (`client_report_id`, normalized `supplier_key`), containing all eligible findings for that supplier in that report.
 - **Report status:** only `DRAFT`, `OPENED`, `COPIED`. These indicate local user actions, not actual delivery. Do not add `SENT` without a separate approved delivery integration.
 
+## Processing identity and consistency (proposed)
+
+B.05 requires agreed operation identity and atomic uniqueness for retried mutations, attempt identity for stale-result rejection, and report uniqueness; see [02](02-invoice-processing.md#idempotency-and-pipeline-recovery). B.02 run events, B.03 role-bound fact references and B.04 budget usage are internal persistence contracts; choose concrete columns/schema with the backend owner. Do not expose raw model requests, private prompts or unrestricted traces. Header names, conflict response and retention/recovery policy remain to be agreed; do not silently change public DTOs.
+
 ## API conventions
 
 - JSON REST API under `/api/v1`.
