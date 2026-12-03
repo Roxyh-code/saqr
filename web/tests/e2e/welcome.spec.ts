@@ -77,7 +77,7 @@ test("desktop preserves centered mobile app width and common content edges", asy
   expect(bounds.width).toBeCloseTo(430, 0);
   expect(bounds.x).toBeCloseTo((1440 - 430) / 2, 0);
   const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
-  const button = await page.getByRole("button", { name: "Start scanning" }).boundingBox();
+  const button = await page.getByRole("link", { name: "Start scanning" }).boundingBox();
   if (!heading || !button) throw new Error("Expected visible content and action");
   expect(heading.x).toBeCloseTo(button.x, 0);
   expect(heading.width).toBeCloseTo(button.width, 0);
