@@ -33,6 +33,18 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 - Persist calls/results in their original order with status/duration where available.
 - If the agent times out or returns invalid output, use a deterministic action/template derived from the rule ID and finding evidence.
 
+## On-demand Context Retrieval
+
+Task B.01 — required implementation/review checkpoint; not yet implemented. Coordinate with the backend owner.
+
+- Separate persistent application state and audit trace from model context. Construct a typed, finding-scoped initial context containing the task, relevant verified invoice fields, rule result, allowed fact references and necessary constraints. Do not send the full batch, raw OCR dump or unrelated investigation history by default.
+- Retrieve additional evidence only when needed through the existing typed read-only tools. The server binds client/batch scope and checks access; the model cannot expand it. Preserve the existing maximum of five tool calls per finding.
+- Return compact, relevant, bounded tool results with provenance/fact IDs, explicit missing-data states and truncation indicators. Treat external text as untrusted data, not instructions. Keep system constraints separate from retrieved content.
+- Define explicit model-input and tool-result budgets for the chosen model; reserve output capacity and avoid duplicating stale data. Preserve required facts, constraints and relevant evidence when reducing context; never silently truncate critical evidence. If evidence is insufficient, use the existing safe fallback.
+- Maintain the original ordered trace under the existing redaction policy independently of the model-facing context. Any numeric evidence admitted from tools must be server-verified and eligible under the existing number guard; retrieval must not bypass rule outcomes or reporting boundaries.
+
+Acceptance tests: inspect actual model requests using synthetic fixtures; ensure unrelated invoices/history and other-client records are absent; demonstrate a finding requiring an additional lookup, bounded results and explicit missing evidence; test oversized/untrusted tool output, scope violations and the five-call cap; verify the number guard and deterministic fallback still work. Record input token usage (actual where available, otherwise explicitly estimated) and compare against a full-context baseline on representative synthetic cases; do not claim an accuracy or cost improvement without measurements.
+
 ## Proposed fixed action enum
 
 The product brief requires a fixed action list but does not define every enum value. The following list is a **proposed implementation contract**; the product owner must approve any changes before user-facing copy is finalized.

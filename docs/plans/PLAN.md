@@ -25,6 +25,10 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 
+## Cross-workstream backend acceptance
+
+- [ ] B.01 — On-demand Context Retrieval (P0, Investigator implementation/review). Build a finding-scoped context from verified facts; retrieve additional evidence only through bounded read-only tools; enforce scope, response/token budgets and the existing five-call limit. Review prompt inputs and tool results with synthetic tests before integration (9.01). Backend owner to confirm implementation details; see [agent guardrails](../05-agent-and-trust-guardrails.md#on-demand-context-retrieval).
+
 ## Subsequent phases
 
 ### Phase 1 — Design System
