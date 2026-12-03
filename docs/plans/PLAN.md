@@ -1,27 +1,27 @@
-# Saqr — Master Development Plan v0.5
+# Saqr — Master Development Plan v0.6
 
-Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references below refer to the original planning fork, [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not this target repository. For active work, the target repository's current GitHub PR/issue state is authoritative; this file is the stable backlog, not a live status feed. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
+Updated 2026-12-02. Frontend workstream; backend ownership and contracts require team confirmation. Deadline: Dec 7. One independently reviewable logical change per PR; related small tasks may be grouped. Settings-only tasks are exceptions. Baseline PR references refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr); other repositories have independent PR numbering. The status snapshot below describes that fork through merged PR #37, not unmerged work or the upstream repository. Recheck actual PR/CI state before implementation. P0 = core/required, P1 = after core, P2 = optional. Never mark implementation complete from a design PR alone.
 
 ## Phase 0 — Engineering Foundation
 | ID | Task | Priority | Baseline status |
 |---|---|---|---|
 | 0.01 | Repository Configuration | P0 | merged #5 |
-| 0.02 | CI Workflow fix | P0 | merged #6; execution verification pending |
+| 0.02 | CI Workflow fix | P0 | merged #6; current baseline CI passed |
 | 0.03 | Dec 2 Design Updates | P0 | merged #8 |
 | 0.04 | AI-native Development Guidelines | P0 | merged #2 |
 | 0.05 | Frontend Architecture | P0 | merged #3; design only |
 | 0.06 | API Contract | P0 | merged #7; team agreement pending |
 | 0.07 | Testing Strategy & Definition of Done | P0 | merged #4; design only |
-| 0.08 | Persistent Execution Plan | P0 | review |
-| 0.09 | Agentic Build & Validation Loop | P0 | backlog |
-| 0.10 | GitHub Issue Templates | P0 | backlog |
-| 0.11 | Frontend Unit Testing Setup | P0 | backlog |
-| 0.12 | Independent AI Code Review Workflow | P0 | backlog |
-| 0.13 | PR Template & Quality Gates | P0 | backlog |
-| 0.14 | Agent Context Routing & Documentation Index | P0 | backlog |
-| 0.15 | Architecture Decision Records | P1 | backlog |
-| 0.16 | E2E Testing Setup | P1 | backlog |
-| 0.17 | Deployment & Monitoring Runbook | P1 | backlog |
+| 0.08 | Persistent Execution Plan | P0 | merged #9 |
+| 0.09 | Agentic Build & Validation Loop | P0 | merged #10; documented manual workflow, not autonomous runtime |
+| 0.10 | GitHub Issue Templates | P0 | merged #11 |
+| 0.11 | Frontend Unit Testing Setup | P0 | merged #29/#33; verified baseline CI |
+| 0.12 | Independent AI Code Review Workflow | P0 | merged #12; manual independent review protocol only |
+| 0.13 | PR Template & Quality Gates | P0 | merged #13 |
+| 0.14 | Agent Context Routing & Documentation Index | P0 | merged #15 |
+| 0.15 | Architecture Decision Records | P1 | merged #14/#34; first ADR recorded |
+| 0.16 | E2E Testing Setup | P1 | merged #32; browser execution unverified |
+| 0.17 | Deployment & Monitoring Runbook | P1 | merged #16; runbook only |
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 
@@ -38,25 +38,31 @@ Updated 2026-12-02. Frontend workstream; backend ownership and contracts require
 
 ## Subsequent phases
 
+Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for unverified browser execution. B.01/B.02 design records merged #36/#37; B.03–B.05 and all backend implementation checks remain open.
+
 ### Phase 1 — Design System
-- [ ] 1.01 Design Tokens (P0)
-- [ ] 1.02 Mobile-first App Shell & Layout (P0)
-- [ ] 1.03 Button & Interactive Controls (P0)
-- [ ] 1.04 Card & Surface Components (P0)
-- [ ] 1.05 Risk Badge & Status Components (P0)
-- [ ] 1.06 Progress & Loading Components (P0)
-- [ ] 1.07 Component Preview Page (P1)
-- [ ] 1.08 Accessibility & RTL Foundation (P0)
-- [ ] 1.09 Mobile Viewport & Safe Area Support (P0)
+
+Foundation merged in #17–25; component tests #30. Checked means implementation merged in the planning fork, not full physical-device or accessibility certification.
+- [x] 1.01 Design Tokens (P0)
+- [x] 1.02 Mobile-first App Shell & Layout (P0)
+- [x] 1.03 Button & Interactive Controls (P0)
+- [x] 1.04 Card & Surface Components (P0)
+- [x] 1.05 Risk Badge & Status Components (P0)
+- [x] 1.06 Progress & Loading Components (P0)
+- [x] 1.07 Component Preview Page (P1)
+- [x] 1.08 Accessibility & RTL Foundation (P0)
+- [x] 1.09 Mobile Viewport & Safe Area Support (P0)
 
 ### Phase 2 — Frontend API Foundation
-- [ ] 2.01 Typed DTOs & Runtime Validation (P0)
-- [ ] 2.02 API Client & Error Handling (P0)
-- [ ] 2.03 TanStack Query Provider (P0)
-- [ ] 2.04 Mock API Infrastructure (P0)
-- [ ] 2.05 Synthetic Demo Fixtures (P0)
-- [ ] 2.06 Invoice Lifecycle & Polling Logic (P0)
-- [ ] 2.07 Money Formatting & Locale Utilities (P0)
+
+Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means provisional implementation merged; live backend reconciliation is still pending.
+- [x] 2.01 Typed DTOs & Runtime Validation (P0)
+- [x] 2.02 API Client & Error Handling (P0)
+- [x] 2.03 TanStack Query Provider (P0)
+- [x] 2.04 Mock API Infrastructure (P0)
+- [x] 2.05 Synthetic Demo Fixtures (P0)
+- [x] 2.06 Invoice Lifecycle & Polling Logic (P0)
+- [x] 2.07 Money Formatting & Locale Utilities (P0)
 
 ### Phase 3 — Welcome & Client Setup
 - [ ] 3.01 Welcome Screen (P0)
