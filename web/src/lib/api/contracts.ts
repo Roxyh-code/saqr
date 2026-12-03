@@ -14,6 +14,7 @@ export type UploadReceipt = { batch_id: string; accepted: number; invoices: { id
 export type SupplierNote = { id: string; supplier_key: string; finding_ids: string[]; body: string };
 export type ClientReport = { id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
 export interface SaqrApi {
+  listClients(signal?: AbortSignal): Promise<Client[]>;
   createClient(input: ClientInput, signal?: AbortSignal): Promise<Client>;
   createBatch(clientId: string, signal?: AbortSignal): Promise<{ id: string }>;
   loadDemo(batchId: string, signal?: AbortSignal): Promise<void>;

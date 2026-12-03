@@ -8,11 +8,11 @@ const styles: Record<StatusTone, string> = {
   processing: "bg-surface-accent text-foreground",
   neutral: "bg-surface text-muted",
   failed: "bg-risk-high-surface text-risk-high",
-  review: "bg-risk-medium-surface text-risk-medium",
+  review: "bg-review-surface text-review",
 };
 
 export function StatusBadge({ tone, label }: { tone: StatusTone; label: string }) {
-  return <span className={`inline-flex max-w-full items-center rounded-pill px-3 py-1 text-caption font-semibold break-words ${styles[tone]}`}>{label}</span>;
+  return <span className={`inline-flex flex-none items-center whitespace-nowrap rounded-pill px-2.5 py-1 text-label font-extrabold ${styles[tone]}`}>{label}</span>;
 }
 
 export function RiskBadge({ risk, label }: { risk: RiskTone; label: string }) {

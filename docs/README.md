@@ -84,9 +84,8 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 | [`06-data-model-and-api.md`](06-data-model-and-api.md) | Persistence and API implementation | Entities, relationships, constraints, endpoints, request/response examples, error envelope, repository reconciliation |
 | [`07-quality-security-and-deployment.md`](07-quality-security-and-deployment.md) | File safety, privacy, tests, evaluation, CI and deployment | Test matrix, 9.05 observability, 9.08 evaluation harness, environment variables, smoke test |
 | [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md) | Ownership, delivery plan, definition of done and unresolved choices | Critical path, risks, product/legal/API decisions that require confirmation |
-| [`09-tech-stack-reference.md`](09-tech-stack-reference.md) | Official external technology references | Frontend/backend frameworks, PostgreSQL/Psycopg/Alembic, OCR/LLM/TTS, tests, CI and hosting |
-| [`25-backend-execution-contract.md`](25-backend-execution-contract.md) | Normative backend execution and persistence contract | Supplier identity, R2/R3/R4 decisions, schema, statuses, endpoints, upload constraints, PostgreSQL transactions and Alembic |
-| [`plans/PLAN.md`](plans/PLAN.md#backend-implementation-plans-i01i06) | Backend implementation backlog | Six mandatory work packages I.01–I.06 with acceptance and validation gates |
+| [`09-tech-stack-reference.md`](09-tech-stack-reference.md) | Official external technology references | Frontend/backend frameworks, OCR/LLM/TTS, tests, CI, hosting, documentation retrieval |
+| [`25-backend-execution-contract.md`](25-backend-execution-contract.md) | Normative backend execution and persistence contract | Supplier identity, R2/R3/R4 decisions, schema/statuses, API additions, uploads, PostgreSQL transactions and Alembic |
 
 ## Task-based routing
 
@@ -101,7 +100,7 @@ Environment templates are `api/.env.example` and `web/.env.local.example`. Copy 
 | Generate reports or supplier notes | `05-agent-and-trust-guardrails.md` + `06-data-model-and-api.md`; add `02-invoice-processing.md` for eligibility/timing |
 | Change models, migrations, endpoints or DTOs | `06-data-model-and-api.md` + `25-backend-execution-contract.md` + the owning domain document |
 | Add tests or evaluation fixtures | `07-quality-security-and-deployment.md` + the feature document under test |
-| Change hosting, environment, logs, secrets or DB connections | `07-quality-security-and-deployment.md` + `01-system-architecture.md` + `25-backend-execution-contract.md` |
+| Change hosting, environment, logs or secrets | `07-quality-security-and-deployment.md` + `01-system-architecture.md` |
 | Plan delivery or resolve open decisions | `00-product-context.md` + `08-delivery-and-open-decisions.md` |
 | Need official framework/library/provider details | `09-tech-stack-reference.md` + the task-specific document |
 | Architecture-wide review | `00` through `08` as needed; do not skip the relevant trust and data/API boundaries |
@@ -129,13 +128,14 @@ Files under [`source/`](source/) preserve dated publication and decision-record 
 - [`10-dec-2-product-updates.md`](10-dec-2-product-updates.md) — historical delta pointer; the focused product and engineering documents remain authoritative.
 - [`11-frontend-engineering.md`](11-frontend-engineering.md) — proposed frontend implementation boundaries.
 - [`24-ui-layout-standards.md`](24-ui-layout-standards.md) — mandatory shared mobile layout, spacing, illustration containment and visual quality gate for every screen.
+- [`25-visual-language.md`](25-visual-language.md) — visual language, component recipes with exact measurements, per-screen block order, defect-prevention rules and the layout audit; reference page in [`design/`](design/saqr-ui-reference.html).
 - [`12-testing-strategy.md`](12-testing-strategy.md) — maintained quality gates and Definition of Done.
 - [`plans/PLAN.md`](plans/PLAN.md) — canonical task index, ownership, status and work-package links; historical PR references are scoped to Roxyh-code/saqr.
 - [`plans/tasks/TEMPLATE.md`](plans/tasks/TEMPLATE.md) — concise persistent implementation plan for each feature/work-package PR; follow the active task link in PLAN rather than reading every plan.
 - [`13-agentic-workflow.md`](13-agentic-workflow.md) — implementation and validation workflow.
 - [`14-code-review.md`](14-code-review.md) — independent review protocol.
 - [`15-deployment-runbook.md`](15-deployment-runbook.md) — proposed release and monitoring guidance.
-- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source, palette, and static contrast calculations.
+- [`16-design-tokens.md`](16-design-tokens.md) — semantic token source: palette, type roles, layout, shape, depth, motion and static contrast calculations.
 - [`17-accessibility-rtl.md`](17-accessibility-rtl.md) — accessibility and right-to-left layout foundations; validation remains required in real browsers.
 - [`18-component-preview.md`](18-component-preview.md) — local-only visual fixture and manual review checklist for shared components.
 - [`19-frontend-api-contract.md`](19-frontend-api-contract.md) — provisional frontend DTOs, transport, and runtime decoding; reconcile with backend OpenAPI before live integration.

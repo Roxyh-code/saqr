@@ -1,37 +1,26 @@
-// Provisional decorative wave artwork. Other moods and motion belong to Phase 7.
-// Keep the supported mood explicit until corresponding assets exist.
-type SaqrProps = { mood: "wave" };
+// Provisional wave vector ported from docs/design/saqr-ui-reference.html.
+// Other moods and final character artwork belong to Phase 7.
+type SaqrProps = { mood: "wave"; className?: string };
 
-export function Saqr({ mood }: SaqrProps) {
+export function Saqr({ mood, className = "" }: SaqrProps) {
   return (
-    <svg aria-hidden="true" focusable="false" data-mood={mood} viewBox="0 0 400 300" className="block h-auto w-full">
-      <path d="M91 73C155 12 310 9 369 73C392 100 392 174 365 219C330 280 224 290 151 267C71 243 52 167 68 116C73 99 81 85 91 73Z" fill="var(--saqr-surface-accent)" />
-      <path d="M16 259C93 191 67 146 146 125C230 102 259 225 320 173C366 127 298 72 369 40" fill="none" stroke="var(--saqr-surface)" strokeWidth="2.5" strokeLinecap="round" />
-      <ellipse cx="209" cy="259" rx="58" ry="7" fill="var(--saqr-foreground)" opacity=".13" />
-      <g strokeLinejoin="round">
-        <path d="M251 153Q291 115 306 72Q320 132 269 170Z" fill="#98642F" />
-        <path d="M267 147L298 103" stroke="#68431F" strokeWidth="3" strokeLinecap="round" />
-        <ellipse cx="206" cy="185" rx="64" ry="70" fill="#A8753C" />
-        <ellipse cx="208" cy="200" rx="42" ry="50" fill="#F8EBD1" />
-        <path d="M156 156Q125 186 151 244Q177 224 171 181Z" fill="#93602E" />
-        <path d="M150 189Q153 212 163 225" fill="none" stroke="#68431F" strokeWidth="3" strokeLinecap="round" />
-        <ellipse cx="205" cy="111" rx="59" ry="53" fill="#68431F" />
-        <path d="M147 112Q160 87 204 91Q250 91 263 116Q257 156 206 162Q160 159 147 112Z" fill="#B58243" />
-        <ellipse cx="184" cy="126" rx="24" ry="29" fill="#F8EBD1" />
-        <ellipse cx="226" cy="126" rx="24" ry="29" fill="#F8EBD1" />
-        <path d="M165 125Q178 111 191 125M218 125Q231 111 244 125" stroke="#253331" strokeWidth="5" fill="none" strokeLinecap="round" />
-        <ellipse cx="167" cy="139" rx="8" ry="4" fill="#D99885" />
-        <ellipse cx="244" cy="139" rx="8" ry="4" fill="#D99885" />
-        <path d="M196 132Q205 127 214 132L205 144Z" fill="#E9B83F" />
-        <path d="M199 144Q205 150 211 144Q211 155 205 155Q199 155 199 144Z" fill="#68431F" />
-        <g fill="#C7955A">
-          <ellipse cx="191" cy="186" rx="2.5" ry="6" /><ellipse cx="213" cy="182" rx="2.5" ry="6" /><ellipse cx="229" cy="188" rx="2.5" ry="6" />
-          <ellipse cx="201" cy="208" rx="2.5" ry="6" /><ellipse cx="221" cy="214" rx="2.5" ry="6" /><ellipse cx="208" cy="233" rx="2.5" ry="6" />
-        </g>
-        <g stroke="#E9B83F" strokeWidth="7" strokeLinecap="round">
-          <path d="M192 247V257M202 248V259M216 248V259M226 247V257" />
-        </g>
-      </g>
+    <svg aria-hidden="true" focusable="false" data-mood={mood} data-saqr-art="" viewBox="0 0 200 204" className={`block h-auto w-full ${className}`}>
+      <path d="M146 118Q186 98 180 48Q156 76 132 108Z" fill="#8F5E2C"/>
+      <path d="M48 112Q32 152 58 182Q72 152 68 120Z" fill="#8F5E2C"/>
+      <ellipse cx="100" cy="132" rx="56" ry="58" fill="var(--saqr-brand-mark)"/>
+      <ellipse cx="100" cy="148" rx="37" ry="40" fill="#FBEFD9"/>
+      <path d="M86 136q3 6 0 9q-3-3 0-9zM100 132q3 6 0 9q-3-3 0-9zM114 136q3 6 0 9q-3-3 0-9zM92 152q3 6 0 9q-3-3 0-9zM108 152q3 6 0 9q-3-3 0-9z" fill="#C9975C"/>
+      <circle cx="100" cy="78" r="47" fill="var(--saqr-brand-mark)"/>
+      <ellipse cx="100" cy="90" rx="35" ry="27" fill="#FBEFD9"/>
+      <path d="M53 82Q54 32 100 30Q146 32 147 82Q130 64 100 66Q70 64 53 82Z" fill="#6B4524"/>
+      <path d="M70 82Q63 100 72 116Q80 102 80 86ZM130 82Q137 100 128 116Q120 102 120 86Z" fill="#6B4524"/>
+      <path d="M75 87Q85 76 95 87M105 87Q115 76 125 87" fill="none" stroke="#1E2629" strokeWidth="4.5" strokeLinecap="round"/>
+      <ellipse cx="68" cy="102" rx="7" ry="4" fill="#F2A49A"/>
+      <ellipse cx="132" cy="102" rx="7" ry="4" fill="#F2A49A"/>
+      <ellipse cx="100" cy="107" rx="7" ry="5" fill="#7A3A2C"/>
+      <path d="M93 98Q100 96 107 98Q107 103 100 106Q96 103 93 100Z" fill="#3A2A1E"/>
+      <path d="M91 94Q100 89 109 94L106 99L94 99Z" fill="var(--saqr-gold)"/>
+      <path d="M86 188v8M94 188v8M106 188v8M114 188v8" stroke="var(--saqr-gold)" strokeWidth="5" strokeLinecap="round"/>
     </svg>
   );
 }

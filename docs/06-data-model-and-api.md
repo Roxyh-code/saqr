@@ -263,11 +263,11 @@ The upload, batch, invoice and error response examples above are illustrative. K
 
 ## Repository reconciliation — snapshot reviewed 2 December 2026
 
-The files in the reviewed c6be24b repository snapshot are not proof of the new report flow being implemented:
+The files in this repository snapshot are not yet proof of the new report flow being implemented:
 
 - `api/app/api/v1/router.py` currently registers only `/health`; the client/batch/invoice/finding route modules are placeholders or empty. The legacy message route is also an empty placeholder.
-- The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`.
+- The old report implementation names remain only as empty placeholders: `api/app/api/v1/messages.py`, `api/app/models/supplier_message.py`, and `api/app/services/messaging.py`. The approved target replacements are `api/app/api/v1/reports.py`, `api/app/models/client_report.py`, `api/app/models/supplier_note.py`, and `api/app/services/client_report.py`. Replace or remove the old placeholders as part of implementation; do not build new code against `SupplierMessage`. The reviewed backend scaffold baseline was c6be24b50afb524fa40a84f2e5f54f57fce683d8; re-scan before each implementation task.
 - The new report schema modules should be `api/app/schemas/client_report.py` and `api/app/schemas/supplier_note.py`; the `Client` model/schema must add `contact_name`, `contact_whatsapp`, and `contact_email`.
-- `web/src/app/` contains a branded placeholder home/layout and development component preview; shared components and provisional API foundation are implemented. The approved client, scan, report and supplier-note screens remain to be implemented. The target route/component mapping is specified in `03-frontend-and-experience.md`.
+- `web/src/app/` contains Welcome, client selection (`/clients`), client creation (`/clients/new`) the initial batch progress route (`/batches/[batchId]`) and the development component preview. Client list/create and demo entry use the provisional frontend API boundary; exact live DTO/validation and demo identity agreement remain open. Scan, full progress/results and report features remain planned. See `03-frontend-and-experience.md` for the route mapping and `19-frontend-api-contract.md` for the current client-list contract.
 
-This section distinguishes **approved target contracts** from the current code state. The reviewed baseline is c6be24b50afb524fa40a84f2e5f54f57fce683d8 on main (3 December 2026). Re-scan before each implementation task because the branch may advance.
+This section distinguishes **approved target contracts** from the current code state. Re-scan the repository before implementation because code may have advanced after this snapshot.
