@@ -58,7 +58,7 @@ function ScanGuide() {
 }
 
 function ScanSession({ batch }: { batch: Batch }) {
-  const camera = useCamera();
+  const { videoRef, state: cameraState, retry: retryCamera } = useCamera();
   const [files, setFiles] = useState<CapturedFile[]>([]);
   const filesRef = useRef<CapturedFile[]>([]);
   const nextId = useRef(0);
@@ -69,7 +69,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   const regularPicker = useRef<HTMLInputElement>(null);
   const nativePicker = useRef<HTMLInputElement>(null);
   const remaining = Math.max(0, MAX_BATCH_INVOICES - batch.progress.total - files.length);
-  const blocked = camera.state.phase === "blocked" || camera.state.phase === "paused";
+  const blocked = cameraState.phase === "blocked" || cameraState.phase === "paused";
 
   useEffect(() => {
     mounted.current = true;
@@ -113,8 +113,8 @@ function ScanSession({ batch }: { batch: Batch }) {
   }
 
   async function takePhoto() {
-    const video = camera.videoRef.current;
-    if (!video || camera.state.phase !== "live" || busy.current || remaining === 0) return;
+    const video = videoRef.current;
+    if (!video || cameraState.phase !== "live" || busy.current || remaining === 0) return;
     busy.current = true;
     setCapturing(true);
     try {
@@ -154,13 +154,13 @@ function ScanSession({ batch }: { batch: Batch }) {
   const header = <><SkipLink label="Skip to main content" /><BackHeader href="/clients" backLabel="Back to clients" title="Saqr." eyebrow="Invoice batch" tone={blocked ? "light" : "dark"} onBack={guardLeave} /></>;
 
   if (blocked) {
-    const reason = camera.state.phase === "blocked" ? camera.state.reason : "paused";
+    const reason = cameraState.phase === "blocked" ? cameraState.reason : "paused";
     return (
       <AppShell header={header}>
         <section className="grid min-w-0 content-start gap-5">
           <BlockedMessage reason={reason} />
           <div className="grid gap-2">
-            <PrimaryCTA onClick={camera.retry}>Try again</PrimaryCTA>
+            <PrimaryCTA onClick={retryCamera}>Try again</PrimaryCTA>
             <Button variant="secondary" disabled={remaining === 0} onClick={() => nativePicker.current?.click()}>Take photo instead</Button>
             <Button variant="secondary" disabled={remaining === 0} onClick={() => regularPicker.current?.click()}>Choose files</Button>
           </div>
@@ -185,8 +185,8 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>
         </div>
         <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
-          <video ref={camera.videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
-          {camera.state.phase === "live" ? <ScanGuide /> : (
+          <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
+          {cameraState.phase === "live" ? <ScanGuide /> : (
             <div className="absolute inset-0 grid place-items-center p-5">
               <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
             </div>
@@ -194,7 +194,7 @@ function ScanSession({ batch }: { batch: Batch }) {
         </div>
         <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
           <Button variant="text" aria-label="Choose files" disabled={remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
-          <IconButton variant="text" aria-label="Take photo" disabled={camera.state.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
+          <IconButton variant="text" aria-label="Take photo" disabled={cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
             <span aria-hidden="true" className="size-14 rounded-pill bg-primary-foreground" />
           </IconButton>
           <Button variant="text" aria-label="Use native camera" disabled={remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
