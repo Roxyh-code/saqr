@@ -272,6 +272,7 @@ def _canonicalize_pdf(
 
 
 def _count_pdf_pages(source: Path, max_pages: int) -> int:
+    """Validate every supporting-PDF page can render within the page resource ceiling."""
     document: pdfium.PdfDocument | None = None
     try:
         document = pdfium.PdfDocument(str(source))
@@ -284,13 +285,26 @@ def _count_pdf_pages(source: Path, max_pages: int) -> int:
                 "The PDF exceeds the configured page limit.",
                 422,
             )
+        for index in range(count):
+            page = document[index]
+            bitmap = None
+            try:
+                point_width, point_height = page.get_size()
+                _check_dimensions(
+                    point_width * PDF_RENDER_SCALE, point_height * PDF_RENDER_SCALE
+                )
+                bitmap = page.render(scale=PDF_RENDER_SCALE)
+            finally:
+                if bitmap is not None:
+                    bitmap.close()
+                page.close()
         return count
     except ApiError:
         raise
     except Exception as exc:
         raise ApiError(
             UPLOAD_INVALID_CONTENT,
-            "The uploaded PDF is corrupt or encrypted.",
+            "The uploaded PDF is corrupt, encrypted or contains an invalid page.",
             422,
         ) from exc
     finally:
