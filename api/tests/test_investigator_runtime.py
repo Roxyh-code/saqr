@@ -11,6 +11,7 @@ from app.agent.investigator import (
 )
 from app.agent.state import RunSnapshot
 from app.agent.tools import ToolResult
+from app.integrations.execution_budget import ExecutionBudget, ExecutionLimits
 from app.integrations.llm_provider import LLMAdapter, LLMReply, LLMRequest, TokenUsage
 from app.schemas.agent import Fact, FindingContext, FindingScope, ToolName
 
@@ -331,3 +332,31 @@ def test_correlation_and_terminal_state_cannot_be_rewritten() -> None:
     })
     with pytest.raises(ValueError, match="Invalid terminal transition"):
         RunSnapshot.model_validate_json(json.dumps(duplicate))
+
+
+def test_shared_budget_dispatch_binds_each_tool_and_correlation() -> None:
+    async def execute() -> None:
+        shared = ExecutionBudget(ExecutionLimits(3, 3, 1000, 600, 0, 2, 1), lambda _: 100)
+        model = Model(
+            tool("supplier_lookup"), tool("vat_calculator"), recommendation(),
+        )
+        source = Source(
+            found("supplier_lookup", key="supplier.fact"),
+            found("vat_calculator", key="calculation.fact"),
+        )
+        result = await investigate(
+            run_id="shared-tools", context=context(),
+            adapter=LLMAdapter("fixture", "fixture-model", model, execution_budget=shared),
+            source=source, budget=budget(),
+        )
+        assert result.snapshot.status == "candidate_pending_guard"
+        assert source.calls == [("supplier_lookup", SCOPE), ("vat_calculator", SCOPE)]
+        assert shared.model_calls == result.snapshot.model_calls == 3
+        assert shared.tool_calls == result.snapshot.tool_calls == 2
+        assert [record.correlation_id for record in shared.records] == [
+            "shared-tools:model:1", "shared-tools:tool:1", "shared-tools:model:2",
+            "shared-tools:tool:2", "shared-tools:model:3",
+        ]
+        assert all(record.outcome == "returned" for record in shared.records)
+
+    asyncio.run(execute())

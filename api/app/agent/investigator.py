@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 from dataclasses import dataclass, field
+from functools import partial
 from time import monotonic
 from typing import Literal
 
@@ -254,7 +255,7 @@ async def investigate(
                 raise TimeoutError
             if shared is not None:
                 result = await shared.run_tool(
-                    lambda: invoke(source, tool, context), timeout_seconds=seconds,
+                    partial(invoke, source, tool, context), timeout_seconds=seconds,
                     correlation_id=tool_call_id,
                 )
             else:
