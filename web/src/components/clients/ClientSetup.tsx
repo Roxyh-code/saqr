@@ -11,26 +11,27 @@ import { TextField } from "@/components/ui/TextField";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
-import { PrimaryCTA } from "@/components/ui/PrimaryCTA";
+import { OpenCamera } from "@/components/camera/OpenCamera";
 import { clientsQuery } from "@/lib/api/queries";
 import { getBrowserApi } from "@/lib/api";
 import type { Client } from "@/lib/api/contracts";
 
 const browserClients = { listClients: (signal?: AbortSignal) => getBrowserApi().listClients(signal) };
 
-function ClientCard({ client, selected, onSelect }: { client: Client; selected: boolean; onSelect: () => void }) {
+function ClientCard({ client, selected, onSelect, disabled }: { client: Client; selected: boolean; onSelect: () => void; disabled: boolean }) {
   return (
     <label className={`flex min-h-[64px] min-w-0 cursor-pointer items-center gap-3 rounded-card border bg-surface p-4 ${selected ? "border-foreground" : "border-divider"}`}>
       <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-icon bg-surface-accent text-title font-extrabold">
         {Array.from(client.display_name.trim())[0]?.toUpperCase()}
       </span>
       <span className="min-w-0 flex-1 break-words text-row font-bold">{client.display_name}</span>
-      <input type="radio" name="client" value={client.id} aria-label={client.display_name} checked={selected} onChange={onSelect} className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" />
+      <input type="radio" name="client" value={client.id} aria-label={client.display_name} checked={selected} disabled={disabled} onChange={onSelect} className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" />
     </label>
   );
 }
 
 export function ClientSetup() {
+  const [opening, setOpening] = useState(false);
   const params = useSearchParams();
   const urlId = params.get("client");
   // Immediate controlled input state; the URL is the recovery/source-of-navigation state.
@@ -41,6 +42,7 @@ export function ClientSetup() {
   const selectedId = selection.urlId === urlId ? selection.selectedId : urlId;
 
   function selectClient(id: string) {
+    if (opening) return;
     setSelection({ urlId, selectedId: id });
     const url = new URL(window.location.href);
     url.searchParams.set("client", id);
@@ -60,7 +62,7 @@ export function ClientSetup() {
       footer={
         <div className="grid gap-2">
           {selected && <p className="break-words text-support font-semibold">Selected: {selected.display_name}</p>}
-          <PrimaryCTA disabled title="Camera scanning is not available">Open camera</PrimaryCTA>
+          <OpenCamera clientId={selected?.id} onOpeningChange={setOpening} />
         </div>
       }
     >
@@ -83,7 +85,7 @@ export function ClientSetup() {
               {visible.length === 0 ? <Card><p className="text-support text-muted">{clients.length ? "No matching clients." : "No clients yet. Add a client to get started."}</p></Card> : (
                 <fieldset className="grid min-w-0 gap-2.5">
                   <legend className="sr-only">Select a client</legend>
-                  {visible.map(client => <ClientCard key={client.id} client={client} selected={selected?.id === client.id} onSelect={() => selectClient(client.id)} />)}
+                  {visible.map(client => <ClientCard key={client.id} client={client} selected={selected?.id === client.id} disabled={opening} onSelect={() => selectClient(client.id)} />)}
                 </fieldset>
               )}
             </>

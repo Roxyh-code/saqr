@@ -11,7 +11,7 @@
 | 3 | **Scan** | Live camera viewfinder, scan frame/line, VAT-at-risk counter, shutter, PDF upload | Camera stream/permission, batch ID, files, progress |
 | 3b | **Camera blocked** | How to re-enable camera; upload instead | Permission/unsupported-camera reason and upload fallback |
 | 4 | **Batch in progress** | Progress bar, live counter, invoice rows with ready/checking/waiting/needs-review/failed states and retry | Batch summary and per-invoice lifecycle states |
-| 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings, “How Saqr checked”, not-tax-advice note | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
+| 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings and evidence | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
 | 5b | **Needs review** | Why source evidence was unreliable (for example, unreadable or conflicting readings); retake or check by hand | Validation warnings and safe recovery actions |
 | 6 | **Batch results** | Risk-sorted list, filters, total VAT at risk | Batch summary, invoice statuses, severities and totals |
 | 7 | **Report to client** | Client finance contact; problem invoices grouped by supplier | Client contact details, eligible findings, report generation state |
@@ -59,7 +59,7 @@ Required route/component names:
 - Add `clients/new/page.tsx` (and a client-selection/recent-clients screen).
 - `messages/SupplierMessageCard.tsx` → `report/ClientReport.tsx` plus `report/SupplierNote.tsx`.
 
-The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01b rebuilds the welcome screen using the visual language in 25, existing shell/header/skip link and button primitives, a reusable character stage, illustrative verdict stickers, and gold-circle primary CTA. Wave artwork and decorative motion are provisional; Phase 7 owns final clay artwork and full mood/animation support. Example stickers are not real invoice findings; language switching is disabled until implemented. Start scanning links to /clients (3.02–3.03/3.05); Try demo batch creates a dedicated demo client/batch and loads prepared invoices through the existing API (3.04); it navigates to the canonical batch progress route. Choose client provides a name filter, recent clients, explicit selection and a create-client route with optional finance contact. Open camera is disabled until Phase 4 creates the scan route and batch handoff. No backend calls occur on Welcome render; the explicit demo action initiates client/batch/demo mutations. The initial batch screen reads the API summary and polls until terminal/error; full Phase 5 filters, retry and result actions remain planned. See [Welcome rebuild](plans/tasks/3.01b-welcome-rebuild.md) and [Client setup](plans/tasks/3.02-3.03-3.05-client-setup.md) for validation status.
+The paths above are a target design, not a claim that these screens exist in the current repository snapshot. Task 3.01b rebuilds the welcome screen using the visual language in 25, existing shell/header/skip link and button primitives, a reusable character stage, illustrative verdict stickers, and gold-circle primary CTA. Wave artwork and decorative motion are provisional; Phase 7 owns final clay artwork and full mood/animation support. Example stickers are not real invoice findings; language switching is disabled until implemented. Start scanning links to /clients (3.02–3.03/3.05); Try demo batch creates a dedicated demo client/batch and loads prepared invoices through the existing API (3.04); it navigates to the canonical batch progress route. Choose client provides a name filter, recent clients, explicit selection and a create-client route with optional finance contact. Open camera requires a validated selected client; 4.01–4.03 explicitly creates a batch and navigates to `/batches/[batchId]/scan`. The scanner reads the batch before opening the camera; no automatic creation on refresh. No backend calls occur on Welcome render; the explicit demo action initiates client/batch/demo mutations. The canonical batch screen reads the API summary and polls until terminal/error. Phase 5 renders active progress and risk-sorted terminal results with accessible filters, explicit review/failed/unknown amount states and guarded same-invoice retry (server retryable flag required; live contract pending). Phase 6 adds canonical invoice detail navigation and confirmed page overlays; report navigation and final character artwork remain Phase 8 and 7 respectively. See [Welcome rebuild](plans/tasks/3.01b-welcome-rebuild.md) and [Client setup](plans/tasks/3.02-3.03-3.05-client-setup.md) for validation status.
 
 ## Client-state and refresh behaviour
 
@@ -76,6 +76,8 @@ The paths above are a target design, not a claim that these screens exist in the
 - Keep PDF upload available on the scan screen even when the camera works.
 - If permission is denied, the API/browser cannot supply a camera stream, or a target mobile browser behaves unreliably, show the dedicated `Camera blocked` state with short re-enable steps and the upload alternative.
 - Use the live viewfinder for the demo, with a native camera-picker fallback (`<input type="file" accept="image/*" capture="environment">` or equivalent JSX attributes) if target mobile-browser support is unreliable. See the validation risk in [`08-delivery-and-open-decisions.md`](08-delivery-and-open-decisions.md).
+
+- Implemented in 4.01–4.03: request rear-preferred video only (no audio), muted inline preview, full-frame JPEG capture, release tracks on exit/hidden page/ended track/late permission, retry explicitly, show permission-specific blocked/paused states. The native picker and regular file chooser stage actual files locally with preview/removal. Staging is transient until the explicit upload action; explicit back confirms discard and browser refresh warning is best-effort. The API-owned VAT counter and existing server count remain distinct from local captures. 4.04–4.06 adds Start checking: prepare photos sequentially (orientation-aware raster decode, max edge 2400px, JPEG quality .92/PNG; PDF unchanged), validate fresh count, submit one multipart request, require complete receipt before navigating. Freeze editing while preparing/uploading; retain drafts on pre-write failure, expose read-only batch on unconfirmed write and never blindly retry. One file represents one invoice record, including a multi-page single-invoice PDF; split different invoices into separate files. Server atomic cap, file limits and B.05 recovery remain open; physical-device acceptance remains 4.08/9.03. See [camera task plan](plans/tasks/4.01-4.03-live-camera.md).
 
 ## Saqr component contract
 
@@ -130,7 +132,8 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 
 - Store boxes in normalized page coordinates: `x`, `y`, `width`, `height` each relative to the page, in the 0.0–1.0 range.
 - Include `page` index and `field_key` with each box.
-- For PDFs, use one consistent page-rendering strategy; OCR and UI overlay must use matching page dimensions.
+- Camera captures, selected photos and uploaded PDFs must all use the same canonical-page viewer and field-overlay contract. The live viewfinder scan guide is decorative, not a detected issue. After extraction and deterministic checking, the invoice detail screen displays confirmed findings on the exact stored canonical page, including navigation to a finding's page on multi-page invoices. No input-source-specific overlay pipeline.
+- For PDFs, use one consistent page-rendering strategy; OCR and UI overlay must use matching page dimensions. I.03 owns canonical page conversion/storage; A.02 produces field geometry; 6.02–6.03 render the viewer and overlays. A missing field has no source position; do not draw an invented box.
 - Normalize candidate text before matching: Unicode normalization, digit conversion, whitespace collapse and punctuation cleanup. Preserve the original displayed value.
 - If the match is partial, ambiguous, multiple, or below configured confidence, return no box. The textual finding remains visible.
 
@@ -150,7 +153,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 - Risk colours: red HIGH, amber MEDIUM, green CLEAR, neutral grey for needs review, always paired with an explicit label.
 - WhatsApp actions use WhatsApp green.
 - Saqr lines: plain language, under 20 words, explain the problem and the next action.
-- Include a persistent disclaimer that findings are flags for review, not tax advice.
+- Keep invoice detail focused on findings and evidence; no repeated generic disclaimer or explanatory checks card on this screen. Preserve review-state warnings and appropriate review language in reports and product-level disclosures.
 
 ## Accessibility requirements
 
@@ -170,3 +173,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 ### Dec 2 frontend proposal
 
 The product update explores separating the base risk mood from transient animation and speech. This remains a proposal; the approved `SaqrMood` contract above remains in force until the team confirms a change. Camera preference and fallback behaviour are described in [Camera and upload behaviour](#camera-and-upload-behaviour).
+
+Phase 6: `/invoices/[invoiceId]` renders private canonical raster pages, zero-based pagination, exact normalized boxes only on dimension-matched READY pages, finding location, evidence and verified Saqr line. Missing/ambiguous fields remain textual; manual review has read-only unverified candidate fields, no clearance. Synthetic demo has a two-page arithmetic example; mock uploaded photos can show prepared raster bytes, actual PDF rendering requires I.03. See [Phase 6 task](plans/tasks/6.01-6.05-invoice-detail.md).
+
+Phase 7 runtime uses deterministic moods and only nonblank verified READY explanations. SVG poses remain provisional; final clay assets and voice remain open. See [task plan](plans/tasks/7.02-7.05-saqr-character.md).

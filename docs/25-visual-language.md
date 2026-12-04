@@ -156,7 +156,7 @@ Gaps are between blocks, top to bottom. "Shell" = 16px top padding, 20px gutter,
 | 3 Scan | immersive camera; controls float on 20px inset; bottom sheet radius 28 top with callout + primary CTA |
 | 3b Camera blocked | top bar (back) · 20 · character stage (220 min) · 20 · page title + support · 20 · steps card · flex · primary CTA · 8 · secondary |
 | 4 Batch in progress | top bar (back) · 20 · risk tile · 12 · stat tiles · 24 · filter chips · 14 · invoice cards (10) · dock |
-| 5 Invoice detail | top bar (back) · 20 · invoice image card with overlays · 20 · Saqr callout · 24 · section header "Findings" · 12 · finding cards (10) · 24 · "How Saqr checked" card · 16 · disclaimer `support` · dock or CTA |
+| 5 Invoice detail | top bar (back) · 20 · invoice image card with overlays · 20 · Saqr callout · 24 · section header "Findings" · 12 · finding cards (10) · dock or CTA |
 | 5b Needs review | top bar (back) · 20 · page title + support · 20 · image card · 20 · facts card (rows with divider) · 16 · note · flex · primary CTA · 8 · secondary |
 | 6 Batch results | top bar (back) · 20 · risk tile (final) · 24 · filter chips · 14 · invoice cards · dock (Report to client) |
 | 7 Report to client | top bar (back) · 20 · page title + support · 20 · contact card · 24 · section header · 12 · supplier cards · flex · primary CTA |
@@ -187,3 +187,5 @@ Don't:
 2. **Screenshots:** attach 390×844 and 320px screenshots to the PR.
 3. **Manual:** edges on the gutter, one primary action, status has words, focus visible, 44px targets, text zoom 200% scrolls without overlap, RTL mirrored arrows.
 4. Record results in the task plan. Green CI is not visual approval; the human owner approves the look.
+
+Phase 7 implementation: separate 80px risk tile character column and 72px checked-line callout, with reduced-motion-safe provisional SVG poses. See [task plan](plans/tasks/7.02-7.05-saqr-character.md).

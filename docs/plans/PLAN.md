@@ -15,13 +15,19 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.01b Welcome rebuilt to the 1.11 hero composition | Roxy | P0 | Merged | [Task plan](tasks/3.01b-welcome-rebuild.md) | [#43](https://github.com/Roxyh-code/saqr/pull/43) |
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
-| 0.21 Browser regression and CI | Roxy | P0 | Validating | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
-| 4.01–4.03 Camera | Roxy | P0 | Pending | — | — |
-| 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
-| A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
-| B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
+| 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
+| 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
+| 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
+| A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
+| A.02 Vision extraction, OCR and field alignment | Roxy | P0 | Merged | [Task plan](tasks/A.02-vision-ocr-alignment.md) | [#51](https://github.com/Roxyh-code/saqr/pull/51) |
+| A.03 Extraction reliability and retry | Roxy | P0 | Merged | [Task plan](tasks/A.03-extraction-reliability.md) | [#52](https://github.com/Roxyh-code/saqr/pull/52) |
+| A.04 (runtime), B.01–B.02 Investigator tools/context/state | Roxy | P0 | Merged | [Task plan](tasks/A.04-investigator-runtime.md) | [#53](https://github.com/Roxyh-code/saqr/pull/53) |
+| A.04 (guard), B.03–B.04 Semantic guard and shared budget | Roxy | P0 | Merged | [Task plan](tasks/B.03-B.04-trust-and-budget.md) | [#54](https://github.com/Roxyh-code/saqr/pull/54) |
 | B.05 Backend and deterministic business logic | Ibrahim | P0 | In Progress | [I.01–I.06 plans](#backend-implementation-plans-i01i06) | — |
-| 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
+| 5.01–5.05 Batch progress/results | Roxy | P0 | Merged | [Task plan](tasks/5.01-5.05-batch-progress-results.md) | [#55](https://github.com/Roxyh-code/saqr/pull/55) |
+| 6.01–6.05 Invoice detail | Roxy | P0 | Merged | [Task plan](tasks/6.01-6.05-invoice-detail.md) | [#56](https://github.com/Roxyh-code/saqr/pull/56) |
+| 7.02–7.05 Character runtime | Roxy | P0 | Merged | [Task plan](tasks/7.02-7.05-saqr-character.md) | [#57](https://github.com/Roxyh-code/saqr/pull/57) |
+| 8 Client report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
 | 9 Integration and release | Shared | P0 | Pending | — | — |
 
@@ -54,7 +60,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.18 | Branch Protection & Merge Policy | P0 | settings; owner approval |
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 | 0.20 | Task-level Persistent Planning | P0 | merged #39; docs only |
-| 0.21 | Browser regression and CI integration | P0 | in progress; see active index |
+| 0.21 | Browser regression and CI integration | P0 | merged #47; both browser jobs passed |
 
 ## Cross-workstream AI and backend acceptance
 
@@ -72,9 +78,9 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 ## AI and backend implementation backlog
 
 ### Roxy — AI engineering
-- [ ] A.01 LLM adapter and typed extraction schema (P0).
-- [ ] A.02 Vision extraction, English/Arabic OCR, confirmed field alignment (P0).
-- [ ] A.03 Reliability validation, targeted retry/manual review; agree R2 boundary (P0).
+- [x] A.01 LLM adapter and typed extraction schema (P0).
+- [x] A.02 Vision extraction, English/Arabic OCR, confirmed field alignment (P0).
+- [x] A.03 Reliability validation, targeted retry/manual review (implementation merged; R2 policy approval/integration pending) (P0).
 - [ ] A.04 Investigator loop, typed tools, action/prompt, semantic/number guard, trace and fallback; B.01–B.04 (P0).
 - [ ] A.05 Verified EN/AR explanations and report/note templates; coordinate report data with Ibrahim (P0).
 - [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
@@ -82,7 +88,7 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 ### Ibrahim — Backend and deterministic business logic
 - [x] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0; merged PR #12).
 - [x] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0; merged PR #12).
-- [ ] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0; implementation in progress).
+- [x] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0; upstream PR #13 merged; live frontend integration pending).
 - [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0).
 - [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0).
 - [ ] I.06 API/DTO/error contracts, report events, frontend integration and end-to-end backend validation (P0).
@@ -91,7 +97,7 @@ See the I.01–I.06 task plans below for sequencing, dependencies and acceptance
 
 ## Subsequent phases
 
-Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for browser evidence and CI integration; 0.21 records the current regression baseline. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. All corresponding runtime implementation checks remain open.
+Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for browser evidence and CI integration; 0.21 records the current regression baseline. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. B.01–B.04 runtime PRs #53/#54 are merged; production worker, persistence, provider measurement and evaluation remain open.
 
 ### Phase 1 — Design System
 
@@ -128,37 +134,43 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; provisional implementation merged #44; backend contract reconciliation remains open)
 
 ### Phase 4 — Invoice Scanner
-- [ ] 4.01 Live Camera Viewfinder (P0)
-- [ ] 4.02 Camera Permission Handling (P0)
-- [ ] 4.03 Native Camera Fallback (P0)
-- [ ] 4.04 Photo & PDF Upload (P0)
-- [ ] 4.05 Image Resize & Orientation Handling (P0)
-- [ ] 4.06 Upload Queue & 20-invoice Limit (P0)
+- [x] 4.01 Live Camera Viewfinder (P0)
+- [x] 4.02 Camera Permission Handling (P0)
+- [x] 4.03 Native Camera Fallback (P0)
+- [x] 4.04 Photo & PDF Upload (P0)
+- [x] 4.05 Image Resize & Orientation Handling (P0)
+- [x] 4.06 Upload Queue & 20-invoice Limit (P0)
 - [ ] 4.07 Animated Scan Frame (P1)
 - [ ] 4.08 iOS / Android Camera Compatibility (P0)
 
 ### Phase 5 — Batch Processing
-- [ ] 5.01 Batch Progress Screen (P0)
-- [ ] 5.02 VAT-at-risk Counter (P0)
-- [ ] 5.03 Invoice Processing Status List (P0)
-- [ ] 5.04 Failed Upload & Processing Retry (P0)
-- [ ] 5.05 Batch Results & Risk Filters (P0)
+
+[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — Merged ([#55](https://github.com/Roxyh-code/saqr/pull/55)). Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
+- [x] 5.01 Batch Progress Screen (P0)
+- [x] 5.02 VAT-at-risk Counter (P0)
+- [x] 5.03 Invoice Processing Status List (P0)
+- [x] 5.04 Failed Upload & Processing Retry (P0)
+- [x] 5.05 Batch Results & Risk Filters (P0)
 
 ### Phase 6 — Invoice Review
-- [ ] 6.01 Invoice Detail Screen (P0)
-- [ ] 6.02 Invoice Image & PDF Viewer (P0)
-- [ ] 6.03 OCR Field Overlay (P0)
-- [ ] 6.04 Findings & Rule Evidence (P0)
-- [ ] 6.05 Manual Review Screen (P0)
+
+[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — Merged ([#56](https://github.com/Roxyh-code/saqr/pull/56)). P1 trace visualization and finding override remain separate.
+- [x] 6.01 Invoice Detail Screen (P0)
+- [x] 6.02 Invoice Image & PDF Viewer (P0)
+- [x] 6.03 OCR Field Overlay (P0)
+- [x] 6.04 Findings & Rule Evidence (P0)
+- [x] 6.05 Manual Review Screen (P0)
 - [ ] 6.06 Agent Trace Visualization (P1)
 - [ ] 6.07 Finding Override (P1)
 
 ### Phase 7 — Saqr Character
+
+[7.02–7.05 runtime work package](tasks/7.02-7.05-saqr-character.md) — Merged ([#57](https://github.com/Roxyh-code/saqr/pull/57)). 7.01 approved final clay artwork and P1 voice/talking remain open.
 - [ ] 7.01 Character Artwork & Asset Preparation (P0)
-- [ ] 7.02 Reusable Saqr Component (P0)
-- [ ] 7.03 Four Base Moods & Transitions (P0)
-- [ ] 7.04 Wave, Blink & Celebrate Animations (P0)
-- [ ] 7.05 Verified Explanation & Speech Bubble (P0)
+- [x] 7.02 Reusable Saqr Component (P0)
+- [x] 7.03 Four Base Moods & Transitions (P0)
+- [x] 7.04 Wave, Blink & Celebrate Animations (P0)
+- [x] 7.05 Verified Explanation & Speech Bubble (P0)
 - [ ] 7.06 ElevenLabs Voice Integration (P1)
 - [ ] 7.07 Talking Animation & Audio Sync (P1)
 
@@ -187,11 +199,14 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [ ] 9.12 PWA Manifest & App Icon (P1)
 - [ ] 9.13 PWA Standalone Experience Testing (P1)
 
+## Upstream integration checkpoint (Dec 4)
+
+Frontend/AI PRs #50–#57 are merged in the fork; backend I.01–I.03 are merged upstream. The independent integration branch combines both histories without rewriting either main. Combined CI, actual API contract reconciliation, shared canonical-page/worker integration and live-device acceptance are still pending. Prioritize integration before Phase 8; do not treat standalone mock/browser or backend unit tests as live end-to-end evidence. PR numbers for I.01–I.03 refer to Ibrahim’s upstream; frontend PR numbers refer to the fork.
+
 ## Critical path and acceptance
-- Camera feasibility is established by browser documentation; no separate PoC route. Start Phase 3 next. Implement camera in Phase 4 and retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
+- Camera feasibility is established by browser documentation; no separate PoC route. Phase 4.01–4.03 implements the scanner; retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.
 - Implement P0 vertical flow with typed mocks, then integrate verified backend contracts. P1/P2 must not block demo. Public demo uses synthetic invoices only until privacy/access controls are agreed.
 - Before each task, confirm actual main, scope, dependencies and acceptance tests; record PR and validation evidence; owner approves merge.
-
 
 ## Backend implementation plans I.01–I.06
 
@@ -201,7 +216,7 @@ The normative backend contract is [26 — Backend execution contract](../26-back
 |---|---|---|---|---|
 | I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Merged | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
 | I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Merged | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
-| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Validating | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
+| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Merged | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
 | I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
 | I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
 | I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | I.02–I.05 + frontend DTO review | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |

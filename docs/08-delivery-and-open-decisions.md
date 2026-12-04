@@ -64,7 +64,7 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Exact legal meaning of R1–R4 | Technical labels do not define complete legal rules; threshold, evidence, fields, exceptions, effective dates and severity require authority-text interpretation | Product/legal owner confirms exact source and cases; engineering encodes an approved versioned ruleset |
 | LLM provider/model | Must support vision, structured output and tool calls with acceptable latency/cost | Select one provider and benchmark representative English/Arabic photos |
 | Arabic OCR quality | Tesseract coordinates may fail on mixed-direction layouts or low-quality photos | Evaluate bilingual fixtures; decide whether cloud OCR fallback is needed |
-| Image/PDF limits | 20 invoices is specified, but bytes/pages/accepted detail are not | Set upload byte/page limits and supported MIME types |
+| Image/PDF limits | Backend implements upload limits and canonical PNG pages; frontend queue/decoder limits must agree | Reconcile aggregate multipart request limit, per-file/page limits and supported MIME types with the live frontend; see API README and [26](26-backend-execution-contract.md) |
 | Authentication and tenant isolation | Multiple businesses are described but login/ownership model is undefined | Keep demo scope explicit; design auth/isolation before customer use |
 | Retention and data residency | Invoices and client finance-contact details are sensitive business data | Agree storage region, retention/deletion and provider data handling before production |
 | Background-job durability | FastAPI background work can be lost on process restart | B.05 requires safe stale-work detection/failure/retry for demo; full durable queue remains a production decision |
@@ -104,3 +104,5 @@ The following are no longer open schema questions: TRN-first supplier identity w
 ## Design boundaries
 
 This documentation is an engineering reference, not legal/tax advice. It distinguishes approved product behaviour from proposed implementation details and unresolved decisions. The client is the report recipient; reports group eligible findings by supplier and contain forward-ready supplier notes; Saqr never contacts suppliers or sends automatically. Client-contact validation, the report-generation payload and regeneration behaviour, WhatsApp prefill composition, camera fallback details, and exact legal interpretations of the VAT rules remain subject to explicit confirmation. OPENED/COPIED event persistence and idempotency are defined in [26](26-backend-execution-contract.md).
+
+A.01 establishes a provider-neutral candidate extraction boundary without selecting a provider/model. Evaluate representative redacted retail receipts and simplified tax invoices as well as synthetic A4 invoices in A.06; reading a receipt is not proof that it is a valid tax invoice. Do not apply full-invoice mandatory-field rules without the approved document-type applicability policy.

@@ -1,6 +1,6 @@
 # 26 — Backend execution contract
 
-**Baseline:** 3 December 2026 · **Owner:** Ibrahim · **Priority:** P0  
+**Baseline:** 3 December 2026 · **Owner:** Ibrahim · **Priority:** P0
 This is the normative MVP engineering contract for schema, APIs, services and tests. It does not constitute UAE tax/legal approval. R1–R4 remain provisional until the product/legal owner confirms the applicable FTA source, effective dates, exceptions and examples.
 
 ## 1. Decisions
