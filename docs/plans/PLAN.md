@@ -20,8 +20,9 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
 | A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
 | A.02 Vision extraction, OCR and field alignment | Roxy | P0 | Merged | [Task plan](tasks/A.02-vision-ocr-alignment.md) | [#51](https://github.com/Roxyh-code/saqr/pull/51) |
-| A.03 Extraction reliability and retry | Roxy | P0 | Validating | [Task plan](tasks/A.03-extraction-reliability.md) | [#52](https://github.com/Roxyh-code/saqr/pull/52) |
-| B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
+| A.03 Extraction reliability and retry | Roxy | P0 | Merged | [Task plan](tasks/A.03-extraction-reliability.md) | [#52](https://github.com/Roxyh-code/saqr/pull/52) |
+| A.04 (runtime), B.01–B.02 Investigator tools/context/state | Roxy | P0 | In Progress | [Task plan](tasks/A.04-investigator-runtime.md) | — |
+| A.04 (guard), B.03–B.04 Semantic guard and shared budget | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
@@ -76,7 +77,7 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 ### Roxy — AI engineering
 - [x] A.01 LLM adapter and typed extraction schema (P0).
 - [x] A.02 Vision extraction, English/Arabic OCR, confirmed field alignment (P0).
-- [ ] A.03 Reliability validation, targeted retry/manual review; agree R2 boundary (P0).
+- [x] A.03 Reliability validation, targeted retry/manual review (implementation merged; R2 policy approval/integration pending) (P0).
 - [ ] A.04 Investigator loop, typed tools, action/prompt, semantic/number guard, trace and fallback; B.01–B.04 (P0).
 - [ ] A.05 Verified EN/AR explanations and report/note templates; coordinate report data with Ibrahim (P0).
 - [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
