@@ -5,12 +5,10 @@ import math
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
 from time import monotonic
-from typing import Literal, TypeVar
+from typing import Literal
 
 from app.integrations.llm_provider import LLMError, LLMReply, LLMRequest, TokenUsage
 
-T = TypeVar("T")
-R = TypeVar("R")
 InputEstimator = Callable[[LLMRequest], int]
 AdmissionOutcome = Literal["admitted", "returned", "failed", "timeout", "cancelled", "overrun"]
 
@@ -51,6 +49,7 @@ class Admission:
     input_tokens: int | None = None
     output_tokens: int | None = None
     outcome: AdmissionOutcome = "admitted"
+    correlation_id: str | None = None
 
 
 class ExecutionBudget:
@@ -101,7 +100,7 @@ class ExecutionBudget:
             monotonic() >= min(deadline, self._deadline)
             or any(record.outcome == "overrun" for record in self._records)
         ):
-            raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
 
     async def _acquire(self, deadline: float) -> None:
         self._check_open(deadline)
@@ -142,9 +141,11 @@ class ExecutionBudget:
                 or (request.is_retry and self.retries >= self.limits.max_retries)
             ):
                 raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+            self._check_correlation(request.correlation_id)
             index = len(self._records)
             self._records.append(Admission(
                 index + 1, "model", estimate, request.max_output_tokens, request.is_retry,
+                correlation_id=request.correlation_id,
             ))
             # Admission and reservation are atomic within this event loop: no await
             # between cap checks and append. The slot covers the actual provider effect.
@@ -174,13 +175,28 @@ class ExecutionBudget:
             if monotonic() >= deadline:
                 self._finish(index, "timeout", usage)
                 raise LLMError("PROVIDER_TIMEOUT")
-            self._finish(index, "returned", usage)
+            outcome: AdmissionOutcome = "returned"
+            if (
+                not isinstance(reply, LLMReply) or reply.refused or reply.incomplete
+                or not isinstance(reply.text, str) or not reply.text.strip()
+            ):
+                outcome = "failed"
+            self._finish(index, outcome, usage)
             return reply
         finally:
             self._slots.release()
 
-    async def run_tool(
+    def _check_correlation(self, key: str | None) -> None:
+        if key is not None and (
+            not key or len(key) > 160 or any(
+                not char.isascii() or not (char.isalnum() or char in "_.:-") for char in key
+            ) or any(record.correlation_id == key for record in self._records)
+        ):
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
+
+    async def run_tool[T](
         self, work: Callable[[], Awaitable[T]], *, timeout_seconds: float | None = None,
+        correlation_id: str | None = None,
     ) -> T:
         if timeout_seconds is not None and (
             not math.isfinite(timeout_seconds) or timeout_seconds <= 0
@@ -194,8 +210,9 @@ class ExecutionBudget:
             self._check_open(deadline)
             if self.tool_calls >= self.limits.max_tool_calls:
                 raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+            self._check_correlation(correlation_id)
             index = len(self._records)
-            self._records.append(Admission(index + 1, "tool"))
+            self._records.append(Admission(index + 1, "tool", correlation_id=correlation_id))
             try:
                 async with asyncio.timeout(max(0, deadline - monotonic())):
                     result = await work()
@@ -217,7 +234,7 @@ class ExecutionBudget:
             self._slots.release()
 
 
-async def run_batch(
+async def run_batch[T, R](
     items: Sequence[T], work: Callable[[T], Awaitable[R]], *, max_workers: int,
 ) -> list[R]:
     """Bound active invoice tasks; preserve order and propagate cancellation/errors."""

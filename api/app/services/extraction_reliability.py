@@ -190,9 +190,11 @@ async def read_reliably(
         )
     except LLMError as exc:
         if exc.code == "EXECUTION_BUDGET_EXHAUSTED":
-            # Stage attempts are distinct from authoritative shared admissions:
-            # a refusal may precede admission or follow a measured provider overrun.
-            return initial("budget_exhausted", calls=2, error=exc.code)
+            # A refusal before shared admission must not consume a second stage call.
+            # A measured provider overrun does consume the admitted call.
+            return initial(
+                "budget_exhausted", calls=1 if exc.admitted is False else 2, error=exc.code,
+            )
         return initial("failed", calls=2, error=exc.code)
     final = assess_reliability(
         second.candidate, first.ocr_pages, min_confidence=min_confidence,

@@ -23,8 +23,9 @@ ImageMime = Literal["image/jpeg", "image/png", "image/webp"]
 
 
 class LLMError(Exception):
-    def __init__(self, code: ErrorCode) -> None:
+    def __init__(self, code: ErrorCode, *, admitted: bool | None = None) -> None:
         self.code = code
+        self.admitted = admitted
         super().__init__(code)
 
 
@@ -70,6 +71,7 @@ class LLMRequest:
     max_output_tokens: int
     text_context: str | None = field(default=None, repr=False)
     is_retry: bool = False
+    correlation_id: str | None = None
 
     def __post_init__(self) -> None:
         if (

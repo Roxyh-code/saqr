@@ -10,14 +10,14 @@ from app.schemas.agent import AgentModel, FindingScope, ToolName, safe_id
 
 EventKind = Literal[
     "started", "model_admitted", "model_result", "tool_admitted", "tool_result",
-    "candidate", "fallback",
+    "candidate", "verified", "fallback",
 ]
 Outcome = Literal[
     "ok", "invalid", "failed", "timeout", "found", "not_found", "unavailable",
     "rejected", "interrupted", "budget_exhausted", "invalid_decision",
     "manual_review", "pending_guard",
 ]
-RunStatus = Literal["running", "candidate_pending_guard", "fallback"]
+RunStatus = Literal["running", "candidate_pending_guard", "verified", "fallback"]
 
 
 class ModelObservation(AgentModel):
@@ -53,6 +53,8 @@ class RunEvent(AgentModel):
     duration_ms: int | None = None
     model: ModelObservation | None = None
     fact_ids: tuple[str, ...] = ()
+    template_id: str | None = None
+    guard_version: str | None = None
 
     @model_validator(mode="after")
     def validate_event(self) -> "RunEvent":
@@ -81,6 +83,8 @@ class RunEvent(AgentModel):
                 raise ValueError("Invalid tool outcome")
         elif self.kind == "candidate" and self.outcome != "pending_guard":
             raise ValueError("Candidate requires semantic guard")
+        elif self.kind == "verified" and self.outcome != "ok":
+            raise ValueError("Verified result requires successful guard")
         elif self.kind == "fallback" and self.outcome not in (
             "budget_exhausted", "invalid_decision", "failed", "timeout", "manual_review",
             "interrupted",
@@ -89,14 +93,22 @@ class RunEvent(AgentModel):
         if self.model is not None and self.kind != "model_result":
             raise ValueError("Unexpected model metadata")
         if self.fact_ids and (
-            self.kind not in ("tool_result", "candidate")
+            self.kind not in ("tool_result", "candidate", "verified")
             or (self.kind == "tool_result" and self.outcome != "found")
         ):
             raise ValueError("Unexpected fact references")
-        if self.kind == "candidate" and not self.fact_ids:
+        if self.kind in ("candidate", "verified") and not self.fact_ids:
             raise ValueError("Candidate requires referenced evidence")
         if self.kind == "tool_result" and self.outcome == "found" and not self.fact_ids:
             raise ValueError("Found tool result requires referenced evidence")
+        if self.kind == "verified":
+            if (
+                self.template_id is None or not safe_id(self.template_id)
+                or self.guard_version is None or not safe_id(self.guard_version)
+            ):
+                raise ValueError("Missing verified template identity")
+        elif self.template_id is not None or self.guard_version is not None:
+            raise ValueError("Unexpected verified template identity")
         return self
 
 
@@ -118,6 +130,8 @@ class RunSnapshot(AgentModel):
         last = self.events[-1].kind
         if last == "candidate":
             return "candidate_pending_guard"
+        if last == "verified":
+            return "verified"
         if last == "fallback":
             return "fallback"
         return "running"
@@ -130,7 +144,7 @@ class RunSnapshot(AgentModel):
     @model_validator(mode="after")
     def validate_stream(self) -> "RunSnapshot":
         if (
-            not safe_id(self.run_id) or len(self.run_id) > 120 or not 1 <= len(self.events) <= 24
+            not safe_id(self.run_id) or len(self.run_id) > 120 or not 1 <= len(self.events) <= 25
             or self.events[0].kind != "started"
         ):
             raise ValueError("Invalid investigator run start")
@@ -142,7 +156,9 @@ class RunSnapshot(AgentModel):
             if previous is None:
                 previous = event
                 continue
-            if previous.kind in ("candidate", "fallback") or event.kind == "started":
+            if previous.kind in ("verified", "fallback") or event.kind == "started":
+                raise ValueError("Invalid terminal transition")
+            if previous.kind == "candidate" and event.kind not in ("verified", "fallback"):
                 raise ValueError("Invalid terminal transition")
             if event.kind == "model_admitted":
                 models += 1
@@ -169,8 +185,15 @@ class RunSnapshot(AgentModel):
             elif event.kind == "candidate":
                 if previous.kind != "model_result" or previous.outcome != "ok":
                     raise ValueError("No successful decision for candidate")
+            elif event.kind == "verified":
+                if previous.kind != "candidate" or set(previous.fact_ids) != set(event.fact_ids):
+                    raise ValueError("Guard result does not match candidate evidence")
             elif event.kind == "fallback":
-                if previous.kind not in ("started", "model_result", "tool_result"):
+                if previous.kind == "candidate" and event.outcome not in (
+                    "manual_review", "interrupted",
+                ):
+                    raise ValueError("Invalid guard fallback")
+                if previous.kind not in ("started", "model_result", "tool_result", "candidate"):
                     raise ValueError("Close admitted call before fallback")
             previous = event
         return self
