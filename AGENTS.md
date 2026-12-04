@@ -2,6 +2,10 @@
 
 This file is the **entry point for every AI coding agent** working in this repository. It is intentionally a routing guide, not a copy of the whole technical specification.
 
+## Mandatory collaboration preflight
+
+Before starting or resuming any task, follow [27 — Collaboration protocol](docs/27-collaboration-protocol.md): fetch canonical upstream, check ancestry, run `python3 scripts/check_collaboration.py --planned <paths>` before edits and again before opening/updating a PR. Use a short-lived branch from canonical `ibrahimMohamed124/saqr:main`; never develop on a divergent fork main. Stop on stale baseline, conflicts or incomplete preflight. Review shared/other-owner paths and open-PR overlaps with the other owner; no automatic merge or force push. Connector-only agents must obtain equivalent current upstream/branch comparison and active PR changed-file evidence; disclose inability to simulate or run CI and keep the PR draft until validated. Do not claim a skipped check passed.
+
 ## Pull request scope
 
 One independently reviewable logical change per branch and PR. Related small tasks may be grouped; do not bundle unrelated changes. State scope, acceptance criteria, actual validation and known gaps. Do not merge without user approval.
