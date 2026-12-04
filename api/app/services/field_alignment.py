@@ -250,6 +250,37 @@ def _left_to_right(row: list[OCRWord]) -> bool:
     )
 
 
+def _header_boundaries(header: list[OCRWord]) -> tuple[float, ...] | None:
+    # Exact six-column header groups: description, quantity, unit price,
+    # taxable amount, VAT rate, VAT amount. No inferred column ordering.
+    if len(header) != 10:
+        return None
+    groups = [header[:1], header[1:2], header[2:4], header[4:6], header[6:8], header[8:]]
+    centers = [
+        (group[0].left + group[-1].left + group[-1].width) / 2
+        for group in groups
+    ]
+    return tuple(
+        (a + b) / 2 for a, b in zip(centers, centers[1:], strict=False)
+    )
+
+
+def _cells_match_columns(row: list[OCRWord], boundaries: tuple[float, ...]) -> bool:
+    if len(row) < 6:
+        return False
+    # Require the entire description and each numeric word's center to be in
+    # its corresponding independently labelled column. No fuzzy cell repair.
+    if row[-6].left + row[-6].width > boundaries[0]:
+        return False
+    for index, word in enumerate(row[-5:]):
+        center = word.left + word.width / 2
+        if center < boundaries[index]:
+            return False
+        if index + 1 < len(boundaries) and center >= boundaries[index + 1]:
+            return False
+    return True
+
+
 @dataclass(frozen=True, slots=True)
 class TableObservation:
     status: Literal["corroborated", "unsupported", "conflict", "low_confidence"]
@@ -260,6 +291,8 @@ def observe_line_table(
     candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
 ) -> TableObservation:
     """Narrow MVP format: one complete labelled LTR table, no cross-page inference."""
+    if len(pages) != 1:
+        return TableObservation("unsupported")
     headers: list[tuple[OCRPage, list[OCRWord]]] = []
     for page in pages:
         headers.extend((page, row) for row in _lines(page) if _label(_text(row)) in _TABLE_HEADERS)
@@ -282,6 +315,9 @@ def observe_line_table(
             break
         data.append(row)
     if not boundary or not data or not all(_left_to_right(row) for row in [header, *data]):
+        return TableObservation("unsupported")
+    boundaries = _header_boundaries(header)
+    if boundaries is None or not all(_cells_match_columns(row, boundaries) for row in data):
         return TableObservation("unsupported")
     if any(word.confidence < min_confidence for row in [header, *data] for word in row):
         return TableObservation("low_confidence")

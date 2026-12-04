@@ -1,5 +1,6 @@
 import asyncio
 import json
+from dataclasses import replace
 from io import BytesIO
 
 import pytest
@@ -46,10 +47,25 @@ def rows() -> list[str]:
 
 def observed(lines: list[str] | None = None, *, confidence: float = 95) -> OCRPage:
     words = []
+    in_table = False
     for line, row in enumerate(rows() if lines is None else lines, 1):
-        for index, word in enumerate(row.split(), 1):
+        tokens = row.split()
+        if row.startswith("Description "):
+            in_table = True
+            positions = [30, 260, 360, 400, 500, 550, 680, 720, 840, 880]
+            width = 35
+        elif in_table and not row.startswith("Subtotal:") and len(tokens) >= 6:
+            positions = [30 + i * 60 for i in range(len(tokens) - 5)]
+            positions += [260, 380, 525, 700, 860]
+            width = 50
+        else:
+            if row.startswith("Subtotal:"):
+                in_table = False
+            positions = [index * 60 for index in range(1, len(tokens) + 1)]
+            width = 50
+        for index, (word, left) in enumerate(zip(tokens, positions, strict=True), 1):
             words.append(OCRWord(
-                word, 1, 1, line, index, index * 60, line * 30, 50, 20, confidence,
+                word, 1, 1, line, index, left, line * 30, width, 20, confidence,
             ))
     return OCRPage(0, 1000, 800, tuple(words))
 
@@ -246,3 +262,18 @@ def test_retry_timeout_is_not_a_third_call() -> None:
     assert not result.assessment.r2_ready
     assert result.admitted_calls == 2
     assert result.retry_error == "PROVIDER_TIMEOUT"
+
+
+def test_table_rejects_numeric_word_in_wrong_column() -> None:
+    source = observed()
+    shifted = replace(source, words=tuple(
+        replace(word, left=145, width=10) if word.line == 3 and word.number == 3 else word
+        for word in source.words
+    ))
+    assert not assess_reliability(candidate(), (shifted,), min_confidence=80).r2_ready
+
+
+def test_multi_page_table_requires_manual_review_until_supported() -> None:
+    source = observed()
+    second = OCRPage(1, 1000, 800, ())
+    assert not assess_reliability(candidate(), (source, second), min_confidence=80).r2_ready
