@@ -160,7 +160,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 7 — Saqr Character
 
-[7.02–7.05 runtime work package](tasks/7.02-7.05-saqr-character.md) — Validating. 7.01 approved final clay artwork and P1 voice/talking remain open.
+[7.02–7.05 runtime work package](tasks/7.02-7.05-saqr-character.md) — Validating ([#57](https://github.com/Roxyh-code/saqr/pull/57)). 7.01 approved final clay artwork and P1 voice/talking remain open.
 - [ ] 7.01 Character Artwork & Asset Preparation (P0)
 - [ ] 7.02 Reusable Saqr Component (P0)
 - [ ] 7.03 Four Base Moods & Transitions (P0)
