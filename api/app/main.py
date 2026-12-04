@@ -114,7 +114,7 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
         status_code=500,
         content={
             "error": {
-                "code": "INTERNAL_ERROR",
+                "code": INTERNAL_ERROR,
                 "message": "The request could not be completed.",
                 "request_id": request_id,
             }
