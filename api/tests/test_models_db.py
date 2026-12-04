@@ -745,7 +745,8 @@ def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
     from fastapi.testclient import TestClient
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from app.main import app as saqr_app, request_id_middleware
+    from app.main import app as saqr_app
+    from app.main import request_id_middleware
 
     bounded_app = FastAPI()
     bounded_app.add_exception_handler(
