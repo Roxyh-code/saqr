@@ -64,13 +64,15 @@ class LLMRequest:
     schema_version: str
     timeout_seconds: float
     max_output_tokens: int
+    text_context: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if (
             not self.model.strip()
             or not self.prompt_version.strip()
             or not self.schema_version.strip()
-            or not self.pages
+            or bool(self.pages) == (self.text_context is not None)
+            or (self.text_context is not None and not self.text_context.strip())
             or any(page.index != i for i, page in enumerate(self.pages))
             or isinstance(self.timeout_seconds, bool)
             or not math.isfinite(self.timeout_seconds)
@@ -78,7 +80,7 @@ class LLMRequest:
             or type(self.max_output_tokens) is not int
             or self.max_output_tokens <= 0
         ):
-            raise ValueError("Invalid extraction request or budget")
+            raise ValueError("Invalid model request input or budget")
 
 
 @dataclass(frozen=True, slots=True)

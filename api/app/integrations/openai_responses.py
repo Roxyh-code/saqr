@@ -67,18 +67,22 @@ class OpenAIResponsesTransport:
         self._client = client
 
     async def complete(self, request: LLMRequest) -> LLMReply:
-        images = [{
+        content = [{
             "type": "input_image",
             "image_url": f"data:{page.mime_type};base64,"
             + base64.b64encode(page.content).decode("ascii"),
             "detail": "high",
         } for page in request.pages]
+        if request.text_context is not None:
+            content = [{"type": "input_text", "text": request.text_context}]
         payload = {
             "model": request.model,
             "instructions": request.instructions,
-            "input": [{"role": "user", "content": images}],
+            "input": [{"role": "user", "content": content}],
             "text": {"format": {
-                "type": "json_schema", "name": "invoice_extraction",
+                "type": "json_schema",
+                "name": "investigator_decision" if request.text_context is not None
+                else "invoice_extraction",
                 "strict": True, "schema": request.schema,
             }},
             "max_output_tokens": request.max_output_tokens,
