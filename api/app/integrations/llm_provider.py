@@ -9,6 +9,7 @@ from typing import Literal, Protocol
 ErrorCode = Literal[
     "PROVIDER_TIMEOUT",
     "PROVIDER_UNAVAILABLE",
+    "RATE_LIMITED",
     "PROVIDER_REFUSED",
     "INCOMPLETE_OUTPUT",
     "INVALID_OUTPUT",
@@ -127,6 +128,8 @@ class LLMAdapter:
         try:
             async with asyncio.timeout(request.timeout_seconds):
                 reply = await self._transport.complete(request)
+        except LLMError:
+            raise
         except TimeoutError:
             raise LLMError("PROVIDER_TIMEOUT") from None
         except Exception:
