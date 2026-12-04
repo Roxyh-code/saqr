@@ -184,7 +184,15 @@ def observe_fields(
     ):
         raise ValueError("Invalid alignment input or confidence threshold")
     result: list[FieldObservation] = []
-    lines = [(page, row) for page in pages for row in _lines(page)]
+    # A recognized table header describes column roles, not observed invoice values.
+    # In particular its trailing "VAT amount" is not a second invoice VAT total.
+    # Keep these same header rows available to observe_line_table; only exclude
+    # exact whole-header matches here. Unrecognized or actual conflicting rows
+    # still count, including low-confidence and nonmatching values.
+    lines = [
+        (page, row) for page in pages for row in _lines(page)
+        if _label(_text(row)) not in _TABLE_HEADERS
+    ]
     for target in _targets(candidate):
         labels = {_label(label) for label in target.labels}
         occurrences: list[tuple[OCRPage, list[OCRWord], float]] = []

@@ -81,6 +81,43 @@ def test_faithfully_wrong_vat_is_eligible_for_r2_without_repair() -> None:
     assert not any(box.field_key == "supplier.trn" for box in result.boxes)
 
 
+@pytest.mark.parametrize("label", ["VAT total:", "VAT amount:"])
+@pytest.mark.parametrize("header_qty", ["Quantity", "Qty"])
+def test_table_header_is_not_an_invoice_total(label: str, header_qty: str) -> None:
+    lines = rows()
+    lines[1] = lines[1].replace("Quantity", header_qty)
+    lines[4] = f"{label} AED 7.00"
+    result = assess_reliability(candidate(), (observed(lines),), min_confidence=80)
+    assert result.r2_ready
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "corroborated"
+    assert vat.box is not None
+    assert vat.box.y == pytest.approx(150 / 800)
+
+
+def test_header_alone_cannot_confirm_or_supply_invoice_vat() -> None:
+    lines = rows()
+    del lines[4]
+    result = assess_reliability(candidate(), (observed(lines),), min_confidence=80)
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "not_observed"
+    assert vat.box is None
+    assert not result.r2_ready
+    assert not result.can_reread
+
+
+@pytest.mark.parametrize("extra", ["VAT total: AED 7.00", "VAT amount: AED 7.50"])
+def test_real_duplicate_vat_occurrences_still_block_confirmation(extra: str) -> None:
+    result = assess_reliability(
+        candidate(), (observed(rows() + [extra]),), min_confidence=80,
+    )
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "ambiguous"
+    assert vat.box is None
+    assert not result.r2_ready
+    assert not result.can_reread
+
+
 def test_conflicting_label_occurrences_never_confirm_a_value() -> None:
     result = assess_reliability(
         candidate(), (observed(rows() + ["VAT total: AED 7.50"]),), min_confidence=80,
