@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import BATCH_LIMIT_REACHED, INTERNAL_ERROR, ApiError
@@ -18,6 +19,16 @@ from app.services.batch_capacity import lock_batch_for_invoice_addition
 from app.services.private_storage import PrivateFileStorage
 from app.services.upload_files import PreparedInvoiceUpload, prepare_invoice_upload
 
+# A request may contain up to the configured batch cap, with every file at the
+# configured per-file limit. Reserve bounded multipart overhead for part headers.
+_UPLOAD_SETTINGS = get_settings()
+_MULTIPART_OVERHEAD_PER_PART_BYTES = 64 * 1024
+_MAX_INVOICE_UPLOAD_BODY_BYTES = (
+    _UPLOAD_SETTINGS.max_batch_invoices
+    * (_UPLOAD_SETTINGS.max_upload_bytes + _MULTIPART_OVERHEAD_PER_PART_BYTES)
+    + _MULTIPART_OVERHEAD_PER_PART_BYTES
+)
+
 router = APIRouter(tags=["batches"])
 
 
@@ -25,6 +36,12 @@ router = APIRouter(tags=["batches"])
     "/{batch_id}/invoices",
     response_model=InvoiceUploadReceipt,
     status_code=status.HTTP_202_ACCEPTED,
+    max_body_size=_MAX_INVOICE_UPLOAD_BODY_BYTES,
+    form_limits={
+        "max_files": _UPLOAD_SETTINGS.max_batch_invoices,
+        "max_fields": 0,
+        "max_part_size": 1024,
+    },
 )
 async def upload_invoices(
     batch_id: uuid.UUID,
@@ -59,37 +76,44 @@ async def upload_invoices(
             )
 
         response_items: list[UploadedInvoice] = []
-        with session.begin():
-            batch = lock_batch_for_invoice_addition(session, batch_id, len(prepared))
 
-            for item in prepared:
-                invoice = Invoice(
-                    batch_id=batch_id,
-                    original_filename=item.filename,
-                    mime_type=item.mime_type,
-                    size_bytes=item.size_bytes,
-                    status=InvoiceStatus.UPLOADED,
-                )
-                session.add(invoice)
-                session.flush()
-                response_items.append(UploadedInvoice(id=invoice.id, status=invoice.status))
+        def persist_uploads() -> None:
+            with session.begin():
+                batch = lock_batch_for_invoice_addition(session, batch_id, len(prepared))
 
-                for page in item.pages:
-                    storage.promote(page.staged_path, page.file_key)
-                    promoted_keys.append(page.file_key)
-                    session.add(
-                        InvoicePage(
-                            invoice_id=invoice.id,
-                            page_index=page.page_index,
-                            width_px=page.width_px,
-                            height_px=page.height_px,
-                            file_key=page.file_key,
-                            mime_type=page.mime_type,
-                        )
+                for item in prepared:
+                    invoice = Invoice(
+                        batch_id=batch_id,
+                        original_filename=item.filename,
+                        mime_type=item.mime_type,
+                        size_bytes=item.size_bytes,
+                        status=InvoiceStatus.UPLOADED,
+                    )
+                    session.add(invoice)
+                    session.flush()
+                    response_items.append(
+                        UploadedInvoice(id=invoice.id, status=invoice.status)
                     )
 
-            batch.status = BatchStatus.PROCESSING
-            session.flush()
+                    for page in item.pages:
+                        storage.promote(page.staged_path, page.file_key)
+                        promoted_keys.append(page.file_key)
+                        session.add(
+                            InvoicePage(
+                                invoice_id=invoice.id,
+                                page_index=page.page_index,
+                                width_px=page.width_px,
+                                height_px=page.height_px,
+                                file_key=page.file_key,
+                                mime_type=page.mime_type,
+                            )
+                        )
+
+                batch.status = BatchStatus.PROCESSING
+                session.flush()
+
+        # SQLAlchemy's synchronous Session must not block the ASGI event loop.
+        await run_in_threadpool(persist_uploads)
 
         return InvoiceUploadReceipt(
             batch_id=batch_id,
