@@ -7,7 +7,7 @@
 - Allow only explicitly supported image and PDF MIME types.
 - Validate file signatures/content; do not trust filename extensions or client-provided MIME type alone.
 - Enforce the 20-invoice batch cap plus configurable per-file byte/page limits.
-- The source PRD does not specify exact file-size/page limits; select and document them before demo.
+- Current engineering defaults are 20 MiB/file and 30 PDF pages; canonical page rendering is bounded to 20 megapixels/page to limit decompression/render memory. The product brief did not define these operational limits.
 - Generate server-side storage names. Never use untrusted filenames as paths.
 - Store uploaded files outside the public web root.
 - Resize phone images on-device while preserving orientation and legible text; avoid compression that harms OCR quality.

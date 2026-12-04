@@ -68,6 +68,7 @@ B.05 requires operation identity and atomic uniqueness for retried mutations, at
 
 - JSON REST API under `/api/v1`.
 - Upload endpoints use `multipart/form-data`.
+- Invoice uploads allow repeated `files` parts, but the current backend limits the aggregate multipart request body to 20 MiB plus bounded encoding overhead, in addition to the 20 MiB per-file limit. Clients split larger file queues across multiple requests; the batch-level 20-invoice cap is enforced transactionally by PostgreSQL.
 - Other requests/responses use JSON.
 - Stable request/response DTOs; consistent error envelope.
 - Do not expose raw provider responses, stack traces or prompt contents in API errors.

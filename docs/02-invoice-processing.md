@@ -92,7 +92,7 @@ Task B.05 — proposed P0 acceptance, coordinate with backend and frontend owner
 - If camera permission is denied or the live camera is unsupported, show the `Camera blocked` recovery screen with re-enable guidance and a working upload alternative.
 - Resize raster images on-device while preserving readability and orientation.
 - Validate supported MIME types and file signatures on the server.
-- The product requirements do not specify maximum file bytes or PDF pages. Those limits must be selected and documented before the demo.
+- The product brief does not define maximum bytes/pages. The current engineering defaults are 20 MiB per file and 30 pages per PDF as recorded in [26](26-backend-execution-contract.md); revisit only through an explicit product decision.
 - Store files outside the public web root under server-generated storage names.
 
 ## Latency target and measurement
