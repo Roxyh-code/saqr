@@ -577,7 +577,7 @@ def test_invoice_upload_multipart_file_count_is_bounded() -> None:
 
     files = [
         ("files", (f"invoice-{index}.png", b"x", "image/png"))
-        for index in range(get_settings().max_batch_invoices + 1)
+        for index in range(get_settings().max_batch_invoices + 2)
     ]
     with TestClient(app) as http:
         response = http.post(f"/api/v1/batches/{uuid.uuid4()}/invoices", files=files)
@@ -586,6 +586,23 @@ def test_invoice_upload_multipart_file_count_is_bounded() -> None:
     assert response.json()["error"]["code"] == "REQUEST_VALIDATION_FAILED"
     assert response.json()["error"]["request_id"]
     assert response.headers["x-request-id"] == response.json()["error"]["request_id"]
+
+
+def test_invoice_upload_at_batch_cap_plus_one_returns_domain_conflict() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    files = [
+        ("files", (f"invoice-{index}.png", b"x", "image/png"))
+        for index in range(get_settings().max_batch_invoices + 1)
+    ]
+    with TestClient(app) as http:
+        response = http.post(f"/api/v1/batches/{uuid.uuid4()}/invoices", files=files)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "BATCH_LIMIT_REACHED"
+    assert response.json()["error"]["request_id"]
 
 
 def test_check_record_upload_multipart_file_count_is_bounded() -> None:
@@ -606,6 +623,25 @@ def test_check_record_upload_multipart_file_count_is_bounded() -> None:
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "REQUEST_VALIDATION_FAILED"
     assert response.json()["error"]["request_id"]
+
+
+def test_check_record_upload_rejects_extra_text_fields() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as http:
+        response = http.post(
+            f"/api/v1/invoices/{uuid.uuid4()}/check-records",
+            data=[
+                ("document_kind", "purchase_verification_record"),
+                ("unexpected", "not-allowed"),
+            ],
+            files={"file": ("proof.png", b"x", "image/png")},
+        )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "REQUEST_VALIDATION_FAILED"
 
 
 def test_upload_routes_declare_total_body_and_multipart_limits() -> None:
