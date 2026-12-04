@@ -1,8 +1,8 @@
 # I.03 — Invoice upload, private storage and page contract
 
 - Task IDs / owner / priority: I.03 / Ibrahim / P0
-- Status: Validating (request hardening and CheckRecord transaction fixes are committed on the review branch; the expanded regression suite must be rerun locally)
-- Base / working branch / PR: `main` @ `8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc` / `feat/i03-upload-private-storage` / not opened yet
+- Status: Ready for review (PR #13 is open and ready; local backend validation and all GitHub Actions checks passed)
+- Base / working branch / PR: `main` / `feat/i03-upload-private-storage` / [PR #13](https://github.com/ibrahimMohamed124/saqr/pull/13)
 - Last verified checkpoint: I.01 and I.02 merged in PR #12; PostgreSQL 17 + Alembic upgrade/check/downgrade tested locally by owner.
 
 ## Objective and references
@@ -62,8 +62,9 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 - [x] Implement upload, page storage/retrieval and separate CheckRecord endpoint
 - [x] Add file safety, rollback cleanup and PostgreSQL cap/concurrency integration tests
 - [x] Update API README, upload safety guidance and master task status
-- [ ] Run PostgreSQL integration/full backend checks and inspect the final diff
-- [ ] Open scoped PR and reconcile master status from actual GitHub state
+- [x] Run PostgreSQL 17 integration and full backend checks (49 tests passed; Ruff, mypy and Alembic upgrade/check passed)
+- [x] Open PR #13 and mark it ready for review
+- [ ] Complete final code review and merge PR
 
 ## Implementation notes
 
@@ -84,5 +85,5 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 - Health, metadata and upload focused tests: 20 passed.
 - PostgreSQL concurrency test `test_concurrent_uploads_cannot_exceed_batch_cap`: passed independently after changing the test to snapshot the Batch UUID before launching worker threads.
 - Previous pre-hardening baseline: full `uv run pytest -q -rs` reported 42 passed in 4.86 seconds. That result predates the current request-limit, transaction, worker-thread and CheckRecord PDF validation changes; it is not evidence for the current branch state.
-- Regression tests have been added for aggregate body-size rejection, invoice and CheckRecord multipart file/field caps, 21-file batch-limit response semantics, and CheckRecord refresh rollback. Run Ruff, Mypy, PostgreSQL 17 full pytest and Alembic checks on this updated branch. GitHub Actions and final diff review remain required before merge.
+- Regression tests cover aggregate body-size rejection, invoice and CheckRecord multipart file/field caps, 21-file batch-limit response semantics, and CheckRecord refresh rollback. Latest local verification on 2026-12-04: full pytest reported 49 passed; Ruff, mypy, Alembic upgrade and check passed. GitHub Actions on PR #13: all 5 checks passed. Final diff review remains required before merge.
 - Authentication/tenant authorization, retention/deletion policy, production object storage and general upload idempotency remain open decisions. The current private page endpoint is not authorization-protected; use synthetic data only.
