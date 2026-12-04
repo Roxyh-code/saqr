@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from "vitest";
+import { decodeInvoice, ContractError } from "@/lib/api/decode";
+import { createHttpApi } from "@/lib/api/http";
+import { overlaysForPage, findingPage, pageDimensionsMatch } from "@/lib/invoice-review";
+
+const page = (page_index: number) => ({ page_index, width_px: 800, height_px: 1000, mime_type: "image/png" });
+const box = { page: 1, x: .65, y: .38, width: .27, height: .055, field_key: "total_vat_fils" };
+const detail = () => ({
+  id: "invoice", batch_id: "batch", invoice_number: "DEMO-003", status: "READY",
+  pages: [page(0), page(1)], extraction: null, saqr: null,
+  findings: [
+    { id: "vat", rule_id: "R2_VAT_ARITHMETIC", severity: "MEDIUM", status: "OPEN",
+      field_key: "total_vat_fils", message: "Review VAT", boxes: [box],
+      evidence: [{ label: "Recorded VAT", value: "AED 750.00" }] },
+    { id: "missing", rule_id: "R1_REQUIRED_DETAILS", severity: "HIGH", status: "OPEN",
+      field_key: "supplier.trn", message: "Missing TRN", boxes: [] },
+    { id: "accepted", rule_id: "R2_VAT_ARITHMETIC", severity: "HIGH", status: "ACCEPTED",
+      field_key: "total_vat_fils", message: "Reviewed", boxes: [box] },
+  ],
+});
+
+describe("invoice review geometry", () => {
+  it("locates only confirmed open findings on their canonical page", () => {
+    const invoice = decodeInvoice(detail());
+    expect(overlaysForPage(invoice, 0)).toEqual([]);
+    expect(overlaysForPage(invoice, 1).map(item => item.finding.id)).toEqual(["vat"]);
+    expect(findingPage(invoice.findings[0])).toBe(1);
+    expect(findingPage(invoice.findings[1])).toBeNull();
+    expect(findingPage(invoice.findings[2])).toBeNull();
+    expect(pageDimensionsMatch(invoice.pages![1], 800, 1000)).toBe(true);
+    expect(pageDimensionsMatch(invoice.pages![1], 1000, 800)).toBe(false);
+  });
+  it("drops out-of-page and conflicting field boxes while retaining textual findings", () => {
+    const input = detail();
+    input.findings[0].boxes = [{ ...box, page: 2 }, { ...box, field_key: "supplier.trn" }, { ...box, x: .9 }];
+    const invoice = decodeInvoice(input);
+    expect(invoice.findings[0].boxes).toEqual([]);
+    expect(invoice.findings[0].message).toBe("Review VAT");
+    expect(invoice.findings[0].evidence).toEqual([{ label: "Recorded VAT", value: "AED 750.00" }]);
+  });
+  it.each(["index", "size", "mime", "duplicate"] as const)("rejects invalid %s metadata", mode => {
+    const input = detail();
+    if (mode === "index") input.pages[1].page_index = 3;
+    if (mode === "size") input.pages[0].width_px = 0;
+    if (mode === "mime") input.pages[0].mime_type = "image/svg+xml";
+    if (mode === "duplicate") input.findings[1].id = input.findings[0].id;
+    expect(() => decodeInvoice(input)).toThrow(ContractError);
+  });
+});
+
+describe("private raster transport", () => {
+  it("fetches only the requested private page route without redirects", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array([137,80,78,71,13,10,26,10]), { headers: { "Content-Type": "image/png" } }));
+    const api = createHttpApi("https://example.invalid/api/v1", fetcher);
+    const result = await api.getInvoicePage("a/b", 1);
+    expect(result.type).toBe("image/png");
+    expect(fetcher).toHaveBeenCalledWith("https://example.invalid/api/v1/invoices/a%2Fb/pages/1", expect.objectContaining({ cache: "no-store", redirect: "error" }));
+  });
+  it.each(["image/svg+xml", "application/pdf", "text/html"])("rejects non-raster %s", async mime => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("not a raster", { headers: { "Content-Type": mime } }));
+    await expect(createHttpApi("https://example.invalid", fetcher).getInvoicePage("invoice", 0)).rejects.toBeInstanceOf(ContractError);
+  });
+  it("rejects oversized declared content before decoding", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("x", { headers: { "Content-Type": "image/png", "Content-Length": "20971521" } }));
+    await expect(createHttpApi("https://example.invalid", fetcher).getInvoicePage("invoice", 0)).rejects.toBeInstanceOf(ContractError);
+  });
+});
