@@ -19,7 +19,9 @@ test("welcome, risk tile and invoice callout follow deterministic moods", async 
   await expect(page.getByRole("heading", { name: "Saqr says" })).toBeVisible();
   await expect(art).toHaveAttribute("data-mood", "suspicious");
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(art.locator(".saqr-body-motion")).toHaveCSS("animation-name", "saqr-inspect-lean");
   await expect(art.locator(".saqr-suspicious-head")).toHaveCSS("animation-name", "saqr-scrutinize");
+  await expect(art.locator(".saqr-risk-mark")).toHaveCSS("animation-name", "saqr-question");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => art.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.getByRole("heading", { name: "How Saqr checked" })).toHaveCount(0);
