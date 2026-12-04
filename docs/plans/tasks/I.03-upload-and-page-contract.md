@@ -1,7 +1,7 @@
 # I.03 — Invoice upload, private storage and page contract
 
 - Task IDs / owner / priority: I.03 / Ibrahim / P0
-- Status: Validating (the initial implementation passed 42 tests; multipart/body limits, CheckRecord atomicity and added regression tests are now being revalidated)
+- Status: Validating (request hardening and CheckRecord transaction fixes are committed on the review branch; the expanded regression suite must be rerun locally)
 - Base / working branch / PR: `main` @ `8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc` / `feat/i03-upload-private-storage` / not opened yet
 - Last verified checkpoint: I.01 and I.02 merged in PR #12; PostgreSQL 17 + Alembic upgrade/check/downgrade tested locally by owner.
 
@@ -69,7 +69,7 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 
 - `POST /api/v1/batches/{batch_id}/invoices` accepts repeated multipart `files` fields, but caps the aggregate request body at 20 MiB plus bounded multipart overhead so a single oversized file cannot be spooled to temporary storage without bound. Larger queues are split across requests. Multipart file/field counts are limited before route execution. It stages and validates all files before taking the Batch row lock. The transaction calls the shared `lock_batch_for_invoice_addition` service, which locks the Batch with `SELECT FOR UPDATE`, counts existing invoices and returns the locked Batch before Invoice/InvoicePage rows are persisted. Canonical page images are PNG at 144 DPI for PDF pages; raster EXIF orientation is applied before dimensions are stored. Synchronous SQLAlchemy operations and file promotion run in a worker thread, not on the ASGI event loop.
 - `GET /api/v1/invoices/{invoice_id}/pages/{page_index}` serves canonical page bytes with private/no-store headers. `POST /api/v1/invoices/{invoice_id}/check-records` stores a separate supporting document and metadata. Its row flush, file promotion, refresh and receipt construction happen within one transaction; a failure rolls back the row and removes the promoted file. Supporting PDFs are page-count checked and each page is rendered at the bounded canonical scale to reject unreadable pages. Storage keys are UUID-derived, paths remain server-side, staged writes are removed on validation/transaction failure, and configured public web-root storage is rejected.
-- The PDF render path checks page dimensions before allocating its bitmap. Raster uploads reject animated WebP rather than silently using one frame. The 20-megapixel canonical-page ceiling is an implementation resource guard, not a VAT/product rule.
+- The invoice PDF render path and CheckRecord PDF validation check page dimensions before allocating each bitmap. CheckRecord PDFs are rendered page-by-page at the bounded 144 DPI scale to verify page content without storing derived page images. Raster uploads reject animated WebP rather than silently using one frame. The 20-megapixel ceiling is an implementation resource guard, not a VAT/product rule.
 - Authentication, client/tenant authorization, retention/deletion, object storage and general upload idempotency remain explicit non-goals/open decisions. Current private retrieval is a non-public API route but is not authorization-protected; use synthetic data only.
 
 ## Validation and handoff
@@ -83,6 +83,6 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 - `tests/test_upload_files.py`: 13 passed.
 - Health, metadata and upload focused tests: 20 passed.
 - PostgreSQL concurrency test `test_concurrent_uploads_cannot_exceed_batch_cap`: passed independently after changing the test to snapshot the Batch UUID before launching worker threads.
-- Previous pre-hardening baseline: full `uv run pytest -q -rs` reported 42 passed in 4.86 seconds. This result does not cover the subsequent multipart/body-limit and CheckRecord transaction changes; rerun the full suite before marking I.03 ready.
-- Regression tests have been added for aggregate body-size rejection, invoice and CheckRecord multipart file/field caps, 21-file batch-limit response semantics, and CheckRecord refresh rollback. They have not yet been executed against the updated branch. GitHub Actions and final diff review remain required before merge.
+- Previous pre-hardening baseline: full `uv run pytest -q -rs` reported 42 passed in 4.86 seconds. That result predates the current request-limit, transaction, worker-thread and CheckRecord PDF validation changes; it is not evidence for the current branch state.
+- Regression tests have been added for aggregate body-size rejection, invoice and CheckRecord multipart file/field caps, 21-file batch-limit response semantics, and CheckRecord refresh rollback. Run Ruff, Mypy, PostgreSQL 17 full pytest and Alembic checks on this updated branch. GitHub Actions and final diff review remain required before merge.
 - Authentication/tenant authorization, retention/deletion policy, production object storage and general upload idempotency remain open decisions. The current private page endpoint is not authorization-protected; use synthetic data only.
