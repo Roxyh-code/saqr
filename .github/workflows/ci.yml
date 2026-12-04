@@ -21,13 +21,27 @@ jobs:
     name: Backend · Python 3.12
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: saqr_test
+          POSTGRES_USER: saqr
+          POSTGRES_PASSWORD: saqr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saqr -d saqr_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: api
     env:
       APP_ENV: test
       WEB_ORIGIN: http://localhost:3000
-      DATABASE_URL: sqlite:///./data/ci.db
+      DATABASE_URL: postgresql+psycopg://saqr:saqr_test@localhost:5432/saqr_test
       UPLOAD_DIR: ./data/uploads
       MAX_BATCH_INVOICES: "20"
       LLM_PROVIDER: mock
@@ -52,6 +66,14 @@ jobs:
 
       - name: Install locked dependencies
         run: uv sync --locked --group dev
+
+      - name: Verify Alembic migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic current
 
       - name: Lint Python
         run: uv run ruff check .

@@ -84,12 +84,15 @@ Task B.05 — proposed P0 acceptance, coordinate with backend and frontend owner
 ## Upload constraints
 
 - Maximum 20 invoices per batch.
+- Starting API defaults: 20 MiB per uploaded file and 30 pages per PDF; allow PDF, JPEG, PNG and WebP after MIME and signature/content validation.
+- One uploaded file represents one invoice. A multipage PDF is one invoice; a PDF containing multiple invoices must be split by the user.
+- R3 supporting check-record documents are uploaded separately through POST /invoices/{invoice_id}/check-records; they are not extracted as a field from the invoice. See [26 — Backend execution contract](26-backend-execution-contract.md).
 - Support phone camera images and PDF uploads.
 - Live viewfinder is the demo preference; keep PDF upload visible on the scan screen.
 - If camera permission is denied or the live camera is unsupported, show the `Camera blocked` recovery screen with re-enable guidance and a working upload alternative.
 - Resize raster images on-device while preserving readability and orientation.
 - Validate supported MIME types and file signatures on the server.
-- The product requirements do not specify maximum file bytes or PDF pages. Those limits must be selected and documented before the demo.
+- The product brief does not define maximum bytes/pages. The current engineering defaults are 20 MiB per file and 30 pages per PDF as recorded in [26](26-backend-execution-contract.md); revisit only through an explicit product decision.
 - Store files outside the public web root under server-generated storage names.
 
 ## Latency target and measurement

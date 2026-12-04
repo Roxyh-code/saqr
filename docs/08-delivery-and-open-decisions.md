@@ -64,26 +64,30 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 | Exact legal meaning of R1–R4 | Technical labels do not define complete legal rules; threshold, evidence, fields, exceptions, effective dates and severity require authority-text interpretation | Product/legal owner confirms exact source and cases; engineering encodes an approved versioned ruleset |
 | LLM provider/model | Must support vision, structured output and tool calls with acceptable latency/cost | Select one provider and benchmark representative English/Arabic photos |
 | Arabic OCR quality | Tesseract coordinates may fail on mixed-direction layouts or low-quality photos | Evaluate bilingual fixtures; decide whether cloud OCR fallback is needed |
-| Image/PDF limits | 20 invoices is specified, but bytes/pages/accepted detail are not | Set upload byte/page limits and supported MIME types |
+| Image/PDF limits | Backend implements upload limits and canonical PNG pages; frontend queue/decoder limits must agree | Reconcile aggregate multipart request limit, per-file/page limits and supported MIME types with the live frontend; see API README and [26](26-backend-execution-contract.md) |
 | Authentication and tenant isolation | Multiple businesses are described but login/ownership model is undefined | Keep demo scope explicit; design auth/isolation before customer use |
 | Retention and data residency | Invoices and client finance-contact details are sensitive business data | Agree storage region, retention/deletion and provider data handling before production |
 | Background-job durability | FastAPI background work can be lost on process restart | B.05 requires safe stale-work detection/failure/retry for demo; full durable queue remains a production decision |
 | Extraction reliability vs R2 | Incorrect source arithmetic may be rejected before R2 | Agree evidence policy and paired fixture acceptance in 04; do not infer legal tolerance |
 | Harness budgets and evidence schema | Provider limits, semantic slots and retry accounting need concrete contracts | Agree B.03/B.04 typed evidence schema, measured limits, shared retry ownership and concurrency before live use |
-| Idempotent mutation contract | Network retries and intentional duplicate invoices differ | Agree B.05 operation scope, key/fingerprint, conflict response, retention and retry semantics before integration |
+| Idempotent mutation contract | Network retries and intentional duplicate invoices differ | Agree B.05 operation scope, key/fingerprint, conflict response, retention and retry semantics for general mutations before integration; report-event idempotency is already defined in [26](26-backend-execution-contract.md) |
 | Duplicate matching policy | False positives create unnecessary exclusions or follow-up | Define candidate fields, score threshold, fixtures and cautious “possible duplicate” language |
 | At-risk override semantics | Several findings can exist on one invoice | Confirm invoice-level contribution rule: remains at risk while any open HIGH/MEDIUM finding exists |
 | Client finance-contact validation | The new `contact_name`, `contact_whatsapp` and `contact_email` fields need a safe UX and normalization policy | Decide required/optional fields, accepted phone format/country handling, email validation and behaviour when a channel is absent |
-| Report generation contract | The paths/statuses are defined, but frontend currently requests one language and decodes one report while the candidate backend example returns both languages | Agree request/response shape, per-language vs dual-language generation, idempotency/regeneration and OPENED/COPIED mutation before live integration |
+| Report generation contract | The paths/statuses are defined, but frontend currently requests one language and decodes one report while the candidate backend example returns both languages | Agree per-language vs dual-language generation, report-generation idempotency/regeneration and frontend DTOs before live integration; the OPENED/COPIED event payload and idempotency contract are defined in [26](26-backend-execution-contract.md) |
 | Camera fallback on target phones | The UI prototype uses `getUserMedia` with a scan line; some mobile browsers may behave inconsistently | Use the live viewfinder for the demo; validate on target phones and fall back to native `<input type="file" accept="image/*" capture="environment">` only if support is unreliable |
 | `ClientReport.body` composition | `SupplierNote` records remain separate child records, but the body composition is not settled | Decide whether the body contains only the client summary or also embeds supplier-note text. WhatsApp prefill uses `ClientReport.body` only; do not concatenate the notes a second time. Keep each note separately visible and copyable either way |
+
+## Resolved backend implementation decisions
+
+The following are no longer open schema questions: TRN-first supplier identity with conservative Arabic/English name fallback; R4 same-client cross-batch comparison with self-exclusion; R3's accepted-document-kind-derived input fact; provisional versioned rule fixtures; extracted VAT as risk principal with null preserved; missing DTO fields and lifecycle enums; private page retrieval, failed-only retry and the scoped, monotonic OPENED/COPIED report-event contract; upload byte/page/MIME rules; demo seed idempotency; PostgreSQL sessions, row locking and Alembic metadata. Normative details live in [26 — Backend execution contract](26-backend-execution-contract.md). Final legal interpretation and product-facing duplicate threshold wording remain approval gates.
 
 ## Known technical risks
 
 - Mixed Arabic/English extraction degrades with skew, blur, glare and low resolution.
 - OCR coordinate alignment can drift after client-side resize or PDF conversion; normalize against the exact page image rendered in the UI.
 - LLM responses can be slow or malformed; enforce strict schemas, timeouts, retry ceilings and safe templates.
-- SQLite is suitable for a single demo instance, not a production concurrency/access-control/backup solution.
+- PostgreSQL is the required database. A single API worker is an MVP background-task execution constraint, not a SQLite locking workaround.
 - `getUserMedia` may fail because of permissions, browser support or insecure hosting context; maintain an upload fallback.
 - Client contact data may be absent or malformed; never guess a destination and keep Copy usable.
 - Saqr animation must not hide uncertainty; mood visualizes deterministic status and is not a tax judgement.
@@ -99,6 +103,6 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 
 ## Design boundaries
 
-This documentation is an engineering reference, not legal/tax advice. It distinguishes approved product behaviour from proposed implementation details and unresolved decisions. The client is the report recipient; reports group eligible findings by supplier and contain forward-ready supplier notes; Saqr never contacts suppliers or sends automatically. Client-contact validation, the report-generation payload, OPENED/COPIED status mutations, report regeneration behaviour, WhatsApp prefill composition, camera fallback details, and exact legal interpretations of the VAT rules remain subject to explicit confirmation.
+This documentation is an engineering reference, not legal/tax advice. It distinguishes approved product behaviour from proposed implementation details and unresolved decisions. The client is the report recipient; reports group eligible findings by supplier and contain forward-ready supplier notes; Saqr never contacts suppliers or sends automatically. Client-contact validation, the report-generation payload and regeneration behaviour, WhatsApp prefill composition, camera fallback details, and exact legal interpretations of the VAT rules remain subject to explicit confirmation. OPENED/COPIED event persistence and idempotency are defined in [26](26-backend-execution-contract.md).
 
 A.01 establishes a provider-neutral candidate extraction boundary without selecting a provider/model. Evaluate representative redacted retail receipts and simplified tax invoices as well as synthetic A4 invoices in A.06; reading a receipt is not proof that it is a valid tax invoice. Do not apply full-invoice mandatory-field rules without the approved document-type applicability policy.

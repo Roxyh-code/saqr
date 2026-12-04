@@ -15,7 +15,7 @@ The system is split into six major areas:
 3. Deterministic domain modules (normalization, arithmetic, VAT rules, risk calculation, numeric guard).
 4. Bounded investigator agent and its read-only tools.
 5. Client-report generation (one report per batch and language, with supplier notes nested under the report).
-6. Persistence (SQLite/SQLAlchemy and private invoice file storage) plus external AI/OCR/voice integrations.
+6. Persistence (PostgreSQL/SQLAlchemy and private invoice file storage) plus external AI/OCR/voice integrations.
 
 The browser communicates with the API over HTTPS. Provider credentials stay on the server. The LLM client wrapper should centralize provider selection, request timeouts, bounded retries, and logging.
 
@@ -63,7 +63,7 @@ Use `api/` and `web/` as the working-directory roots for their respective tools 
 | Frontend | Next.js, TypeScript, Tailwind CSS | Current repository baseline; mobile web is sufficient for the demo |
 | Animation | Motion for React (`motion`) | Installed in the current web manifest; use for Saqr mood transitions if needed |
 | Backend | FastAPI, Pydantic, SQLAlchemy | Current repository dependency baseline; typed contracts and independently testable Python logic |
-| Demo database | SQLite | Proposed for hackathon speed; database and uploads must use persistent storage |
+| Database | PostgreSQL | Required for local development, CI and deployment; use persistent storage |
 | LLM | One provider wrapper supporting vision, structured output and tool calling | Provider intentionally configurable; inspect the actual adapter and selected provider before implementation |
 | OCR | Tesseract, `eng+ara`, word positions | Repository has an empty Tesseract adapter placeholder; verify implementation and installed language data before use |
 | Voice | ElevenLabs multilingual TTS | P1; repository has an adapter placeholder, not proof of a configured provider |
@@ -125,8 +125,8 @@ See [`02-invoice-processing.md`](02-invoice-processing.md) for the lifecycle, [`
 
 - Vercel: public HTTPS Next.js frontend.
 - Render/Railway/Fly: persistent FastAPI service with CORS limited to the deployed web origin.
-- SQLite: database file on a persistent disk/volume, not an ephemeral container filesystem.
+- PostgreSQL: persistent managed or container-backed database; configure through DATABASE_URL and apply Alembic migrations before serving traffic.
 - Invoice files: persistent upload volume for demo; private object storage is the proposed production direction.
 - LLM/OCR/TTS: invoked from backend only, with timeouts and usage limits.
 
-Deployment details and environment names are in [`07-quality-security-and-deployment.md`](07-quality-security-and-deployment.md).
+PostgreSQL is the only supported relational database. Session, migration and concurrency requirements are defined in [26 — Backend execution contract](26-backend-execution-contract.md). Deployment details are in [07](07-quality-security-and-deployment.md).
