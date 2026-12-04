@@ -84,12 +84,14 @@ async def upload_check_record(
     prepared: PreparedCheckRecordUpload | None = None
     promoted = False
     try:
-        prepared = await prepare_check_record_upload(
+        prepared_upload = await prepare_check_record_upload(
             file,
             storage,
             max_bytes=settings.max_upload_bytes,
             max_pages=settings.max_upload_pages,
         )
+        prepared = prepared_upload
+
         def persist_check_record() -> CheckRecordReceipt:
             nonlocal promoted
             with session.begin():
@@ -102,15 +104,15 @@ async def upload_check_record(
                     )
                 record = CheckRecord(
                     invoice_id=invoice_id,
-                    file_key=prepared.file_key,
-                    filename=prepared.filename,
-                    mime_type=prepared.mime_type,
-                    page_count=prepared.page_count,
+                    file_key=prepared_upload.file_key,
+                    filename=prepared_upload.filename,
+                    mime_type=prepared_upload.mime_type,
+                    page_count=prepared_upload.page_count,
                     document_kind=kind,
                 )
                 session.add(record)
                 session.flush()
-                storage.promote(prepared.staged_path, prepared.file_key)
+                storage.promote(prepared_upload.staged_path, prepared_upload.file_key)
                 promoted = True
                 # Keep refresh/serialization inside the transaction. If either fails,
                 # the DB row rolls back and the promoted file is removed by the caller.
