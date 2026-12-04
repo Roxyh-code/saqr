@@ -132,7 +132,8 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 
 - Store boxes in normalized page coordinates: `x`, `y`, `width`, `height` each relative to the page, in the 0.0–1.0 range.
 - Include `page` index and `field_key` with each box.
-- For PDFs, use one consistent page-rendering strategy; OCR and UI overlay must use matching page dimensions.
+- Camera captures, selected photos and uploaded PDFs must all use the same canonical-page viewer and field-overlay contract. The live viewfinder scan guide is decorative, not a detected issue. After extraction and deterministic checking, the invoice detail screen displays confirmed findings on the exact stored canonical page, including navigation to a finding's page on multi-page invoices. No input-source-specific overlay pipeline.
+- For PDFs, use one consistent page-rendering strategy; OCR and UI overlay must use matching page dimensions. I.03 owns canonical page conversion/storage; A.02 produces field geometry; 6.02–6.03 render the viewer and overlays. A missing field has no source position; do not draw an invented box.
 - Normalize candidate text before matching: Unicode normalization, digit conversion, whitespace collapse and punctuation cleanup. Preserve the original displayed value.
 - If the match is partial, ambiguous, multiple, or below configured confidence, return no box. The textual finding remains visible.
 

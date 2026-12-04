@@ -202,57 +202,53 @@ function ScanSession({ batch }: { batch: Batch }) {
 
   const header = <><SkipLink label="Skip to main content" /><BackHeader href="/clients" backLabel="Back to clients" title="Saqr." eyebrow="Invoice batch" tone={blocked ? "light" : "dark"} onBack={guardLeave} /></>;
 
-  if (blocked) {
-    const reason = cameraState.phase === "blocked" ? cameraState.reason : "paused";
-    return (
-      <AppShell header={header}>
+  // Keep native input elements mounted across camera permission and visibility changes.
+  // A file dialog may still be open when the camera transitions to its fallback UI.
+  return (
+    <AppShell header={header} variant={blocked ? "standard" : "camera"}>
+      {fileInputs}
+      {blocked ? (
         <section className="grid min-w-0 content-start gap-5">
-          <BlockedMessage reason={reason} />
+          <BlockedMessage reason={cameraState.phase === "blocked" ? cameraState.reason : "paused"} />
           <div className="grid gap-2">
             <PrimaryCTA disabled={editingLocked} onClick={retryCamera}>Try again</PrimaryCTA>
             <Button variant="secondary" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()}>Take photo instead</Button>
             <Button variant="secondary" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()}>Choose files</Button>
           </div>
-          {fileInputs}
           {captures}
         </section>
-      </AppShell>
-    );
-  }
-
-  return (
-    <AppShell header={header} variant="camera">
-      <div className="min-w-0 bg-camera text-primary-foreground">
-        <div className="saqr-camera-controls grid min-w-0 gap-3 py-4">
-          <h1 className="text-title font-extrabold">Scan invoices</h1>
-          <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-label font-bold text-accent-soft">VAT at risk</p>
-              <p className="break-words text-number font-extrabold tabular-nums">{formatMoney(batch.vat_at_risk_fils)}</p>
+      ) : (
+        <div className="min-w-0 bg-camera text-primary-foreground">
+          <div className="saqr-camera-controls grid min-w-0 gap-3 py-4">
+            <h1 className="text-title font-extrabold">Scan invoices</h1>
+            <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-label font-bold text-accent-soft">VAT at risk</p>
+                <p className="break-words text-number font-extrabold tabular-nums">{formatMoney(batch.vat_at_risk_fils)}</p>
+              </div>
+              <p className="text-support font-bold tabular-nums">{batch.progress.total + files.length}/{MAX_BATCH_INVOICES}</p>
             </div>
-            <p className="text-support font-bold tabular-nums">{batch.progress.total + files.length}/{MAX_BATCH_INVOICES}</p>
+          </div>
+          <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
+            <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
+            {cameraState.phase === "live" ? <ScanGuide /> : (
+              <div className="absolute inset-0 grid place-items-center p-5">
+                <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
+              </div>
+            )}
+          </div>
+          <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
+            <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
+            <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
+              <span aria-hidden="true" className="size-14 rounded-pill bg-primary-foreground" />
+            </IconButton>
+            <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
+          </div>
+          <div className="saqr-camera-sheet grid min-w-0 gap-4 bg-background text-foreground">
+            {captures}
           </div>
         </div>
-        <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
-          <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
-          {cameraState.phase === "live" ? <ScanGuide /> : (
-            <div className="absolute inset-0 grid place-items-center p-5">
-              <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
-            </div>
-          )}
-        </div>
-        <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
-          <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
-          <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
-            <span aria-hidden="true" className="size-14 rounded-pill bg-primary-foreground" />
-          </IconButton>
-          <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
-        </div>
-        <div className="saqr-camera-sheet grid min-w-0 gap-4 bg-background text-foreground">
-          {fileInputs}
-          {captures}
-        </div>
-      </div>
+      )}
     </AppShell>
   );
 }
