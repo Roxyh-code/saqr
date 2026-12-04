@@ -187,3 +187,5 @@ Don't:
 2. **Screenshots:** attach 390×844 and 320px screenshots to the PR.
 3. **Manual:** edges on the gutter, one primary action, status has words, focus visible, 44px targets, text zoom 200% scrolls without overlap, RTL mirrored arrows.
 4. Record results in the task plan. Green CI is not visual approval; the human owner approves the look.
+
+Phase 7 implementation: separate 80px risk tile character column and 72px checked-line callout, with reduced-motion-safe provisional SVG poses. See [task plan](plans/tasks/7.02-7.05-saqr-character.md).

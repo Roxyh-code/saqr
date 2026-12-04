@@ -13,6 +13,8 @@ import { PrimaryCTALink } from "@/components/ui/PrimaryCTA";
 import { Skeleton } from "@/components/ui/Loading";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Saqr } from "@/components/saqr/Saqr";
+import { batchMood } from "@/lib/saqr-mood";
 import { getBrowserApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/http";
 import { batchQuery, queryKeys } from "@/lib/api/queries";
@@ -149,7 +151,10 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
                   <span className="text-title font-bold text-accent-soft" aria-hidden="true">AED</span>
                   <span className="min-w-0 break-all text-metric font-extrabold tabular-nums" aria-hidden="true">{formatMoney(batch.vat_at_risk_fils).replace("AED", "").trim()}</span>
                 </div>
-                <p role="status" className="flex w-fit max-w-full items-center gap-2 rounded-pill bg-white/10 px-3 py-2 text-label font-bold"><span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-gold" />{phaseLabels[view.phase]}</p>
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_80px] items-center gap-2">
+                  <p role="status" className="flex w-fit max-w-full items-center gap-2 rounded-pill bg-white/10 px-3 py-2 text-label font-bold"><span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-gold" />{phaseLabels[view.phase]}</p>
+                  <Saqr mood={batchMood(batch)} size={80} />
+                </div>
                 {view.unknownRiskAmount && <p className="text-support text-accent-soft">{view.unquantified === null ? "Some flagged invoices have unknown VAT amounts." : `${view.unquantified} flagged invoice${view.unquantified === 1 ? "" : "s"} with unquantified VAT.`}</p>}
                 {view.terminal && (batch.progress.manual_review + batch.progress.failed > 0) && <p className="text-support text-accent-soft">Review and failed invoices are not confirmed clear.</p>}
               </section>

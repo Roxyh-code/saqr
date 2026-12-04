@@ -57,14 +57,27 @@ for (const width of AUDIT_WIDTHS) {
 
 for (const width of AUDIT_WIDTHS) {
   test(`layout audit invoice detail at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000);
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.getByRole("button", { name: "Try demo batch" }).click();
     await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
     await page.getByRole("link", { name: "Open DEMO-003" }).click();
+    await expect(page.getByRole("heading", { name: "Invoice detail" })).toBeVisible();
+    await expect(page.getByText("Page 1 of 2", { exact: true })).toBeVisible();
+    // Wait for the first raster to finish decoding before replacing its blob URL.
+    // A visible img alone is insufficient: it can still be opacity-0 during decode.
+    const firstPage = page.getByRole("img", { name: "Invoice page 1", exact: true });
+    await expect(firstPage).toHaveCSS("opacity", "1", { timeout: 15000 });
     await page.getByRole("button", { name: "Locate finding 1" }).click();
-    await expect(page.locator("[data-field-overlay]")).toHaveCount(1);
+    await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
+    const secondPage = page.getByRole("img", { name: "Invoice page 2", exact: true });
+    await expect(secondPage).toHaveCSS("opacity", "1", { timeout: 15000 });
+    const overlay = page.locator("[data-canonical-page='1']:visible [data-field-overlay]");
+    await expect(overlay).toHaveCount(1);
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveClass(/\bring-2\b/);
     await page.evaluate(async () => { await document.fonts.ready; });
     expect(await auditLayout(page)).toEqual([]);
   });

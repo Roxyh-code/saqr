@@ -175,3 +175,5 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 The product update explores separating the base risk mood from transient animation and speech. This remains a proposal; the approved `SaqrMood` contract above remains in force until the team confirms a change. Camera preference and fallback behaviour are described in [Camera and upload behaviour](#camera-and-upload-behaviour).
 
 Phase 6: `/invoices/[invoiceId]` renders private canonical raster pages, zero-based pagination, exact normalized boxes only on dimension-matched READY pages, finding location, evidence and verified Saqr line. Missing/ambiguous fields remain textual; manual review has read-only unverified candidate fields, no clearance. Synthetic demo has a two-page arithmetic example; mock uploaded photos can show prepared raster bytes, actual PDF rendering requires I.03. See [Phase 6 task](plans/tasks/6.01-6.05-invoice-detail.md).
+
+Phase 7 runtime uses deterministic moods and only nonblank verified READY explanations. SVG poses remain provisional; final clay assets and voice remain open. See [task plan](plans/tasks/7.02-7.05-saqr-character.md).
