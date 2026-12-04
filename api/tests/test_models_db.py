@@ -647,16 +647,25 @@ def test_check_record_upload_rejects_extra_text_fields() -> None:
 def test_upload_routes_declare_total_body_and_multipart_limits() -> None:
     from fastapi.routing import APIRoute
 
+    from app.api.v1.batches import router as batches_router
+    from app.api.v1.invoices import router as invoices_router
     from app.main import app
+
+    openapi_paths = app.openapi()["paths"]
+    assert "/api/v1/batches/{batch_id}/invoices" in openapi_paths
+    assert "/api/v1/invoices/{invoice_id}/check-records" in openapi_paths
 
     routes = {
         route.path: route
-        for route in app.routes
+        for router in (batches_router, invoices_router)
+        for route in router.routes
         if isinstance(route, APIRoute)
     }
+
     settings = get_settings()
-    invoice_route = routes["/api/v1/batches/{batch_id}/invoices"]
     overhead = 64 * 1024
+
+    invoice_route = routes["/{batch_id}/invoices"]
     assert invoice_route.max_body_size == (
         settings.max_upload_bytes + (settings.max_batch_invoices + 1) * overhead
     )
@@ -666,7 +675,7 @@ def test_upload_routes_declare_total_body_and_multipart_limits() -> None:
         "max_part_size": 1024,
     }
 
-    check_record_route = routes["/api/v1/invoices/{invoice_id}/check-records"]
+    check_record_route = routes["/{invoice_id}/check-records"]
     assert check_record_route.max_body_size == settings.max_upload_bytes + 128 * 1024
     assert check_record_route.form_limits == {
         "max_files": 1,
