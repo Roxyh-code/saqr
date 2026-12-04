@@ -2,7 +2,7 @@
 
 import asyncio
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import monotonic
 
 from app.integrations.llm_provider import LLMError, VisionPage
@@ -17,6 +17,7 @@ class VisionOCRResult:
     extraction: ExtractionResult
     boxes: tuple[FieldBox, ...]
     ocr_error: OCRErrorCode | None
+    ocr_pages: tuple[OCRPage, ...] = field(default=(), repr=False)
 
 
 async def read_invoice(
@@ -83,7 +84,7 @@ async def read_invoice(
         boxes = align_fields(extracted.candidate, ocr_pages, min_confidence=min_confidence)
         if remaining() <= 0:
             return VisionOCRResult(extracted, (), "OCR_TIMEOUT")
-        return VisionOCRResult(extracted, boxes, None)
+        return VisionOCRResult(extracted, boxes, None, ocr_pages)
     finally:
         if not task.done():
             task.cancel()

@@ -6,6 +6,7 @@ import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from app.integrations.ocr_tesseract import OCRPage, OCRWord
@@ -62,7 +63,7 @@ class FieldBox:
 @dataclass(frozen=True, slots=True)
 class _Target:
     key: str
-    value: str | int | date
+    value: str | int | date | None
     labels: tuple[str, ...]
     kind: Kind = "text"
 
@@ -73,8 +74,7 @@ def _targets(candidate: InvoiceExtraction) -> list[_Target]:
     def add(
         key: str, value: str | int | date | None, labels: tuple[str, ...], kind: Kind = "text",
     ) -> None:
-        if value is not None and value != "":
-            result.append(_Target(key, value, labels, kind))
+        result.append(_Target(key, value, labels, kind))
 
     add("invoice_number", candidate.invoice_number,
         ("invoice no", "invoice number", "رقم الفاتورة"))
@@ -104,6 +104,8 @@ def _targets(candidate: InvoiceExtraction) -> list[_Target]:
 
 
 def _matches(value: str, target: _Target) -> bool:
+    if target.value is None or target.value == "":
+        return False
     if target.kind == "money":
         return _money(value) == target.value
     if target.kind == "date":
@@ -149,9 +151,31 @@ def _box(target: _Target, page: OCRPage, words: list[OCRWord], confidence: float
     )
 
 
-def align_fields(
+FieldStatus = Literal[
+    "corroborated", "missing", "not_observed", "conflict", "ambiguous", "low_confidence",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class FieldObservation:
+    field_key: str
+    status: FieldStatus
+    box: FieldBox | None = None
+    explicit_aed: bool = False
+    can_reread: bool = False
+
+
+def _explicit_aed(value: str) -> bool:
+    text = _normalize(value).casefold()
+    return any(
+        text.startswith(currency) or text.endswith(currency)
+        for currency in ("aed", "د.إ.", "د.إ")
+    ) and _money(value) is not None
+
+
+def observe_fields(
     candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
-) -> tuple[FieldBox, ...]:
+) -> tuple[FieldObservation, ...]:
     if (
         isinstance(min_confidence, bool) or not math.isfinite(min_confidence)
         or not 0 < min_confidence <= 100
@@ -159,20 +183,168 @@ def align_fields(
                for i, page in enumerate(pages))
     ):
         raise ValueError("Invalid alignment input or confidence threshold")
-    result: list[FieldBox] = []
-    lines = [(page, row) for page in pages for row in _lines(page)]
+    result: list[FieldObservation] = []
+    # A recognized table header describes column roles, not observed invoice values.
+    # In particular its trailing "VAT amount" is not a second invoice VAT total.
+    # Keep these same header rows available to observe_line_table; only exclude
+    # exact whole-header matches here. Unrecognized or actual conflicting rows
+    # still count, including low-confidence and nonmatching values.
+    lines = [
+        (page, row) for page in pages for row in _lines(page)
+        if _label(_text(row)) not in _TABLE_HEADERS
+    ]
     for target in _targets(candidate):
         labels = {_label(label) for label in target.labels}
-        matches: list[FieldBox] = []
+        occurrences: list[tuple[OCRPage, list[OCRWord], float]] = []
         for page, row in lines:
             for split in range(1, len(row)):
                 for label_words, value_words in ((row[:split], row[split:]),
                                                   (row[split:], row[:split])):
-                    if _label(_text(label_words)) in labels and _matches(
-                        _text(value_words), target,
-                    ):
-                        confidence = min(word.confidence for word in row)
-                        matches.append(_box(target, page, value_words, confidence))
-        if len(matches) == 1 and matches[0].confidence * 100 >= min_confidence:
-            result.append(matches[0])
+                    if _label(_text(label_words)) in labels:
+                        occurrences.append((page, value_words, min(w.confidence for w in row)))
+        if len(occurrences) > 1:
+            result.append(FieldObservation(target.key, "ambiguous"))
+            continue
+        missing = target.value is None or target.value == ""
+        if not occurrences:
+            status: FieldStatus = "missing" if missing else "not_observed"
+            result.append(FieldObservation(target.key, status))
+            continue
+        page, words, confidence = occurrences[0]
+        text = _text(words)
+        if confidence < min_confidence:
+            result.append(FieldObservation(target.key, "low_confidence"))
+        elif missing or not _matches(text, target):
+            readable = bool(text.strip()) and (target.kind != "money" or _money(text) is not None)
+            result.append(FieldObservation(
+                target.key, "missing" if missing else "conflict", can_reread=readable,
+            ))
+        else:
+            result.append(FieldObservation(
+                target.key, "corroborated", _box(target, page, words, confidence),
+                explicit_aed=target.kind == "money" and _explicit_aed(text),
+            ))
     return tuple(result)
+
+
+def align_fields(
+    candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
+) -> tuple[FieldBox, ...]:
+    return tuple(
+        item.box for item in observe_fields(candidate, pages, min_confidence=min_confidence)
+        if item.box is not None
+    )
+
+
+_TABLE_HEADERS = {
+    "description quantity unit price taxable amount vat rate vat amount",
+    "description qty unit price taxable amount vat rate vat amount",
+}
+_SUBTOTAL_LABELS = {"subtotal", "total before vat", "المجموع الفرعي"}
+_DECIMAL = re.compile(r"[0-9]{1,18}(?:\.[0-9]{1,12})?")
+
+
+def _decimal_value(text: str, *, percent: bool = False) -> Decimal | None:
+    value = _normalize(text)
+    if percent:
+        value = value.removesuffix("%").strip()
+    return Decimal(value) if _DECIMAL.fullmatch(value) else None
+
+
+def _left_to_right(row: list[OCRWord]) -> bool:
+    return all(
+        previous.left + previous.width <= current.left
+        for previous, current in zip(row, row[1:], strict=False)
+    )
+
+
+def _header_boundaries(header: list[OCRWord]) -> tuple[float, ...] | None:
+    # Exact six-column header groups: description, quantity, unit price,
+    # taxable amount, VAT rate, VAT amount. No inferred column ordering.
+    if len(header) != 10:
+        return None
+    groups = [header[:1], header[1:2], header[2:4], header[4:6], header[6:8], header[8:]]
+    centers = [
+        (group[0].left + group[-1].left + group[-1].width) / 2
+        for group in groups
+    ]
+    return tuple(
+        (a + b) / 2 for a, b in zip(centers, centers[1:], strict=False)
+    )
+
+
+def _cells_match_columns(row: list[OCRWord], boundaries: tuple[float, ...]) -> bool:
+    if len(row) < 6:
+        return False
+    # Require the entire description and each numeric word's center to be in
+    # its corresponding independently labelled column. No fuzzy cell repair.
+    if row[-6].left + row[-6].width > boundaries[0]:
+        return False
+    for index, word in enumerate(row[-5:]):
+        center = word.left + word.width / 2
+        if center < boundaries[index]:
+            return False
+        if index + 1 < len(boundaries) and center >= boundaries[index + 1]:
+            return False
+    return True
+
+
+@dataclass(frozen=True, slots=True)
+class TableObservation:
+    status: Literal["corroborated", "unsupported", "conflict", "low_confidence"]
+    can_reread: bool = False
+
+
+def observe_line_table(
+    candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
+) -> TableObservation:
+    """Narrow MVP format: one complete labelled LTR table, no cross-page inference."""
+    if len(pages) != 1:
+        return TableObservation("unsupported")
+    headers: list[tuple[OCRPage, list[OCRWord]]] = []
+    for page in pages:
+        headers.extend((page, row) for row in _lines(page) if _label(_text(row)) in _TABLE_HEADERS)
+    if len(headers) != 1:
+        return TableObservation("unsupported")
+    page, header = headers[0]
+    block, paragraph, start = header[0].block, header[0].paragraph, header[0].line
+    rows = sorted(
+        (row for row in _lines(page)
+         if (row[0].block, row[0].paragraph) == (block, paragraph) and row[0].line > start),
+        key=lambda row: row[0].line,
+    )
+    data: list[list[OCRWord]] = []
+    boundary = False
+    for offset, row in enumerate(rows, 1):
+        if row[0].line != start + offset:
+            return TableObservation("unsupported")
+        if any(_label(_text(row[:i])) in _SUBTOTAL_LABELS for i in range(1, len(row))):
+            boundary = True
+            break
+        data.append(row)
+    if not boundary or not data or not all(_left_to_right(row) for row in [header, *data]):
+        return TableObservation("unsupported")
+    boundaries = _header_boundaries(header)
+    if boundaries is None or not all(_cells_match_columns(row, boundaries) for row in data):
+        return TableObservation("unsupported")
+    if any(word.confidence < min_confidence for row in [header, *data] for word in row):
+        return TableObservation("low_confidence")
+    if len(data) != len(candidate.line_items):
+        return TableObservation("conflict", can_reread=True)
+    for row, item in zip(data, candidate.line_items, strict=True):
+        if len(row) < 6:
+            return TableObservation("unsupported")
+        description = _normalize(_text(row[:-5])).casefold()
+        quantity, price, taxable, rate, vat = (word.text for word in row[-5:])
+        money = (_money(price), _money(taxable), _money(vat))
+        numbers = (_decimal_value(quantity), _decimal_value(rate, percent=True))
+        if any(value is None or value < 0 for value in (*money, *numbers)):
+            return TableObservation("unsupported")
+        if (
+            not item.description or description != _normalize(item.description).casefold()
+            or item.quantity is None or numbers[0] != Decimal(str(item.quantity))
+            or item.vat_rate is None or numbers[1] != Decimal(str(item.vat_rate))
+            or money != (item.unit_price_fils, item.taxable_amount_fils, item.vat_amount_fils)
+        ):
+            return TableObservation("conflict", can_reread=True)
+    return TableObservation("corroborated")
