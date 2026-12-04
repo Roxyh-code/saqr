@@ -108,11 +108,6 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
           }} />;
         }) : <Card><p className="text-support text-muted">{ready ? "No findings were returned for this invoice." : "Verified findings are not available."}</p></Card>}
       </section>
-      <Card className="grid gap-2">
-        <h2 className="text-title font-extrabold">How Saqr checked</h2>
-        <p className="text-support text-muted">{ready ? "Review the returned rule findings and their evidence. Highlights identify confirmed source locations where available." : "The source document remains available for review when a preview can be loaded. No tax conclusion is shown for an unresolved invoice."}</p>
-      </Card>
-      <p className="text-support text-muted">Findings are flags for review, not tax advice.</p>
     </section>
   );
 }

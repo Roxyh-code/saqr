@@ -11,7 +11,7 @@
 | 3 | **Scan** | Live camera viewfinder, scan frame/line, VAT-at-risk counter, shutter, PDF upload | Camera stream/permission, batch ID, files, progress |
 | 3b | **Camera blocked** | How to re-enable camera; upload instead | Permission/unsupported-camera reason and upload fallback |
 | 4 | **Batch in progress** | Progress bar, live counter, invoice rows with ready/checking/waiting/needs-review/failed states and retry | Batch summary and per-invoice lifecycle states |
-| 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings, “How Saqr checked”, not-tax-advice note | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
+| 5 | **Invoice detail** | Field highlights, Saqr line/voice, findings and evidence | Invoice DTO, findings, confirmed boxes, facts, trace, locale and mood |
 | 5b | **Needs review** | Why source evidence was unreliable (for example, unreadable or conflicting readings); retake or check by hand | Validation warnings and safe recovery actions |
 | 6 | **Batch results** | Risk-sorted list, filters, total VAT at risk | Batch summary, invoice statuses, severities and totals |
 | 7 | **Report to client** | Client finance contact; problem invoices grouped by supplier | Client contact details, eligible findings, report generation state |
@@ -153,7 +153,7 @@ Mood changes cross-fade in approximately 200 ms. `talking` is part of the mood e
 - Risk colours: red HIGH, amber MEDIUM, green CLEAR, neutral grey for needs review, always paired with an explicit label.
 - WhatsApp actions use WhatsApp green.
 - Saqr lines: plain language, under 20 words, explain the problem and the next action.
-- Include a persistent disclaimer that findings are flags for review, not tax advice.
+- Keep invoice detail focused on findings and evidence; no repeated generic disclaimer or explanatory checks card on this screen. Preserve review-state warnings and appropriate review language in reports and product-level disclosures.
 
 ## Accessibility requirements
 

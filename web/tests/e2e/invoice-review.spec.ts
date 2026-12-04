@@ -7,6 +7,8 @@ test("demo second-page finding locates original VAT and missing TRN never invent
   await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
   await page.getByRole("link", { name: "Open DEMO-003" }).click();
   await expect(page.getByRole("heading", { name: "Invoice detail" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How Saqr checked", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Findings are flags for review, not tax advice.", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Page 1 of 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Invoice page 1" })).toBeVisible();
   await expect(page.locator("[data-field-overlay]")).toHaveCount(0);
