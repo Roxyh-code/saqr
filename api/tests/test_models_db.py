@@ -633,10 +633,10 @@ def test_check_record_upload_rejects_extra_text_fields() -> None:
     with TestClient(app) as http:
         response = http.post(
             f"/api/v1/invoices/{uuid.uuid4()}/check-records",
-            data=[
-                ("document_kind", "purchase_verification_record"),
-                ("unexpected", "not-allowed"),
-            ],
+            data={
+                "document_kind": "purchase_verification_record",
+                "unexpected": "not-allowed",
+            },
             files={"file": ("proof.png", b"x", "image/png")},
         )
 
