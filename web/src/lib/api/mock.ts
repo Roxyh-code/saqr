@@ -1,8 +1,20 @@
-import { MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
+import { MAX_BATCH_INVOICES, pageMimeTypes, type InvoicePage, type Batch, type Client, type ClientReport, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
 import { ApiError } from "./http";
-import { demoCases, makeDemoInvoice } from "./fixtures";
+import { demoCases, demoPageBlob, makeDemoInvoice } from "./fixtures";
 
-type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: number };
+type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: number; demoIndex?: number; file?: File };
+// Only already-prepared raster uploads may be previewed in the mock session.
+async function uploadedPage(file: File): Promise<InvoicePage[]> {
+  const mime = pageMimeTypes.find(type => type === file.type);
+  if (!mime || typeof createImageBitmap !== "function") return [];
+  try {
+    const image = await createImageBitmap(file);
+    try {
+      return image.width > 0 && image.height > 0 && image.width * image.height <= 50_000_000
+        ? [{ page_index: 0, width_px: image.width, height_px: image.height, mime_type: mime }] : [];
+    } finally { image.close(); }
+  } catch { return []; }
+}
 function mockId(kind: string) {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return "mock-" + kind + "-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
@@ -35,16 +47,19 @@ export function createMockApi(now = Date.now): SaqrApi {
     async listClients(signal) { check(signal); return [...clients.values()].reverse().map(client => ({ ...client })); },
     async createClient(input, signal) { check(signal); if (!input.display_name.trim()) throw new ApiError("CLIENT_NAME_REQUIRED", 400); const id = mockId("client"); const c = { ...input, display_name: input.display_name.trim(), id }; clients.set(c.id, c); return { ...c }; },
     async createBatch(clientId, signal) { check(signal); if (!clients.has(clientId)) throw new ApiError("CLIENT_NOT_FOUND", 404); const id = mockId("batch"); batches.set(id, { clientId, items: [], reports: new Map() }); return { id }; },
-    async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), readyAt: now() + (i + 1) * 600 })); },
+    async loadDemo(id, signal) { check(signal); const b = get(id); if (b.items.length) throw new ApiError("BATCH_NOT_EMPTY", 409); b.items = demoCases.map((_, i) => ({ ...makeDemoInvoice(next("invoice"), i), demoIndex: i, readyAt: now() + (i + 1) * 600 })); },
     async upload(id, files, signal) {
       check(signal); const b = get(id);
       if (!files.length || b.items.length + files.length > MAX_BATCH_INVOICES) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
       if (files.some(f => !f.type.startsWith("image/") && f.type !== "application/pdf")) throw new ApiError("UPLOAD_TYPE_NOT_ALLOWED", 400);
       // No OCR in mock mode: user uploads always end in manual review, never fake tax findings.
-      const items: RecordItem[] = files.map(() => {
+      const items: RecordItem[] = await Promise.all(files.map(async file => {
         const invoiceId = next("invoice");
-        return { readyAt: now() + 600, summary: { id: invoiceId, invoice_number: null, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null }, detail: { id: invoiceId, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null } };
-      });
+        const pages = await uploadedPage(file);
+        return { file: pages.length ? file : undefined, readyAt: now() + 600, summary: { id: invoiceId, invoice_number: null, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null }, detail: { id: invoiceId, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null, pages } };
+      }));
+      check(signal);
+      if (b.items.length + items.length > MAX_BATCH_INVOICES) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
       b.items.push(...items); b.reports.clear();
       return { batch_id: id, accepted: items.length, invoices: items.map(i => ({ id: i.summary.id, status: "UPLOADED" })) };
     },
@@ -57,14 +72,36 @@ export function createMockApi(now = Date.now): SaqrApi {
         if (visible(item).status !== "FAILED" || item.summary.retryable !== true) throw new ApiError("INVOICE_NOT_RETRYABLE", 409);
         // Synthetic technical recovery only: no OCR or tax clearance is invented.
         item.summary = { ...item.summary, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null, retryable: false };
-        item.detail = { id, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null };
+        item.detail = { ...item.detail, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null };
         item.readyAt = now() + 600;
         b.reports.clear();
         return;
       }
       throw new ApiError("INVOICE_NOT_FOUND", 404);
     },
-    async getInvoice(id, signal) { check(signal); for (const b of batches.values()) { const item = b.items.find(i => i.summary.id === id); if (item) return now() >= item.readyAt ? structuredClone(item.detail) : { id, status: "EXTRACTING", extraction: null, findings: [], saqr: null }; } throw new ApiError("INVOICE_NOT_FOUND", 404); },
+    async getInvoice(id, signal) {
+      check(signal);
+      for (const [batchId, b] of batches) {
+        const item = b.items.find(i => i.summary.id === id);
+        if (item) return now() >= item.readyAt
+          ? { ...structuredClone(item.detail), batch_id: batchId }
+          : { id, batch_id: batchId, status: "EXTRACTING", extraction: null, findings: [], saqr: null, pages: [] };
+      }
+      throw new ApiError("INVOICE_NOT_FOUND", 404);
+    },
+    async getInvoicePage(id, index, signal) {
+      check(signal);
+      for (const b of batches.values()) {
+        const item = b.items.find(i => i.summary.id === id);
+        if (!item) continue;
+        if (now() < item.readyAt || !item.detail.pages?.some(page => page.page_index === index)) break;
+        const blob = item.demoIndex !== undefined ? await demoPageBlob(item.demoIndex, index) : item.file;
+        check(signal);
+        if (blob) return blob;
+        break;
+      }
+      throw new ApiError("PAGE_UNAVAILABLE", 404);
+    },
     async getReport(id, locale, signal) { check(signal); const report = get(id).reports.get(locale); if (!report) throw new ApiError("REPORT_NOT_FOUND", 404); return structuredClone(report); },
     async generateReport(id, locale, signal) {
       check(signal); const b = get(id);
