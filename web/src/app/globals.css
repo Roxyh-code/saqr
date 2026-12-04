@@ -298,3 +298,24 @@ body {
   scrollbar-width: thin;
   scroll-padding-inline: var(--page-gutter);
 }
+
+/* Character animation is decorative and respects the user's motion preference. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-saqr-art] .saqr-pose { animation: saqr-appear 200ms ease-out both; }
+  [data-mood="calm"] .saqr-body-motion { animation: saqr-bob 3s ease-in-out infinite; }
+  [data-mood="thinking"] .saqr-thinking-head { transform-box: fill-box; transform-origin: center; animation: saqr-think 2s ease-in-out infinite; }
+  [data-mood="wave"] .saqr-raised-wing { transform-box: fill-box; transform-origin: left bottom; animation: saqr-wave 1s ease-in-out 2; }
+  [data-mood="celebrate"] .saqr-body-motion { animation: saqr-cheer 650ms ease-in-out 2; }
+  [data-mood="alarmed"] .saqr-body-motion { animation: saqr-alert 320ms ease-out 1; }
+  .saqr-idle-eyes { transform-box: fill-box; transform-origin: center; animation: saqr-blink 5s linear infinite; }
+  .saqr-think-dot { animation: saqr-dot 1.4s ease-in-out infinite; }
+  .saqr-think-dot:nth-child(2) { animation-delay: 180ms; }
+  .saqr-think-dot:nth-child(3) { animation-delay: 360ms; }
+  @keyframes saqr-appear { from { opacity: .35; } to { opacity: 1; } }
+  @keyframes saqr-wave { 50% { transform: rotate(-12deg); } }
+  @keyframes saqr-think { 50% { transform: rotate(-6deg); } }
+  @keyframes saqr-cheer { 50% { transform: translateY(-8px); } }
+  @keyframes saqr-alert { 50% { transform: translateY(-4px); } }
+  @keyframes saqr-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  @keyframes saqr-dot { 50% { opacity: .35; } }
+}
