@@ -1,7 +1,7 @@
 # I.03 — Invoice upload, private storage and page contract
 
 - Task IDs / owner / priority: I.03 / Ibrahim / P0
-- Status: In Progress
+- Status: Validating (42 tests passed on PostgreSQL 17; Ruff, Mypy and Alembic checks passed)
 - Base / working branch / PR: `main` @ `8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc` / `feat/i03-upload-private-storage` / not opened yet
 - Last verified checkpoint: I.01 and I.02 merged in PR #12; PostgreSQL 17 + Alembic upgrade/check/downgrade tested locally by owner.
 
@@ -39,12 +39,12 @@ Out of scope:
 1. Inspect the current models, migrations, route conventions, settings, dependencies, frontend upload field name and tests before editing.
 2. Add a private-storage adapter with server-generated opaque keys; never derive paths from upload filenames. Stage writes and remove staged/final files on transaction failure.
 3. Validate MIME allowlist and file signatures/content for PDF, JPEG, PNG and WebP. Enforce 20 MiB/file and 30 PDF pages. Reject corrupt images/PDFs and empty files with stable error codes.
-4. Produce one canonical page image per page (EXIF orientation normalized for raster images; PDF rendered to a fixed documented scale). Store the canonical pixel width/height used later by OCR and overlays. A multipage PDF remains one Invoice.
+4. Produce one canonical page image per page (EXIF orientation normalized for raster images; PDF rendered at 144 DPI). Store the canonical pixel width/height used later by OCR and overlays. Bound each canonical page to 20 megapixels to limit decompression/render memory. A multipage PDF remains one Invoice.
 5. Persist invoice metadata and InvoicePage rows; lock the parent Batch with `SELECT FOR UPDATE`, count existing invoices inside that transaction, and reject any upload that would exceed 20.
 6. Implement GET private page retrieval and POST separate check-record upload; do not expose storage paths or public static URLs.
-7. Add the request/response models, error envelope, migration(s), PostgreSQL integration tests, and update validation evidence.
+7. Add the request/response models, error envelope, PostgreSQL integration tests, and update validation evidence. No schema migration is required because I.02 already created InvoicePage and CheckRecord.
 
-Open decisions are not silently resolved: no authentication/tenant boundary is introduced; no storage-retention/deletion policy or production object-store is assumed. General upload idempotency header/fingerprint semantics and retention need explicit reconciliation with section 13 of the delivery decisions before being treated as a final product contract.
+Open decisions are not silently resolved: no authentication/tenant boundary is introduced; no storage-retention/deletion policy or production object-store is assumed. General upload idempotency header/fingerprint semantics and retention remain open in the “Idempotent mutation contract” row of [Delivery decisions](../../08-delivery-and-open-decisions.md); reconcile that decision before treating upload replay semantics as a product contract.
 
 ## Acceptance and test plan
 
@@ -53,17 +53,36 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 - Untrusted filenames cannot affect storage paths; files are not reachable via public static routes; private page endpoint checks the invoice/page ownership path and never returns a filesystem path.
 - CheckRecords are separate uploads; accepted document-kind presence can later be derived from persisted records (no extraction from invoice body).
 - Concurrent PostgreSQL uploads cannot cause a batch to exceed 20; a rejected transaction leaves no rows or orphaned final files.
-- Rollback, validation failure and duplicate retry cleanup are tested.
-- Ruff, mypy, focused tests, full pytest, Alembic upgrade/check/downgrade and CI PostgreSQL migration verification pass.
+- Rollback and validation-failure cleanup are tested. Upload idempotency is deliberately not added: the “Idempotent mutation contract” row in [Delivery decisions](../../08-delivery-and-open-decisions.md) leaves general mutation key/fingerprint/retention semantics open. Reconcile that product decision before implementing replay semantics; do not conflate a transport replay with an intentional duplicate invoice.
+- Ruff, mypy, focused tests, full pytest, Alembic upgrade/check/downgrade and CI PostgreSQL migration verification pass before merge.
 
 ## Execution checklist
 
 - [x] Context and plan recorded before functional edits
-- [ ] Implement and add relevant tests
-- [ ] Run applicable checks and inspect diff
-- [ ] Update focused docs with actual implementation/evidence
+- [x] Implement upload, page storage/retrieval and separate CheckRecord endpoint
+- [x] Add file safety, rollback cleanup and PostgreSQL cap/concurrency integration tests
+- [x] Update API README, upload safety guidance and master task status
+- [ ] Run PostgreSQL integration/full backend checks and inspect the final diff
 - [ ] Open scoped PR and reconcile master status from actual GitHub state
+
+## Implementation notes
+
+- `POST /api/v1/batches/{batch_id}/invoices` accepts repeated multipart `files` fields; it stages and validates all files before taking the Batch row lock. The transaction calls the shared `lock_batch_for_invoice_addition` service, which locks the Batch with `SELECT FOR UPDATE`, counts existing invoices and returns the locked Batch before Invoice/InvoicePage rows are persisted. Canonical page images are PNG at 144 DPI for PDF pages; raster EXIF orientation is applied before dimensions are stored.
+- `GET /api/v1/invoices/{invoice_id}/pages/{page_index}` serves canonical page bytes with private/no-store headers. `POST /api/v1/invoices/{invoice_id}/check-records` stores a separate supporting document and metadata. Storage keys are UUID-derived, paths remain server-side, staged writes are removed on validation/transaction failure, and configured public web-root storage is rejected.
+- The PDF render path checks page dimensions before allocating its bitmap. Raster uploads reject animated WebP rather than silently using one frame. The 20-megapixel canonical-page ceiling is an implementation resource guard, not a VAT/product rule.
+- Authentication, client/tenant authorization, retention/deletion, object storage and general upload idempotency remain explicit non-goals/open decisions. Current private retrieval is a non-public API route but is not authorization-protected; use synthetic data only.
 
 ## Validation and handoff
 
-No functional code has been changed yet. The repository's current source confirms that the upload route modules are empty placeholders and that the 20-invoice cap is not yet enforced. Validation evidence will be added only after commands are run.
+- Environment: Python 3.12.16, PostgreSQL 17 in Docker Compose, using a local-only port override on 127.0.0.1:5433.
+- `uv lock --check` and `uv sync --locked --group dev`: passed.
+- `uv run ruff check .`: passed.
+- `uv run mypy app`: passed; 60 source files checked.
+- `uv run alembic upgrade head`: passed. No I.03 schema migration is required because InvoicePage and CheckRecord already exist from I.02.
+- `uv run alembic check`: passed; no new upgrade operations detected.
+- `tests/test_upload_files.py`: 13 passed.
+- Health, metadata and upload focused tests: 20 passed.
+- PostgreSQL concurrency test `test_concurrent_uploads_cannot_exceed_batch_cap`: passed independently after changing the test to snapshot the Batch UUID before launching worker threads.
+- Full `uv run pytest -q -rs`: 42 passed in 4.86 seconds.
+- GitHub Actions for the I.03 branch have not yet been run. Final diff review and CI verification remain required before merge.
+- Authentication/tenant authorization, retention/deletion policy, production object storage and general upload idempotency remain open decisions. The current private page endpoint is not authorization-protected; use synthetic data only.

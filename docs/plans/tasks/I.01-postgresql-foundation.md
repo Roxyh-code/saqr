@@ -1,6 +1,6 @@
 # I.01 — PostgreSQL foundation and migrations
 
-**Owner:** Ibrahim · P0 · **Status:** Validating (local WSL PostgreSQL and migration validation passed; Docker Compose verification pending) · **Dependencies:** None
+**Owner:** Ibrahim · P0 · **Status:** Merged (PR #12; GitHub Actions PostgreSQL migration validation passed) · **Dependencies:** None
 
 **Read:** 26 Backend contract, 06 Data/API, 07 Deployment.
 
@@ -26,4 +26,4 @@ Already present before this task: Compose PostgreSQL service, PostgreSQL CI serv
 - Full API test suite: 18 passed.
 - Alembic downgrade/upgrade cycle: passed twice.
 - Circular foreign key verified through PostgreSQL `pg_constraint`.
-- PostgreSQL validation used local WSL PostgreSQL. Docker Compose verification remains pending.
+- PostgreSQL 17 was also started through Docker Compose using a local port-5433 override because host port 5432 was already occupied; `pg_isready` reported accepting connections. The base Compose port mapping still uses host port 5432.

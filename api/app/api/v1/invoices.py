@@ -1,0 +1,114 @@
+"""Invoice page retrieval and separate R3 supporting-record uploads."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import INTERNAL_ERROR, RESOURCE_NOT_FOUND, ApiError
+from app.db.session import get_session
+from app.models.invoice import CheckRecord, Invoice, InvoicePage
+from app.schemas.uploads import CheckRecordReceipt
+from app.services.private_storage import PrivateFileStorage
+from app.services.upload_files import PreparedCheckRecordUpload, prepare_check_record_upload
+
+router = APIRouter(tags=["invoices"])
+
+
+@router.get("/{invoice_id}/pages/{page_index}")
+def get_invoice_page(
+    invoice_id: uuid.UUID,
+    page_index: int,
+    session: Annotated[Session, Depends(get_session)],
+) -> FileResponse:
+    """Stream one canonical page image; never expose its storage key or filesystem path."""
+    if page_index < 0:
+        raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice page was not found.", 404)
+    page = session.scalar(
+        select(InvoicePage)
+        .join(Invoice, Invoice.id == InvoicePage.invoice_id)
+        .where(Invoice.id == invoice_id, InvoicePage.page_index == page_index)
+    )
+    if page is None:
+        raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice page was not found.", 404)
+
+    storage = PrivateFileStorage(get_settings().upload_dir)
+    try:
+        path = storage.path_for_key(page.file_key)
+    except ValueError as exc:
+        raise ApiError(INTERNAL_ERROR, "The stored page reference is invalid.", 500) from exc
+    if not path.is_file():
+        raise ApiError(INTERNAL_ERROR, "The stored invoice page is unavailable.", 500)
+    return FileResponse(
+        path=path,
+        media_type=page.mime_type,
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/{invoice_id}/check-records", response_model=CheckRecordReceipt, status_code=201)
+async def upload_check_record(
+    invoice_id: uuid.UUID,
+    file: Annotated[UploadFile, File(description="Supporting R3 check-record document")],
+    document_kind: Annotated[str, Form(min_length=1, max_length=128)],
+    session: Annotated[Session, Depends(get_session)],
+) -> CheckRecordReceipt:
+    """Attach a separately uploaded supporting document; R3 later derives accepted-kind presence."""
+    kind = document_kind.strip()
+    if not kind:
+        await file.close()
+        raise ApiError("REQUEST_VALIDATION_FAILED", "document_kind must not be blank.", 422)
+
+    settings = get_settings()
+    storage = PrivateFileStorage(settings.upload_dir)
+    prepared: PreparedCheckRecordUpload | None = None
+    promoted = False
+    try:
+        prepared = await prepare_check_record_upload(
+            file,
+            storage,
+            max_bytes=settings.max_upload_bytes,
+            max_pages=settings.max_upload_pages,
+        )
+        with session.begin():
+            invoice = session.scalar(
+                select(Invoice).where(Invoice.id == invoice_id).with_for_update()
+            )
+            if invoice is None:
+                raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice was not found.", 404)
+            record = CheckRecord(
+                invoice_id=invoice_id,
+                file_key=prepared.file_key,
+                filename=prepared.filename,
+                mime_type=prepared.mime_type,
+                page_count=prepared.page_count,
+                document_kind=kind,
+            )
+            session.add(record)
+            session.flush()
+            storage.promote(prepared.staged_path, prepared.file_key)
+            promoted = True
+            session.flush()
+        session.refresh(record)
+        return CheckRecordReceipt.model_validate(record)
+    except ApiError:
+        if promoted and prepared is not None:
+            storage.remove_key(prepared.file_key)
+        raise
+    except Exception as exc:
+        if promoted and prepared is not None:
+            storage.remove_key(prepared.file_key)
+        raise ApiError(INTERNAL_ERROR, "The supporting document could not be stored.", 500) from exc
+    finally:
+        if prepared is not None:
+            storage.remove_stage(prepared.staged_path)
+        await file.close()

@@ -20,7 +20,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
-| B.05 Backend and deterministic business logic | Ibrahim | P0 | Pending | [I.01–I.06 plans](#backend-implementation-plans-i01i06) | — |
+| B.05 Backend and deterministic business logic | Ibrahim | P0 | In Progress | [I.01–I.06 plans](#backend-implementation-plans-i01i06) | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
 | 9 Integration and release | Shared | P0 | Pending | — | — |
@@ -80,9 +80,9 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 - [ ] A.06 Define golden cases/expected answers and evaluate extraction/rules/actions, latency/cost/regression (P0; 9.08).
 
 ### Ibrahim — Backend and deterministic business logic
-- [ ] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0).
-- [ ] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0).
-- [ ] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0).
+- [x] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0; merged PR #12).
+- [x] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0; merged PR #12).
+- [ ] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0; implementation in progress).
 - [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0).
 - [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0).
 - [ ] I.06 API/DTO/error contracts, report events, frontend integration and end-to-end backend validation (P0).
@@ -199,9 +199,9 @@ The normative backend contract is [26 — Backend execution contract](../26-back
 
 | Task | Owner | Priority | Status | Dependencies | Plan |
 |---|---|---|---|---|
-| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Validating | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
-| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Validating | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
-| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Pending | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
+| I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Merged | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
+| I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Merged | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
+| I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Validating | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
 | I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
 | I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
 | I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | I.02–I.05 + frontend DTO review | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
