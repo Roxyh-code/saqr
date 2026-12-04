@@ -33,7 +33,7 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 
 ## On-demand Context Retrieval
 
-Task B.01 — initial runtime implemented in `app/agent/investigator.py` and `app/agent/tools.py` (pending PR validation and worker integration). The worker supplies a preselected verified finding context; the loop uses compact scoped fact projections and bounded on-demand read-only interfaces. Concrete authenticated database/source/calculator adapters, token measurements and B.03/B.04 remain open. See [runtime plan](plans/tasks/A.04-investigator-runtime.md).
+Task B.01 — initial runtime implemented in `app/agent/investigator.py` and `app/agent/tools.py` (pending PR validation and worker integration). The worker supplies a preselected verified finding context; the loop uses compact scoped fact projections and bounded on-demand read-only interfaces. Concrete authenticated database/source/calculator adapters, token measurements and B.03/B.04 production integration remain open. See [runtime plan](plans/tasks/A.04-investigator-runtime.md).
 
 - Separate persistent application state and audit trace from model context. Construct a typed, finding-scoped initial context containing the task, relevant verified invoice fields, rule result, allowed fact references and necessary constraints. Do not send the full batch, raw OCR dump or unrelated investigation history by default.
 - Retrieve additional evidence only when needed through the existing typed read-only tools. The server binds client/batch scope and checks access; the model cannot expand it. Preserve the existing maximum of five tool calls per finding.
