@@ -149,7 +149,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 6 — Invoice Review
 
-[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — Validating ([#56](https://github.com/Roxyh-code/saqr/pull/56)). P1 trace visualization and finding override remain separate.
+[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — Merged ([#56](https://github.com/Roxyh-code/saqr/pull/56)). P1 trace visualization and finding override remain separate.
 - [ ] 6.01 Invoice Detail Screen (P0)
 - [ ] 6.02 Invoice Image & PDF Viewer (P0)
 - [ ] 6.03 OCR Field Overlay (P0)
@@ -159,6 +159,8 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [ ] 6.07 Finding Override (P1)
 
 ### Phase 7 — Saqr Character
+
+[7.02–7.05 runtime work package](tasks/7.02-7.05-saqr-character.md) — In Progress. 7.01 approved final clay artwork and P1 voice/talking remain open.
 - [ ] 7.01 Character Artwork & Asset Preparation (P0)
 - [ ] 7.02 Reusable Saqr Component (P0)
 - [ ] 7.03 Four Base Moods & Transitions (P0)
