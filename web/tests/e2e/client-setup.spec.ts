@@ -9,6 +9,7 @@ test("welcome leads to a selectable client and refresh revalidates the selected 
   const first = page.getByRole("radio", { name: "Example Al Noor Trading" });
   const second = page.getByRole("radio", { name: "Example Desert Consulting" });
   await expect(first).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
   await first.check();
   await expect(first).toBeChecked();
   await expect(page).toHaveURL(/client=mock-seed-1$/);
@@ -22,7 +23,7 @@ test("welcome leads to a selectable client and refresh revalidates the selected 
   await first.check();
   await expect(first).toBeChecked();
   await expect(page).toHaveURL(/client=mock-seed-1$/);
-  await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Open camera" })).toBeEnabled();
   await expect(page.getByText(/coming next/i)).toHaveCount(0);
   await page.getByRole("textbox", { name: "Client name" }).fill("unmatched synthetic customer");
   await expect(page.getByText("No matching clients.")).toBeVisible();

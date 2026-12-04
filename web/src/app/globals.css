@@ -247,3 +247,46 @@ body {
     grid-row: 1;
   }
 }
+
+/* The scanner is the documented immersive exception to the shared content grid. */
+.saqr-app-shell-camera .saqr-app-header {
+  background: var(--saqr-camera);
+  color: var(--saqr-primary-foreground);
+}
+.saqr-app-shell-camera .saqr-app-main {
+  padding: 0;
+}
+.saqr-camera-controls,
+.saqr-camera-sheet {
+  padding-inline: var(--page-gutter);
+}
+.saqr-camera-viewfinder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  min-block-size: 280px;
+  max-block-size: 440px;
+}
+.saqr-camera-guide {
+  position: absolute;
+  inset: 12%;
+  pointer-events: none;
+  color: var(--saqr-scan-frame);
+}
+.saqr-camera-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: currentColor;
+  border-style: solid;
+  border-width: 0;
+}
+.saqr-camera-corner:nth-child(1) { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 3px; border-inline-start-width: 3px; }
+.saqr-camera-corner:nth-child(2) { inset-block-start: 0; inset-inline-end: 0; border-block-start-width: 3px; border-inline-end-width: 3px; }
+.saqr-camera-corner:nth-child(3) { inset-block-end: 0; inset-inline-start: 0; border-block-end-width: 3px; border-inline-start-width: 3px; }
+.saqr-camera-corner:nth-child(4) { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 3px; border-inline-end-width: 3px; }
+.saqr-camera-sheet {
+  border-start-start-radius: var(--saqr-radius-tile);
+  border-start-end-radius: var(--saqr-radius-tile);
+  padding-block: var(--saqr-group-gap) 1.5rem;
+}

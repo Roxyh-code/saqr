@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { AUDIT_WIDTHS, auditLayout } from "./support/layout-audit";
+import { installCameraFixture, openScanner } from "./support/camera-fixture";
 
 // Every product route must be added here in the PR that creates it (docs/25-visual-language.md §9).
 const ROUTES = ["/", "/dev/components", "/clients", "/clients/new"];
@@ -29,4 +30,19 @@ for (const width of AUDIT_WIDTHS) {
     await page.evaluate(async () => { await document.fonts.ready; });
     expect(await auditLayout(page)).toEqual([]);
   });
+}
+
+for (const width of AUDIT_WIDTHS) {
+  for (const mode of ["live", "denied"] as const) {
+    test(`layout audit scanner ${mode} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await installCameraFixture(page, mode);
+      await openScanner(page);
+      if (mode === "live") await expect(page.getByRole("button", { name: "Take photo" })).toBeEnabled();
+      else await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
+      await page.evaluate(async () => { await document.fonts.ready; });
+      expect(await auditLayout(page)).toEqual([]);
+    });
+  }
 }
