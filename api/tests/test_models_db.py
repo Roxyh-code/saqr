@@ -702,3 +702,37 @@ def test_check_record_refresh_failure_rolls_back_row_and_promoted_file(
     finally:
         app.dependency_overrides.pop(get_session, None)
 
+def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
+    from typing import Annotated
+
+    from fastapi import FastAPI, File, UploadFile
+    from fastapi.testclient import TestClient
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+
+    from app.main import app as saqr_app
+
+    bounded_app = FastAPI()
+    bounded_app.add_exception_handler(
+        StarletteHTTPException,
+        saqr_app.exception_handlers[StarletteHTTPException],
+    )
+
+    @bounded_app.post(
+        "/upload",
+        max_body_size=256,
+        form_limits={"max_files": 1, "max_fields": 0, "max_part_size": 1024},
+    )
+    async def receive_upload(
+        file: Annotated[UploadFile, File()],
+    ) -> dict[str, str]:
+        return {"filename": file.filename or ""}
+
+    with TestClient(bounded_app) as http:
+        response = http.post(
+            "/upload",
+            files={"file": ("large.bin", b"x" * 2048, "application/octet-stream")},
+        )
+
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "UPLOAD_TOO_LARGE"
+
