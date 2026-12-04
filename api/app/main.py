@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import router as v1_router
@@ -62,7 +62,7 @@ async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
 @app.exception_handler(StarletteHTTPException)
 async def bounded_request_http_error_handler(
     request: Request, exc: StarletteHTTPException
-) -> JSONResponse:
+) -> Response:
     """Normalize multipart parser and request-body limit errors."""
     content_type = request.headers.get("content-type", "").lower()
     if exc.status_code == 413:
