@@ -35,10 +35,21 @@ test("unreadable image fails before upload and can be removed", async ({ page })
   await openScanner(page);
   await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "invalid.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not an image") });
   await page.getByRole("button", { name: "Start checking" }).click();
-  await expect(page.getByRole("alert")).toContainText("couldn’t be read");
+  // Scope to the product landmark, excluding Next.js's global route announcer.
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toHaveText("An image couldn’t be read. Remove it or choose another image.");
+  await expect(alert).toBeVisible();
   await expect(page).toHaveURL(/\/scan$/);
+  await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Remove file 1" }).click();
+  await expect(alert).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start checking" })).toBeDisabled();
+  // A subsequent valid file must produce exactly one invoice, not two.
+  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "recovery.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await page.getByRole("button", { name: "Start checking" }).click();
+  await expect(page).toHaveURL(/\/batches\/[^/]+$/);
+  await expect(page.getByText("1/1", { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Needs review", { exact: true })).toHaveCount(1);
 });
 
 test("normalizes an EXIF-rotated large photo before uploading", async ({ page }) => {
