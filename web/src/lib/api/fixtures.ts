@@ -21,6 +21,6 @@ export function makeDemoInvoice(id: string, index: number): { summary: InvoiceSu
     severity: scenario.risk, status: "OPEN", field_key: scenario.risk === "HIGH" ? "supplier.trn" : null,
     message: scenario.risk === "HIGH" ? "Synthetic example: supplier details require review." : "Synthetic example: possible duplicate requires review.", boxes: [],
   }] : [];
-  const summary: InvoiceSummary = { id, invoice_number: scenario.number, status, risk_level: scenario.risk, input_vat_fils: scenario.vat };
+  const summary: InvoiceSummary = { id, invoice_number: scenario.number, status, risk_level: scenario.risk === "CLEAR" ? null : scenario.risk, input_vat_fils: scenario.vat, ...(status === "FAILED" ? { retryable: true } : {}) };
   return { summary, detail: { id, status, extraction: null, findings, saqr: status !== "READY" ? null : { mood: scenario.risk === "HIGH" ? "alarmed" : scenario.risk === "MEDIUM" ? "suspicious" : "calm", line: findings[0]?.message ?? "Synthetic example: no review flags.", line_verified: true } } };
 }

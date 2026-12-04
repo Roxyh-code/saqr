@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { ContractError } from "./decode";
 import type { Batch, InvoiceStatus, Locale, SaqrApi } from "./contracts";
 
 const terminal = new Set<InvoiceStatus>(["READY", "NEEDS_MANUAL_REVIEW", "FAILED"]);
@@ -23,7 +24,11 @@ export function clientsQuery(api: Pick<SaqrApi, "listClients">) {
 export function batchQuery(api: Pick<SaqrApi, "getBatch">, id: string) {
   return queryOptions({
     queryKey: queryKeys.batch(id),
-    queryFn: ({ signal }) => api.getBatch(id, signal),
+    queryFn: async ({ signal }) => {
+      const batch = await api.getBatch(id, signal);
+      if (batch.id !== id) throw new ContractError("batch identity");
+      return batch;
+    },
     refetchInterval: query => query.state.status === "error" ? false : batchPollInterval(query.state.data),
     refetchIntervalInBackground: false,
     enabled: id.length > 0,

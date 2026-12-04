@@ -1,4 +1,4 @@
-import { invoiceStatuses, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoiceStatus, type UploadReceipt } from "./contracts";
+import { batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoiceStatus, type InvoiceSummary, type UploadReceipt } from "./contracts";
 
 export class ContractError extends Error {
   constructor(field: string) { super("Invalid API response: " + field); this.name = "ContractError"; }
@@ -30,11 +30,39 @@ export function decodeClientList(v: unknown): Client[] {
 }
 export function decodeBatch(v: unknown): Batch {
   const o = object(v), p = object(o.progress);
-  const invoices = array(o.invoices, value => {
+  const id = string(o.id);
+  const batchStatus = oneOf(o.status, batchStatuses);
+  const invoices = array(o.invoices, (value): InvoiceSummary => {
     const i = object(value);
-    return { id: string(i.id), invoice_number: nullable(i.invoice_number), status: status(i.status), risk_level: i.risk_level === null ? null : oneOf(i.risk_level, ["HIGH", "MEDIUM", "CLEAR"]), input_vat_fils: i.input_vat_fils === null ? null : integer(i.input_vat_fils) };
+    const invoiceStatus = status(i.status);
+    const invoiceId = string(i.id);
+    const risk = i.risk_level === null ? null : oneOf(i.risk_level, ["HIGH", "MEDIUM", "CLEAR"]);
+    if (!invoiceId.trim() || (invoiceStatus !== "READY" && risk !== null)) throw new ContractError("invoice summary");
+    if (i.retryable !== undefined && (typeof i.retryable !== "boolean" || (i.retryable && invoiceStatus !== "FAILED"))) throw new ContractError("retryable");
+    return {
+      id: invoiceId, invoice_number: nullable(i.invoice_number), status: invoiceStatus,
+      risk_level: risk, input_vat_fils: i.input_vat_fils === null ? null : integer(i.input_vat_fils),
+      ...(i.retryable === undefined ? {} : { retryable: i.retryable }),
+    };
   });
-  return { id: string(o.id), status: string(o.status), currency: oneOf(o.currency, ["AED"]), progress: { total: integer(p.total), ready: integer(p.ready), manual_review: integer(p.manual_review), failed: integer(p.failed) }, vat_at_risk_fils: integer(o.vat_at_risk_fils), invoices };
+  const progress = { total: integer(p.total), ready: integer(p.ready), manual_review: integer(p.manual_review), failed: integer(p.failed) };
+  const ready = invoices.filter(i => i.status === "READY").length;
+  const manual = invoices.filter(i => i.status === "NEEDS_MANUAL_REVIEW").length;
+  const failed = invoices.filter(i => i.status === "FAILED").length;
+  const total = invoices.length;
+  const expectedStatus = total === 0 ? "CREATED" : ready + manual + failed < total ? "PROCESSING"
+    : failed === total ? "FAILED" : ready === total ? "COMPLETED" : "COMPLETED_WITH_REVIEW";
+  if (!id.trim() || total > MAX_BATCH_INVOICES || new Set(invoices.map(i => i.id)).size !== total
+    || progress.total !== total || progress.ready !== ready || progress.manual_review !== manual || progress.failed !== failed
+    || batchStatus !== expectedStatus) throw new ContractError("batch progress");
+  const unknown = o.vat_at_risk_unquantified_invoice_count === undefined ? undefined : integer(o.vat_at_risk_unquantified_invoice_count);
+  const flaggedUnknown = invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM") && i.input_vat_fils === null).length;
+  if (unknown !== undefined && unknown !== flaggedUnknown) throw new ContractError("unquantified invoice count");
+  return {
+    id, status: batchStatus, currency: oneOf(o.currency, ["AED"]), progress,
+    vat_at_risk_fils: integer(o.vat_at_risk_fils), invoices,
+    ...(unknown === undefined ? {} : { vat_at_risk_unquantified_invoice_count: unknown }),
+  };
 }
 function box(v: unknown): FieldBox | null {
   try {

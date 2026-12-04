@@ -37,6 +37,7 @@ export function createHttpApi(baseUrl: string, fetcher: typeof fetch = fetch): S
     loadDemo: (id, signal) => request(batch(id) + "/demo", () => undefined, post({}, signal)),
     upload: (id, files, signal) => { const data = new FormData(); for (const file of files) data.append("files", file); return request(batch(id) + "/invoices", decodeUpload, { method: "POST", body: data, signal }); },
     getBatch: (id, signal) => request(batch(id), decodeBatch, { signal }),
+    retryInvoice: (id, signal) => request("/invoices/" + encodeURIComponent(id) + "/retry", () => undefined, post({}, signal)),
     getInvoice: (id, signal) => request("/invoices/" + encodeURIComponent(id), decodeInvoice, { signal }),
     getReport: (id, locale, signal) => request(batch(id) + "/report?language=" + encodeURIComponent(locale), decodeReport, { signal }),
     generateReport: (id, locale, signal) => request(batch(id) + "/report/generate", decodeReport, post({ language: locale }, signal)),
