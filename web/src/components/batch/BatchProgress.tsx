@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -45,13 +46,13 @@ const stamp: Record<StatusTone, string> = {
   processing: "bg-foreground text-primary-foreground",
 };
 
-export function InvoiceStatusRow({ invoice, index, onRetry, retryDisabled = false, retrying = false }: {
-  invoice: InvoiceSummary; index: number; onRetry?: () => void; retryDisabled?: boolean; retrying?: boolean;
+export function InvoiceStatusRow({ invoice, index, href, onRetry, retryDisabled = false, retrying = false }: {
+  invoice: InvoiceSummary; index: number; href?: string; onRetry?: () => void; retryDisabled?: boolean; retrying?: boolean;
 }) {
   const state = invoiceState(invoice);
   const title = invoice.invoice_number ?? "Invoice " + (index + 1);
   const canRetry = invoice.status === "FAILED" && invoice.retryable === true && onRetry !== undefined;
-  return (
+  const content = (
     <Card className="flex min-w-0 items-center gap-3 !p-3">
       <div aria-hidden="true" className="relative flex h-[52px] w-[46px] shrink-0 flex-col justify-center gap-1 rounded-icon bg-background px-2">
         <span className="h-0.5 rounded-pill bg-border" />
@@ -60,7 +61,7 @@ export function InvoiceStatusRow({ invoice, index, onRetry, retryDisabled = fals
         <span className={`absolute bottom-0 end-0 grid size-5 place-items-center rounded-pill border-2 border-surface text-label ${stamp[state.tone]}`}>{state.mark}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="break-words text-row font-bold"><bdi>{title}</bdi></p>
+        <p className="break-words text-row font-bold">{canRetry && href ? <Link href={href} aria-label={`Open ${title}`} className="inline-block min-h-11 content-center underline underline-offset-2"><bdi>{title}</bdi></Link> : <bdi>{title}</bdi>}</p>
         <p className="break-words text-support text-muted">{state.detail}</p>
       </div>
       {canRetry
@@ -68,6 +69,7 @@ export function InvoiceStatusRow({ invoice, index, onRetry, retryDisabled = fals
         : <StatusBadge tone={state.tone} label={state.label} />}
     </Card>
   );
+  return href && !canRetry ? <Link href={href} aria-label={`Open ${title}`} className="block min-w-0 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{content}</Link> : content;
 }
 
 const phaseLabels = {
@@ -184,7 +186,7 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
               <ul aria-label="Invoice results" className="grid min-w-0 list-none gap-2.5 p-0">
                 {selectInvoices(batch, filter).map(({ invoice, index }) => (
                   <li key={invoice.id} className="min-w-0">
-                    <InvoiceStatusRow invoice={invoice} index={index} onRetry={() => void retryInvoice(invoice.id)}
+                    <InvoiceStatusRow invoice={invoice} index={index} href={"/invoices/" + encodeURIComponent(invoice.id) + "?batch=" + encodeURIComponent(batchId) + (isDemo ? "&demo=1" : "")} onRetry={() => void retryInvoice(invoice.id)}
                       retryDisabled={retrying !== null || locked.includes(invoice.id)} retrying={retrying === invoice.id} />
                   </li>
                 ))}

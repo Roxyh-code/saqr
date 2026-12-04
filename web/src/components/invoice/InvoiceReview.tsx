@@ -1,0 +1,117 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/AppShell";
+import { BackHeader } from "@/components/layout/BackHeader";
+import { SkipLink } from "@/components/layout/SkipLink";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { PrimaryCTALink } from "@/components/ui/PrimaryCTA";
+import { Skeleton } from "@/components/ui/Loading";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CanonicalPageViewer } from "./CanonicalPageViewer";
+import { getBrowserApi } from "@/lib/api";
+import { invoiceQuery, isTerminal } from "@/lib/api/queries";
+import type { Finding, InvoiceDetail } from "@/lib/api/contracts";
+import { findingPage } from "@/lib/invoice-review";
+import { ApiError } from "@/lib/api/http";
+
+const browserInvoice = { getInvoice: (id: string, signal?: AbortSignal) => getBrowserApi().getInvoice(id, signal) };
+const ruleTitles: Record<string, string> = {
+  R1_REQUIRED_DETAILS: "Required invoice details",
+  R2_VAT_ARITHMETIC: "VAT calculation",
+  R3_CHECK_RECORD: "Supporting record",
+  R4_POSSIBLE_DUPLICATE: "Possible duplicate",
+};
+
+function FindingCard({ finding, index, locate, canLocate }: { finding: Finding; index: number; locate: () => void; canLocate: boolean }) {
+  return (
+    <Card className="grid gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 flex-1 break-words text-row font-extrabold">{index + 1}. {ruleTitles[finding.rule_id] ?? "Invoice finding"}</h3>
+        <StatusBadge tone={finding.status === "ACCEPTED" ? "neutral" : finding.severity === "HIGH" ? "high" : "medium"} label={finding.status === "ACCEPTED" ? "Accepted" : finding.severity === "HIGH" ? "High" : "Medium"} />
+      </div>
+      <p className="break-words text-body">{finding.message}</p>
+      {!!finding.evidence?.length && <dl className="grid gap-2 rounded-icon bg-background p-3">
+        {finding.evidence.map((item, i) => <div key={i} className="grid min-w-0 gap-1"><dt className="break-words text-label font-semibold text-muted">{item.label}</dt><dd className="break-words text-support font-bold"><bdi>{item.value}</bdi></dd></div>)}
+      </dl>}
+      {finding.source_ref && <p className="break-all text-label text-muted">Source: {finding.source_ref}</p>}
+      {finding.ruleset_version && <p className="break-all text-label text-muted">Ruleset: {finding.ruleset_version}</p>}
+      {canLocate ? <Button variant="secondary" aria-label={`Locate finding ${index + 1}`} onClick={locate}>Locate on invoice</Button>
+        : finding.status === "OPEN" && <p className="text-support text-muted">No confirmed location in the document.</p>}
+    </Card>
+  );
+}
+
+function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
+  const [pageIndex, setPageIndex] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const viewer = useRef<HTMLDivElement>(null);
+  const effectivePage = Math.min(pageIndex, Math.max(0, (invoice.pages?.length ?? 1) - 1));
+  const ready = invoice.status === "READY";
+  const manual = invoice.status === "NEEDS_MANUAL_REVIEW";
+  const failed = invoice.status === "FAILED";
+  const title = manual ? "Needs review" : failed ? "Processing failed" : ready ? "Invoice detail" : "Checking invoice";
+  return (
+    <section className="grid min-w-0 content-start gap-5" aria-labelledby="invoice-title">
+      <div className="grid min-w-0 gap-1">
+        <h1 id="invoice-title" className="text-page font-extrabold tracking-[-0.03em]">{title}</h1>
+        {invoice.invoice_number && <p className="break-words text-support text-muted"><bdi>{invoice.invoice_number}</bdi></p>}
+        {manual && <p className="text-support text-muted">Some information could not be verified. Check the source document before taking action.</p>}
+        {failed && <p className="text-support text-muted">This invoice could not be processed. Return to the batch for available recovery actions.</p>}
+        {!isTerminal(invoice.status) && <p role="status" className="text-support text-muted">Checking in progress. Results will update when available.</p>}
+      </div>
+      <div ref={viewer} className="min-w-0">
+        <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
+      </div>
+      {ready && invoice.saqr?.line_verified === true && <Card tone="accent" className="grid gap-2 !rounded-tile">
+        <h2 className="text-title font-extrabold">Saqr says</h2>
+        <p className="break-words text-body font-semibold">{invoice.saqr.line}</p>
+      </Card>}
+      <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
+        <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
+        {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {
+          const target = findingPage(finding);
+          const canLocate = target !== null && !!invoice.pages?.some(page => page.page_index === target) && finding.field_key !== null;
+          return <FindingCard key={finding.id} finding={finding} index={index} canLocate={canLocate} locate={() => {
+            if (target !== null) { setPageIndex(target); setSelected(finding.id); viewer.current?.scrollIntoView({ block: "start", behavior: "auto" }); }
+          }} />;
+        }) : <Card><p className="text-support text-muted">{ready ? "No findings were returned for this invoice." : "Verified findings are not available."}</p></Card>}
+      </section>
+      <Card className="grid gap-2">
+        <h2 className="text-title font-extrabold">How Saqr checked</h2>
+        <p className="text-support text-muted">{ready ? "Review the returned rule findings and their evidence. Highlights identify confirmed source locations where available." : "The source document remains available for review when a preview can be loaded. No tax conclusion is shown for an unresolved invoice."}</p>
+      </Card>
+      <p className="text-support text-muted">Findings are flags for review, not tax advice.</p>
+    </section>
+  );
+}
+
+function InvoicePage({ invoiceId, requestedBatch, isDemo }: { invoiceId: string; requestedBatch: string | null; isDemo: boolean }) {
+  const query = useQuery(invoiceQuery(browserInvoice, invoiceId));
+  const invoice = query.data;
+  const mismatched = !!invoice?.batch_id && !!requestedBatch && invoice.batch_id !== requestedBatch;
+  const batchId = invoice?.batch_id;
+  const href = batchId ? "/batches/" + encodeURIComponent(batchId) + (isDemo && batchId === requestedBatch ? "?demo=1" : "") : "/";
+  const missing = query.error instanceof ApiError && query.error.status === 404;
+  const error = query.isError || mismatched;
+  return (
+    <AppShell header={<><SkipLink label="Skip to main content" /><BackHeader href={href} backLabel={batchId ? "Back to batch" : "Back to welcome"} title="Saqr." eyebrow="Invoice review" /></>}
+      footer={<PrimaryCTALink href={href}>{batchId ? "Back to batch" : "Back to home"}</PrimaryCTALink>}>
+      {query.isPending && <Card role="status" className="grid gap-3"><p>Loading invoice…</p><Skeleton className="h-56" /></Card>}
+      {error && <Card role="alert" className="grid gap-3">
+        <p className="text-row font-bold text-risk-high">{missing || mismatched ? "Invoice is no longer available." : "Couldn’t load the invoice."}</p>
+        {!missing && !mismatched && <Button variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}>Retry</Button>}
+      </Card>}
+      {invoice && !error && <ReviewContent key={invoice.id + ":" + invoice.status} invoice={invoice} />}
+    </AppShell>
+  );
+}
+
+export function InvoiceReview() {
+  const { invoiceId } = useParams<{ invoiceId: string }>();
+  const search = useSearchParams();
+  return <InvoicePage key={invoiceId} invoiceId={invoiceId} requestedBatch={search.get("batch")} isDemo={search.get("demo") === "1"} />;
+}
