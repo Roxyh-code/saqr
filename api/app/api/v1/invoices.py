@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import INTERNAL_ERROR, RESOURCE_NOT_FOUND, ApiError
@@ -55,7 +56,17 @@ def get_invoice_page(
     )
 
 
-@router.post("/{invoice_id}/check-records", response_model=CheckRecordReceipt, status_code=201)
+_UPLOAD_SETTINGS = get_settings()
+_MULTIPART_OVERHEAD_BYTES = 128 * 1024
+
+
+@router.post(
+    "/{invoice_id}/check-records",
+    response_model=CheckRecordReceipt,
+    status_code=201,
+    max_body_size=_UPLOAD_SETTINGS.max_upload_bytes + _MULTIPART_OVERHEAD_BYTES,
+    form_limits={"max_files": 1, "max_fields": 1, "max_part_size": 1024},
+)
 async def upload_check_record(
     invoice_id: uuid.UUID,
     file: Annotated[UploadFile, File(description="Supporting R3 check-record document")],
@@ -79,27 +90,34 @@ async def upload_check_record(
             max_bytes=settings.max_upload_bytes,
             max_pages=settings.max_upload_pages,
         )
-        with session.begin():
-            invoice = session.scalar(
-                select(Invoice).where(Invoice.id == invoice_id).with_for_update()
-            )
-            if invoice is None:
-                raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice was not found.", 404)
-            record = CheckRecord(
-                invoice_id=invoice_id,
-                file_key=prepared.file_key,
-                filename=prepared.filename,
-                mime_type=prepared.mime_type,
-                page_count=prepared.page_count,
-                document_kind=kind,
-            )
-            session.add(record)
-            session.flush()
-            storage.promote(prepared.staged_path, prepared.file_key)
-            promoted = True
-            session.flush()
-        session.refresh(record)
-        return CheckRecordReceipt.model_validate(record)
+        def persist_check_record() -> CheckRecordReceipt:
+            nonlocal promoted
+            with session.begin():
+                invoice = session.scalar(
+                    select(Invoice).where(Invoice.id == invoice_id).with_for_update()
+                )
+                if invoice is None:
+                    raise ApiError(
+                        RESOURCE_NOT_FOUND, "The requested invoice was not found.", 404
+                    )
+                record = CheckRecord(
+                    invoice_id=invoice_id,
+                    file_key=prepared.file_key,
+                    filename=prepared.filename,
+                    mime_type=prepared.mime_type,
+                    page_count=prepared.page_count,
+                    document_kind=kind,
+                )
+                session.add(record)
+                session.flush()
+                storage.promote(prepared.staged_path, prepared.file_key)
+                promoted = True
+                # Keep refresh/serialization inside the transaction. If either fails,
+                # the DB row rolls back and the promoted file is removed by the caller.
+                session.refresh(record)
+                return CheckRecordReceipt.model_validate(record)
+
+        return await run_in_threadpool(persist_check_record)
     except ApiError:
         if promoted and prepared is not None:
             storage.remove_key(prepared.file_key)
