@@ -89,7 +89,10 @@ test("normalizes an EXIF-rotated large photo before uploading", async ({ page })
 test("file picker survives a camera permission transition", async ({ page }) => {
   await installCameraFixture(page, "deferred-denied");
   await openScanner(page);
-  await expect(page.getByText("Opening camera…", { exact: true })).toBeVisible();
+  // Client Setup's pending CTA uses the same text during the route transition.
+  const viewfinderStatus = page.locator("[data-camera-viewfinder]").getByRole("status");
+  await expect(viewfinderStatus).toHaveText("Opening camera…");
+  await expect(viewfinderStatus).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-camera-requested", "true");
   // A native file dialog can be open while the camera permission promise resolves.
   const regular = await page.getByLabel("Choose photos or PDFs").elementHandle();
