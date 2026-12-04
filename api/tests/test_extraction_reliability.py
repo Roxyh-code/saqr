@@ -6,6 +6,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
+from app.integrations.execution_budget import ExecutionBudget, ExecutionLimits
 from app.integrations.llm_provider import LLMAdapter, LLMReply, LLMRequest, VisionPage
 from app.integrations.ocr_tesseract import OCRError, OCRPage, OCRWord
 from app.schemas.extraction import InvoiceExtraction
@@ -314,3 +315,23 @@ def test_multi_page_table_requires_manual_review_until_supported() -> None:
     source = observed()
     second = OCRPage(1, 1000, 800, ())
     assert not assess_reliability(candidate(), (source, second), min_confidence=80).r2_ready
+
+
+def test_shared_retry_refusal_does_not_consume_provider_admission() -> None:
+    async def execute() -> None:
+        shared = ExecutionBudget(ExecutionLimits(3, 3, 3000, 3000, 0, 5, 1), lambda _: 100)
+        transport = Transport(candidate(750))
+        service = ExtractionService(
+            LLMAdapter("test", "test-model", transport, execution_budget=shared),
+        )
+        result = await read_reliably(
+            service, Reader(), (image_page(),), limits=PageLimits(2, 1000000, 100000),
+            budget=ReliabilityBudget(2, 1000, 2000), min_confidence=80,
+        )
+        assert result.retry_outcome == "budget_exhausted"
+        assert result.retry_error == "EXECUTION_BUDGET_EXHAUSTED"
+        assert result.admitted_calls == shared.model_calls == 1
+        assert shared.retries == 0
+        assert len(transport.requests) == 1
+        assert not result.assessment.r2_ready
+    asyncio.run(execute())

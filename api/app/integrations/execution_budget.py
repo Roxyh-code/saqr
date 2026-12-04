@@ -108,7 +108,7 @@ class ExecutionBudget:
             async with asyncio.timeout(max(0, min(deadline, self._deadline) - monotonic())):
                 await self._slots.acquire()
         except TimeoutError:
-            raise LLMError("EXECUTION_BUDGET_EXHAUSTED") from None
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False) from None
 
     def _finish(
         self, index: int, outcome: AdmissionOutcome, usage: TokenUsage | None = None,
@@ -127,9 +127,9 @@ class ExecutionBudget:
         try:
             estimate = self._estimate_input(request)
         except Exception:
-            raise LLMError("EXECUTION_BUDGET_EXHAUSTED") from None
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False) from None
         if type(estimate) is not int or estimate <= 0:
-            raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
         await self._acquire(deadline)
         try:
             self._check_open(deadline)
@@ -140,7 +140,7 @@ class ExecutionBudget:
                 > self.limits.max_output_tokens
                 or (request.is_retry and self.retries >= self.limits.max_retries)
             ):
-                raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+                raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
             self._check_correlation(request.correlation_id)
             index = len(self._records)
             self._records.append(Admission(
@@ -171,7 +171,7 @@ class ExecutionBudget:
                     and usage.output_tokens > request.max_output_tokens)
             ):
                 self._finish(index, "overrun", usage)
-                raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+                raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=True)
             if monotonic() >= deadline:
                 self._finish(index, "timeout", usage)
                 raise LLMError("PROVIDER_TIMEOUT")
@@ -201,7 +201,7 @@ class ExecutionBudget:
         if timeout_seconds is not None and (
             not math.isfinite(timeout_seconds) or timeout_seconds <= 0
         ):
-            raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+            raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
         deadline = self._deadline
         if timeout_seconds is not None:
             deadline = min(deadline, monotonic() + timeout_seconds)
@@ -209,7 +209,7 @@ class ExecutionBudget:
         try:
             self._check_open(deadline)
             if self.tool_calls >= self.limits.max_tool_calls:
-                raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+                raise LLMError("EXECUTION_BUDGET_EXHAUSTED", admitted=False)
             self._check_correlation(correlation_id)
             index = len(self._records)
             self._records.append(Admission(index + 1, "tool", correlation_id=correlation_id))

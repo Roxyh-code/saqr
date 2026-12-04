@@ -159,3 +159,32 @@ def test_deadline_and_input_limit_prevent_transport_calls() -> None:
             await shared.run_tool(lambda: asyncio.sleep(0))
         assert shared.tool_calls == 0
     asyncio.run(execute())
+
+
+def test_duplicate_correlated_call_is_not_replayed() -> None:
+    async def execute() -> None:
+        shared = ExecutionBudget(limits(), lambda _: 100)
+        model = Model(LLMReply("{}"))
+        adapter = LLMAdapter("fixture", "fixture", model, execution_budget=shared)
+        await adapter.complete(replace(request(), correlation_id="run-1:model:1"))
+        with pytest.raises(LLMError, match="EXECUTION_BUDGET_EXHAUSTED") as error:
+            await adapter.complete(replace(request(), correlation_id="run-1:model:1"))
+        assert error.value.admitted is False
+        assert model.calls == shared.model_calls == 1
+        assert shared.records[0].correlation_id == "run-1:model:1"
+    asyncio.run(execute())
+
+
+def test_output_overrun_retains_actual_usage_and_blocks_future_effects() -> None:
+    async def execute() -> None:
+        shared = ExecutionBudget(limits(), lambda _: 100)
+        model = Model(LLMReply("{}", TokenUsage(50, 101)))
+        adapter = LLMAdapter("fixture", "fixture", model, execution_budget=shared)
+        with pytest.raises(LLMError, match="EXECUTION_BUDGET_EXHAUSTED") as error:
+            await adapter.complete(request())
+        assert error.value.admitted is True
+        assert shared.records[0].output_tokens == 101
+        with pytest.raises(LLMError, match="EXECUTION_BUDGET_EXHAUSTED"):
+            await shared.run_tool(lambda: asyncio.sleep(0))
+        assert shared.tool_calls == 0
+    asyncio.run(execute())

@@ -1,11 +1,11 @@
 import asyncio
-import json
 
 import pytest
 
-from app.agent.investigator import InvestigatorBudget, investigate_checked
+from app.agent.investigator import InvestigatorBudget, investigate_checked, recover_interrupted
 from app.agent.number_guard import check_numbers
 from app.agent.semantic_guard import validate_recommendation
+from app.agent.state import RunSnapshot
 from app.integrations.execution_budget import ExecutionBudget, ExecutionLimits
 from app.integrations.llm_provider import LLMAdapter, LLMReply, LLMRequest, TokenUsage
 from app.schemas.agent import Decision, Fact, FindingContext, FindingScope
@@ -35,11 +35,14 @@ def decision(
     *, action: str = "REQUEST_CORRECTED_INVOICE", template: str = "vat_mismatch",
     refs: dict[str, str] | None = None,
 ) -> Decision:
+    selected = refs if refs is not None else {
+        "stated_vat": "stated_vat", "expected_vat": "expected_vat",
+    }
     return Decision.model_validate({
         "kind": "recommendation", "tool": None, "action": action, "template_id": template,
         "evidence": [
             {"role": role, "fact_id": key}
-            for role, key in (refs or {"stated_vat": "stated_vat", "expected_vat": "expected_vat"}).items()
+            for role, key in selected.items()
         ],
     })
 
@@ -157,6 +160,11 @@ def test_checked_investigator_finishes_authoritative_trace() -> None:
             max_context_bytes=8192, max_tool_result_bytes=1024, max_facts=16,
         )
         ctx = context()
+        checkpoints: list[RunSnapshot] = []
+
+        async def checkpoint(snapshot: RunSnapshot) -> None:
+            checkpoints.append(snapshot)
+
         for run_id, draft, expected in (
             ("valid", decision(), "verified"),
             ("invalid", decision(template="invented"), "fallback"),
@@ -164,12 +172,21 @@ def test_checked_investigator_finishes_authoritative_trace() -> None:
             result = await investigate_checked(
                 run_id=run_id, context=ctx,
                 adapter=LLMAdapter("fixture", "fixture", Model(draft), execution_budget=shared),
-                source=NoTools(), budget=budget,  # type: ignore[arg-type]
+                source=NoTools(), budget=budget, checkpoint=checkpoint,  # type: ignore[arg-type]
             )
             assert result.snapshot.status == expected
             assert result.recommendation.verified == (expected == "verified")
             assert result.snapshot.model_calls == 1
             assert "240.00" not in result.snapshot.model_dump_json()
+            assert checkpoints[-1] == result.snapshot
+            restored = RunSnapshot.model_validate_json(result.snapshot.model_dump_json())
+            assert restored == result.snapshot
+            pending = checkpoints[-2]
+            assert pending.status == "candidate_pending_guard"
+            recovered = await recover_interrupted(pending)
+            assert recovered.status == "fallback"
+            assert recovered.model_calls == 1
+            assert recovered.events[-1].outcome == "interrupted"
         assert shared.model_calls == 2
 
     asyncio.run(execute())
