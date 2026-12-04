@@ -1,4 +1,4 @@
-import { batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoiceStatus, type InvoiceSummary, type UploadReceipt } from "./contracts";
+import { pageMimeTypes, batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoicePage, type InvoiceStatus, type InvoiceSummary, type UploadReceipt } from "./contracts";
 
 export class ContractError extends Error {
   constructor(field: string) { super("Invalid API response: " + field); this.name = "ContractError"; }
@@ -72,17 +72,49 @@ function box(v: unknown): FieldBox | null {
     if (!coords.every(n => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)) return null;
     const [x, y, width, height] = coords as number[];
     if (width <= 0 || height <= 0 || x + width > 1 || y + height > 1) return null;
-    return { page: integer(o.page), x, y, width, height };
+    const field = o.field_key === undefined ? undefined : string(o.field_key);
+    return { page: integer(o.page), x, y, width, height, ...(field === undefined ? {} : { field_key: field }) };
   } catch (error) { if (error instanceof ContractError) return null; throw error; }
 }
-function finding(v: unknown): Finding {
-  const o = object(v);
-  return { id: string(o.id), rule_id: string(o.rule_id), severity: oneOf(o.severity, ["HIGH", "MEDIUM"]), status: oneOf(o.status, ["OPEN", "ACCEPTED"]), field_key: nullable(o.field_key), message: string(o.message), boxes: array(o.boxes, box).filter((b): b is FieldBox => b !== null) };
+function finding(v: unknown, pages?: InvoicePage[]): Finding {
+  const o = object(v), field_key = nullable(o.field_key);
+  const id = string(o.id);
+  if (!id.trim()) throw new ContractError("finding identity");
+  const boxes = array(o.boxes, box).filter((b): b is FieldBox => b !== null)
+    .filter(b => (pages === undefined || b.page < pages.length) && (b.field_key === undefined || b.field_key === field_key));
+  const evidence = o.evidence === undefined ? undefined : array(o.evidence, item => {
+    const e = object(item);
+    return { label: string(e.label), value: string(e.value) };
+  });
+  return {
+    id, rule_id: string(o.rule_id), severity: oneOf(o.severity, ["HIGH", "MEDIUM"]),
+    status: oneOf(o.status, ["OPEN", "ACCEPTED"]), field_key, message: string(o.message), boxes,
+    ...(evidence === undefined ? {} : { evidence }),
+    ...(typeof o.source_ref === "string" ? { source_ref: o.source_ref } : {}),
+    ...(typeof o.ruleset_version === "string" ? { ruleset_version: o.ruleset_version } : {}),
+  };
 }
 export function decodeInvoice(v: unknown): InvoiceDetail {
-  const o = object(v);
+  const o = object(v), id = string(o.id);
+  const batchId = o.batch_id === undefined ? undefined : string(o.batch_id);
+  if (!id.trim() || (batchId !== undefined && !batchId.trim())) throw new ContractError("invoice identity");
+  const pages = o.pages === undefined ? undefined : array(o.pages, (item): InvoicePage => {
+    const p = object(item);
+    const width_px = integer(p.width_px), height_px = integer(p.height_px);
+    if (!width_px || !height_px || width_px * height_px > 50_000_000) throw new ContractError("page dimensions");
+    return { page_index: integer(p.page_index), width_px, height_px, mime_type: oneOf(p.mime_type, pageMimeTypes) };
+  });
+  if (pages && (pages.length > 30 || pages.some((p, i) => p.page_index !== i))) throw new ContractError("page sequence");
+  const findings = array(o.findings, item => finding(item, pages));
+  if (new Set(findings.map(f => f.id)).size !== findings.length) throw new ContractError("duplicate findings");
   const s = o.saqr == null ? null : object(o.saqr);
-  return { id: string(o.id), status: status(o.status), extraction: o.extraction === null ? null : object(o.extraction), findings: array(o.findings, finding), saqr: s?.line_verified === true ? { mood: oneOf(s.mood, ["calm", "thinking", "suspicious", "alarmed"]), line: string(s.line), line_verified: true } : null };
+  return {
+    id, status: status(o.status), extraction: o.extraction === null ? null : object(o.extraction), findings,
+    ...(batchId === undefined ? {} : { batch_id: batchId }),
+    ...(o.invoice_number === undefined ? {} : { invoice_number: nullable(o.invoice_number) }),
+    ...(pages === undefined ? {} : { pages }),
+    saqr: s?.line_verified === true ? { mood: oneOf(s.mood, ["calm", "thinking", "suspicious", "alarmed"]), line: string(s.line), line_verified: true } : null,
+  };
 }
 export function decodeUpload(v: unknown): UploadReceipt {
   const o = object(v);
