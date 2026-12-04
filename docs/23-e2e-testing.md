@@ -14,3 +14,6 @@ Linux CI may require npx playwright install --with-deps chromium webkit. Task 0.
 
 ## Scanner regression (4.01–4.03)
 `camera.spec.ts` uses the selected-client entry and a synthetic canvas video stream or deterministic rejected/unsupported mediaDevices fixture. Covers still capture, preview/remove, track cleanup, late stream release, permission fallback and refresh behavior. `layout-audit.spec.ts` adds live/blocked dynamic scanner routes at all four widths in both profiles. No real invoices or device camera permissions in CI. Verify physical iPhone Safari and Android Chrome over HTTPS separately in 4.08/9.03.
+
+## Upload regression (4.04–4.06)
+`upload.spec.ts` exercises camera and PDF entry, unreadable-image preparation failure, and a generated EXIF orientation-6 JPEG (expected normalized 1200x2400 from stored 3200x1600). Scanner layout audit also stages a synthetic PDF. These are browser pipeline tests using mock transport, not live server storage or OCR tests. Check physical iOS orientation, HEIC support and representative OCR quality separately.

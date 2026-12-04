@@ -16,8 +16,8 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
-| 4.01–4.03 Camera | Roxy | P0 | Validating | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
-| 4.04–4.06 Upload | Roxy | P0 | Pending | — | — |
+| 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
+| 4.04–4.06 Upload | Roxy | P0 | Validating | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
 | A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
@@ -126,9 +126,9 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 3.05 Client list DTO/transport/mock/query and refresh recovery (P0; provisional implementation merged #44; backend contract reconciliation remains open)
 
 ### Phase 4 — Invoice Scanner
-- [ ] 4.01 Live Camera Viewfinder (P0)
-- [ ] 4.02 Camera Permission Handling (P0)
-- [ ] 4.03 Native Camera Fallback (P0)
+- [x] 4.01 Live Camera Viewfinder (P0)
+- [x] 4.02 Camera Permission Handling (P0)
+- [x] 4.03 Native Camera Fallback (P0)
 - [ ] 4.04 Photo & PDF Upload (P0)
 - [ ] 4.05 Image Resize & Orientation Handling (P0)
 - [ ] 4.06 Upload Queue & 20-invoice Limit (P0)
