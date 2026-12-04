@@ -156,7 +156,7 @@ Gaps are between blocks, top to bottom. "Shell" = 16px top padding, 20px gutter,
 | 3 Scan | immersive camera; controls float on 20px inset; bottom sheet radius 28 top with callout + primary CTA |
 | 3b Camera blocked | top bar (back) · 20 · character stage (220 min) · 20 · page title + support · 20 · steps card · flex · primary CTA · 8 · secondary |
 | 4 Batch in progress | top bar (back) · 20 · risk tile · 12 · stat tiles · 24 · filter chips · 14 · invoice cards (10) · dock |
-| 5 Invoice detail | top bar (back) · 20 · invoice image card with overlays · 20 · Saqr callout · 24 · section header "Findings" · 12 · finding cards (10) · 24 · "How Saqr checked" card · 16 · disclaimer `support` · dock or CTA |
+| 5 Invoice detail | top bar (back) · 20 · invoice image card with overlays · 20 · Saqr callout · 24 · section header "Findings" · 12 · finding cards (10) · dock or CTA |
 | 5b Needs review | top bar (back) · 20 · page title + support · 20 · image card · 20 · facts card (rows with divider) · 16 · note · flex · primary CTA · 8 · secondary |
 | 6 Batch results | top bar (back) · 20 · risk tile (final) · 24 · filter chips · 14 · invoice cards · dock (Report to client) |
 | 7 Report to client | top bar (back) · 20 · page title + support · 20 · contact card · 24 · section header · 12 · supplier cards · flex · primary CTA |

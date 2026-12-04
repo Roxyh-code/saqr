@@ -34,8 +34,18 @@ export function batchQuery(api: Pick<SaqrApi, "getBatch">, id: string) {
     enabled: id.length > 0,
   });
 }
-export function invoiceQuery(api: SaqrApi, id: string) {
-  return queryOptions({ queryKey: queryKeys.invoice(id), queryFn: ({ signal }) => api.getInvoice(id, signal), enabled: id.length > 0 });
+export function invoiceQuery(api: Pick<SaqrApi, "getInvoice">, id: string) {
+  return queryOptions({
+    queryKey: queryKeys.invoice(id),
+    queryFn: async ({ signal }) => {
+      const detail = await api.getInvoice(id, signal);
+      if (detail.id !== id) throw new ContractError("invoice identity");
+      return detail;
+    },
+    enabled: id.length > 0,
+    refetchInterval: query => query.state.status !== "error" && query.state.data && !isTerminal(query.state.data.status) ? 1000 : false,
+    refetchIntervalInBackground: false,
+  });
 }
 export function reportQuery(api: SaqrApi, id: string, locale: Locale) {
   return queryOptions({ queryKey: queryKeys.report(id, locale), queryFn: ({ signal }) => api.getReport(id, locale, signal), enabled: id.length > 0 });

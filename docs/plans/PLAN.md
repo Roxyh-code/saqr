@@ -140,7 +140,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 5 — Batch Processing
 
-[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — Validating ([#55](https://github.com/Roxyh-code/saqr/pull/55)). Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
+[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — Merged ([#55](https://github.com/Roxyh-code/saqr/pull/55)). Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
 - [ ] 5.01 Batch Progress Screen (P0)
 - [ ] 5.02 VAT-at-risk Counter (P0)
 - [ ] 5.03 Invoice Processing Status List (P0)
@@ -148,6 +148,8 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [ ] 5.05 Batch Results & Risk Filters (P0)
 
 ### Phase 6 — Invoice Review
+
+[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — Validating ([#56](https://github.com/Roxyh-code/saqr/pull/56)). P1 trace visualization and finding override remain separate.
 - [ ] 6.01 Invoice Detail Screen (P0)
 - [ ] 6.02 Invoice Image & PDF Viewer (P0)
 - [ ] 6.03 OCR Field Overlay (P0)

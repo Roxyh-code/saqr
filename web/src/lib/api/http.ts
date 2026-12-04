@@ -1,4 +1,4 @@
-import type { SaqrApi } from "./contracts";
+import { pageMimeTypes, type SaqrApi } from "./contracts";
 import { decodeBatch, decodeClient, decodeClientList, decodeId, decodeInvoice, decodeReport, decodeUpload, ContractError } from "./decode";
 
 export class ApiError extends Error {
@@ -38,6 +38,44 @@ export function createHttpApi(baseUrl: string, fetcher: typeof fetch = fetch): S
     upload: (id, files, signal) => { const data = new FormData(); for (const file of files) data.append("files", file); return request(batch(id) + "/invoices", decodeUpload, { method: "POST", body: data, signal }); },
     getBatch: (id, signal) => request(batch(id), decodeBatch, { signal }),
     retryInvoice: (id, signal) => request("/invoices/" + encodeURIComponent(id) + "/retry", () => undefined, post({}, signal)),
+    async getInvoicePage(id, index, signal) {
+      if (!id.trim() || !Number.isInteger(index) || index < 0 || index >= 30) throw new ContractError("page identity");
+      let res: Response;
+      try {
+        res = await fetcher(root + "/invoices/" + encodeURIComponent(id) + "/pages/" + index, {
+          signal, cache: "no-store", credentials: "omit", redirect: "error",
+        });
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        throw new ApiError("NETWORK_ERROR", 0);
+      }
+      if (!res.ok) { await res.body?.cancel(); throw new ApiError("PAGE_UNAVAILABLE", res.status); }
+      const type = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+      const cap = 20 * 1024 * 1024;
+      if (!pageMimeTypes.some(mime => mime === type) || Number(res.headers.get("content-length")) > cap || !res.body) {
+        await res.body?.cancel();
+        throw new ContractError("page content");
+      }
+      const reader = res.body.getReader();
+      const chunks: ArrayBuffer[] = [];
+      let length = 0;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          length += value.byteLength;
+          if (length > cap) throw new ContractError("page size");
+          const copy = new Uint8Array(value.byteLength);
+          copy.set(value);
+          chunks.push(copy.buffer);
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined);
+        reader.releaseLock();
+      }
+      if (!length) throw new ContractError("empty page");
+      return new Blob(chunks, { type });
+    },
     getInvoice: (id, signal) => request("/invoices/" + encodeURIComponent(id), decodeInvoice, { signal }),
     getReport: (id, locale, signal) => request(batch(id) + "/report?language=" + encodeURIComponent(locale), decodeReport, { signal }),
     generateReport: (id, locale, signal) => request(batch(id) + "/report/generate", decodeReport, post({ language: locale }, signal)),
