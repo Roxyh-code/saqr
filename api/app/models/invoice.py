@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Text,
@@ -43,6 +44,14 @@ class Invoice(Base):
             "grand_total_fils IS NULL OR grand_total_fils >= 0", name="grand_total_non_negative"
         ),
         UniqueConstraint("batch_id", "fixture_id", name="uq_invoices_batch_fixture"),
+        ForeignKeyConstraint(
+            ["id", "current_attempt_id"],
+            ["processing_attempts.invoice_id", "processing_attempts.id"],
+            name="fk_invoices_current_attempt_same_invoice",
+            deferrable=True,
+            initially="DEFERRED",
+            use_alter=True,
+        ),
         Index("ix_invoices_batch_id", "batch_id"),
         Index("ix_invoices_supplier_key", "supplier_key"),
     )
@@ -156,6 +165,7 @@ class ProcessingAttempt(Base):
         UniqueConstraint(
             "invoice_id", "attempt_number", name="uq_processing_attempts_invoice_attempt"
         ),
+        UniqueConstraint("invoice_id", "id", name="uq_processing_attempts_invoice_id_id"),
         CheckConstraint("attempt_number >= 1", name="attempt_number_positive"),
     )
 

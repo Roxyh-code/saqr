@@ -24,6 +24,7 @@ class InvoiceFinding(Base):
         UniqueConstraint(
             "invoice_id", "rule_id", "field_key", name="uq_invoice_findings_rule_field"
         ),
+        UniqueConstraint("invoice_id", "id", name="uq_invoice_findings_invoice_id_id"),
         Index("ix_invoice_findings_invoice_id", "invoice_id"),
     )
 

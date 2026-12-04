@@ -17,6 +17,7 @@ from sqlalchemy.pool import NullPool
 import app.models  # noqa: F401
 from app.core.config import get_settings
 from app.db.base import Base
+from app.models.agent_run import AgentRun
 from app.models.batch import Batch
 from app.models.client import Client
 from app.models.enums import FindingStatus, ReportLanguage, ReportStatus, Severity
@@ -191,3 +192,82 @@ def test_deleting_client_cascades_to_children(session: Session) -> None:
     session.commit()
     for model in (Batch, Invoice, InvoicePage):
         assert session.scalars(select(model)).first() is None
+
+
+def test_invoice_current_attempt_must_belong_to_same_invoice(session: Session) -> None:
+    owner_invoice = make_invoice(session)
+    other_invoice = make_invoice(session)
+    attempt = ProcessingAttempt(invoice_id=other_invoice.id, attempt_number=1)
+    session.add(attempt)
+    session.flush()
+
+    owner_invoice.current_attempt_id = attempt.id
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_agent_run_finding_must_belong_to_same_invoice(session: Session) -> None:
+    owner_invoice = make_invoice(session)
+    other_invoice = make_invoice(session)
+    finding = InvoiceFinding(
+        invoice_id=other_invoice.id,
+        rule_id="R1_REQUIRED_DETAILS",
+        severity=Severity.HIGH,
+        field_key="supplier.trn",
+        message="m",
+        message_template_id="t",
+        source_ref="s",
+        ruleset_version="v",
+    )
+    session.add(finding)
+    session.flush()
+    session.add(AgentRun(invoice_id=owner_invoice.id, finding_id=finding.id))
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_agent_run_attempt_must_belong_to_same_invoice(session: Session) -> None:
+    owner_invoice = make_invoice(session)
+    other_invoice = make_invoice(session)
+    attempt = ProcessingAttempt(invoice_id=other_invoice.id, attempt_number=1)
+    session.add(attempt)
+    session.flush()
+    session.add(AgentRun(invoice_id=owner_invoice.id, attempt_id=attempt.id))
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_deleting_current_attempt_preserves_set_null_behavior(session: Session) -> None:
+    invoice = make_invoice(session)
+    attempt = ProcessingAttempt(invoice_id=invoice.id, attempt_number=1)
+    session.add(attempt)
+    session.flush()
+    invoice.current_attempt_id = attempt.id
+    session.commit()
+
+    session.delete(attempt)
+    session.commit()
+    session.refresh(invoice)
+    assert invoice.current_attempt_id is None
+
+
+def test_agent_run_attempt_set_null_survives_composite_ownership_fk(
+    session: Session,
+) -> None:
+    invoice = make_invoice(session)
+    attempt = ProcessingAttempt(invoice_id=invoice.id, attempt_number=1)
+    session.add(attempt)
+    session.flush()
+    run = AgentRun(invoice_id=invoice.id, attempt_id=attempt.id)
+    session.add(run)
+    session.commit()
+
+    session.delete(attempt)
+    session.commit()
+    session.refresh(run)
+    assert run.attempt_id is None

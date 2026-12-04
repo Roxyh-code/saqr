@@ -117,7 +117,7 @@ Do not use SQLite, WAL mode or BEGIN IMMEDIATE.
 - Heartbeat running attempts. Mark stale attempts retryable/failed; discard superseded results. Unique constraints protect idempotency, reports, notes, attempts and fixture IDs.
 - Use pool_pre_ping and finite pool. Run migrations before release; never rely on create_all() at deployed startup.
 - One DeclarativeBase lives in api/app/db/base.py. Alembic target_metadata must be Base.metadata; import all models before autogenerate; read URL from same Settings as the app. Review PostgreSQL JSONB/enums/indexes/constraints manually.
-- Current model files are empty placeholders; metadata is empty until I.02 implements and imports models.
+- I.01/I.02 implementation: 14 SQLAlchemy models are registered on the shared Base; composite deferred foreign keys enforce same-invoice ownership for Invoice.current_attempt_id and AgentRun references. See the I.02 task validation notes for implementation and test evidence.
 
 ## 11. Repository reconciliation and acceptance
 The reviewed c6be24b50afb524fa40a84f2e5f54f57fce683d8 snapshot has empty legacy placeholders messages.py, supplier_message.py, messaging.py. Replace/remove them in the report-model PR; targets are reports.py, client_report.py, supplier_note.py and matching schemas/services. Do not build on SupplierMessage.

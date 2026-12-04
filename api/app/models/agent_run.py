@@ -4,7 +4,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,6 +28,20 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
     __table_args__ = (
         UniqueConstraint("finding_id", "attempt_id", name="uq_agent_runs_finding_attempt"),
+        ForeignKeyConstraint(
+            ["invoice_id", "finding_id"],
+            ["invoice_findings.invoice_id", "invoice_findings.id"],
+            name="fk_agent_runs_finding_same_invoice",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
+        ForeignKeyConstraint(
+            ["invoice_id", "attempt_id"],
+            ["processing_attempts.invoice_id", "processing_attempts.id"],
+            name="fk_agent_runs_attempt_same_invoice",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
         Index("ix_agent_runs_invoice_id", "invoice_id"),
     )
 
