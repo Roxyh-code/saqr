@@ -96,9 +96,9 @@ class TesseractOCR:
                     "tesseract", "stdin", "stdout", "-l", self._languages,
                     "--psm", "3", "tsv",
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.PIPE,
                 )
-                output, _ = await process.communicate(page.content)
+                output, diagnostics = await process.communicate(page.content)
         except TimeoutError:
             raise OCRError("OCR_TIMEOUT") from None
         except OSError:
@@ -110,7 +110,11 @@ class TesseractOCR:
                 except ProcessLookupError:
                     pass
                 await process.communicate()
-        if process is None or process.returncode != 0:
+        if (
+            process is None or process.returncode != 0
+            or b"Failed loading language" in diagnostics
+            or b"Error opening data file" in diagnostics
+        ):
             raise OCRError("OCR_UNAVAILABLE")
         try:
             return parse_tsv(page, output.decode("utf-8"))

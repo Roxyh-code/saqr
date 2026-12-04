@@ -19,7 +19,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
 | 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
 | A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
-| A.02 Vision extraction, OCR and field alignment | Roxy | P0 | In Progress | [Task plan](tasks/A.02-vision-ocr-alignment.md) | — |
+| A.02 Vision extraction, OCR and field alignment | Roxy | P0 | Validating | [Task plan](tasks/A.02-vision-ocr-alignment.md) | — |
 | A.03 Extraction reliability and retry | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
