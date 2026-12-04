@@ -18,7 +18,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
 | 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
 | 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
-| A.01 LLM adapter and extraction schema | Roxy | P0 | In Progress | [Task plan](tasks/A.01-extraction-foundation.md) | — |
+| A.01 LLM adapter and extraction schema | Roxy | P0 | Validating | [Task plan](tasks/A.01-extraction-foundation.md) | — |
 | A.02–A.03 Vision/OCR and reliability | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |

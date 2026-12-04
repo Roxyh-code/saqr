@@ -100,3 +100,5 @@ Do not spend P0 time on Forger-vs-Saqr, CSV export or voice before a real printe
 ## Design boundaries
 
 This documentation is an engineering reference, not legal/tax advice. It distinguishes approved product behaviour from proposed implementation details and unresolved decisions. The client is the report recipient; reports group eligible findings by supplier and contain forward-ready supplier notes; Saqr never contacts suppliers or sends automatically. Client-contact validation, the report-generation payload, OPENED/COPIED status mutations, report regeneration behaviour, WhatsApp prefill composition, camera fallback details, and exact legal interpretations of the VAT rules remain subject to explicit confirmation.
+
+A.01 establishes a provider-neutral candidate extraction boundary without selecting a provider/model. Evaluate representative redacted retail receipts and simplified tax invoices as well as synthetic A4 invoices in A.06; reading a receipt is not proof that it is a valid tax invoice. Do not apply full-invoice mandatory-field rules without the approved document-type applicability policy.

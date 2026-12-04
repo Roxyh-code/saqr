@@ -97,6 +97,8 @@ InvoiceExtraction = {
 
 The schema can be simplified for the demo only if all fields required by enabled rules remain available. Convert both Arabic-Indic and Eastern Arabic-Indic digits to canonical numeric values in backend code before arithmetic.
 
+A.01 implementation: `app/schemas/extraction.py` is the strict unverified candidate DTO; `app/integrations/llm_provider.py` exposes an injected transport and one bounded request; `app/services/extraction.py` composes the versioned invoice-reading prompt and validates JSON. It does not establish source accuracy, legal applicability, OCR geometry, normalized supplier identity, or database projections. Retail receipts and simplified invoices can be read by the same schema; missing fields remain null and rule applicability must be established independently. Provider/model selection and live transport remain open; see [A.01](plans/tasks/A.01-extraction-foundation.md).
+
 ## Normalization and arithmetic validation
 
 1. Preserve original source/display text.
