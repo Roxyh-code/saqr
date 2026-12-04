@@ -19,14 +19,14 @@ from app.services.batch_capacity import lock_batch_for_invoice_addition
 from app.services.private_storage import PrivateFileStorage
 from app.services.upload_files import PreparedInvoiceUpload, prepare_invoice_upload
 
-# A request may contain up to the configured batch cap, with every file at the
-# configured per-file limit. Reserve bounded multipart overhead for part headers.
+# Keep temporary multipart spooling bounded before application-level per-file validation.
+# A request may contain several small files, but its aggregate body is capped at one
+# configured file limit plus bounded overhead. Larger batches are split across requests.
 _UPLOAD_SETTINGS = get_settings()
 _MULTIPART_OVERHEAD_PER_PART_BYTES = 64 * 1024
 _MAX_INVOICE_UPLOAD_BODY_BYTES = (
-    _UPLOAD_SETTINGS.max_batch_invoices
-    * (_UPLOAD_SETTINGS.max_upload_bytes + _MULTIPART_OVERHEAD_PER_PART_BYTES)
-    + _MULTIPART_OVERHEAD_PER_PART_BYTES
+    _UPLOAD_SETTINGS.max_upload_bytes
+    + (_UPLOAD_SETTINGS.max_batch_invoices + 1) * _MULTIPART_OVERHEAD_PER_PART_BYTES
 )
 
 router = APIRouter(tags=["batches"])
@@ -38,7 +38,9 @@ router = APIRouter(tags=["batches"])
     status_code=status.HTTP_202_ACCEPTED,
     max_body_size=_MAX_INVOICE_UPLOAD_BODY_BYTES,
     form_limits={
-        "max_files": _UPLOAD_SETTINGS.max_batch_invoices,
+        # Permit one over-cap request through parsing so the handler can return the
+        # domain-specific BATCH_LIMIT_REACHED response; larger forms are rejected here.
+        "max_files": _UPLOAD_SETTINGS.max_batch_invoices + 1,
         "max_fields": 0,
         "max_part_size": 1024,
     },
