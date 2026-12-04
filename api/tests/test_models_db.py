@@ -622,10 +622,10 @@ def test_upload_routes_declare_total_body_and_multipart_limits() -> None:
     invoice_route = routes["/api/v1/batches/{batch_id}/invoices"]
     overhead = 64 * 1024
     assert invoice_route.max_body_size == (
-        settings.max_batch_invoices * (settings.max_upload_bytes + overhead) + overhead
+        settings.max_upload_bytes + (settings.max_batch_invoices + 1) * overhead
     )
     assert invoice_route.form_limits == {
-        "max_files": settings.max_batch_invoices,
+        "max_files": settings.max_batch_invoices + 1,
         "max_fields": 0,
         "max_part_size": 1024,
     }
