@@ -62,6 +62,7 @@ test("normalizes an EXIF-rotated large photo before uploading", async ({ page })
     };
   });
   await openScanner(page);
+  await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
   const jpeg = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 3200; canvas.height = 1600;
@@ -76,8 +77,34 @@ test("normalizes an EXIF-rotated large photo before uploading", async ({ page })
   const exif = Buffer.from("ffe1002245786966000049492a0008000000010012010300010000000600000000000000", "hex");
   const rotated = Buffer.concat([bytes.subarray(0, 2), exif, bytes.subarray(2)]);
   await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "rotated.jpg", mimeType: "image/jpeg", buffer: rotated });
+  await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start checking" })).toBeEnabled();
   await page.getByRole("button", { name: "Start checking" }).click();
   await expect(page).toHaveURL(/\/batches\/[^/]+$/);
   await expect(page.locator("html")).toHaveAttribute("data-encoded-size", "1200x2400");
   await expect(page.getByText("1/1", { exact: true })).toBeVisible({ timeout: 15000 });
+});
+
+
+test("file picker survives a camera permission transition", async ({ page }) => {
+  await installCameraFixture(page, "deferred-denied");
+  await openScanner(page);
+  await expect(page.getByText("Opening camera…", { exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-camera-requested", "true");
+  // A native file dialog can be open while the camera permission promise resolves.
+  const regular = await page.getByLabel("Choose photos or PDFs").elementHandle();
+  const native = await page.getByLabel("Native camera").elementHandle();
+  await regular.setInputFiles({ name: "before.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("saqr-test-deny-camera")));
+  await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
+  expect(await regular.evaluate(el => el.isConnected)).toBe(true);
+  expect(await native.evaluate(el => el.isConnected)).toBe(true);
+  // Return a selection to the original input, not a newly resolved locator.
+  await regular.setInputFiles({ name: "after.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await expect(page.getByText("2 captured", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Start checking" }).click();
+  await expect(page).toHaveURL(/\/batches\/[^/]+$/);
+  await expect(page.getByText("2/2", { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Needs review", { exact: true })).toHaveCount(2);
 });

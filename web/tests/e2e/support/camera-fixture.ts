@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function installCameraFixture(page: Page, mode: "live" | "denied" | "unsupported" | "late") {
+export async function installCameraFixture(page: Page, mode: "live" | "denied" | "unsupported" | "late" | "deferred-denied") {
   await page.addInitScript((mode) => {
     if (mode === "unsupported") {
       Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
@@ -11,6 +11,13 @@ export async function installCameraFixture(page: Page, mode: "live" | "denied" |
       value: {
         getUserMedia: async (constraints: MediaStreamConstraints) => {
           if (constraints.audio !== false) throw new Error("Camera must not request audio");
+          if (mode === "deferred-denied") {
+            await new Promise<void>(resolve => {
+              window.addEventListener("saqr-test-deny-camera", () => resolve(), { once: true });
+              document.documentElement.dataset.cameraRequested = "true";
+            });
+            throw new DOMException("Permission denied", "NotAllowedError");
+          }
           if (mode === "denied") throw new DOMException("Permission denied", "NotAllowedError");
           const canvas = document.createElement("canvas");
           canvas.width = 640; canvas.height = 480;
