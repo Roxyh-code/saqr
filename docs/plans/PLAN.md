@@ -17,8 +17,9 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
 | 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
-| 4.04–4.06 Upload | Roxy | P0 | Validating | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
-| A.01–A.03 Extraction foundation | Roxy | P0 | Pending | — | — |
+| 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
+| A.01 LLM adapter and extraction schema | Roxy | P0 | In Progress | [Task plan](tasks/A.01-extraction-foundation.md) | — |
+| A.02–A.03 Vision/OCR and reliability | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
@@ -129,9 +130,9 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 4.01 Live Camera Viewfinder (P0)
 - [x] 4.02 Camera Permission Handling (P0)
 - [x] 4.03 Native Camera Fallback (P0)
-- [ ] 4.04 Photo & PDF Upload (P0)
-- [ ] 4.05 Image Resize & Orientation Handling (P0)
-- [ ] 4.06 Upload Queue & 20-invoice Limit (P0)
+- [x] 4.04 Photo & PDF Upload (P0)
+- [x] 4.05 Image Resize & Orientation Handling (P0)
+- [x] 4.06 Upload Queue & 20-invoice Limit (P0)
 - [ ] 4.07 Animated Scan Frame (P1)
 - [ ] 4.08 iOS / Android Camera Compatibility (P0)
 
