@@ -43,6 +43,11 @@ class ExtractionService:
     def __init__(self, adapter: LLMAdapter) -> None:
         self._adapter = adapter
 
+    @property
+    def shared_remaining_seconds(self) -> float | None:
+        shared = self._adapter.execution_budget
+        return shared.remaining_seconds if shared is not None else None
+
     async def extract(
         self,
         pages: tuple[VisionPage, ...],
@@ -71,6 +76,7 @@ class ExtractionService:
             schema_version=EXTRACTION_SCHEMA_VERSION,
             timeout_seconds=timeout_seconds,
             max_output_tokens=max_output_tokens,
+            is_retry=bool(retry_fields),
         )
         response = await self._adapter.complete(request)
         try:

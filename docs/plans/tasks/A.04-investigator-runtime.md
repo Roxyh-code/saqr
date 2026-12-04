@@ -1,5 +1,5 @@
 # A.04 (runtime) / B.01 / B.02 — Investigator loop, context and run events
-- Owner Roxy | P0 | Status: Validating
+- Owner Roxy | P0 | Status: Merged
 - Fork main `7f1e2be`, #52 merged and green. Branch `feat/investigator-runtime`. Upstream `8895a1d` I.04–I.06 not yet implemented. [05](../../05-agent-and-trust-guardrails.md), [06](../../06-data-model-and-api.md), [04](../../04-backend-and-vat-rules.md), [A.03](A.03-extraction-reliability.md), [13](../../13-agentic-workflow.md), [upstream contract](https://github.com/ibrahimMohamed124/saqr/blob/8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc/docs/26-backend-execution-contract.md).
 ## Scope
 - Implement narrow strict decision schema (tool or recommendation, fixed action enum, template ID and named role/fact references; no free text); only server-supplied finding scope and immutable verified facts. New text-only request mode of existing LLMAdapter / opt-in Responses transport, mutually exclusive with image input, strict JSON schema; no model/default/key selection or live calls. No LangGraph dependency: bounded server loop is sufficient.
@@ -16,3 +16,5 @@ Tests first: actual serialized model input scoped, retrieval on demand, four too
 - Added tests for scope/role mismatches, unknown/oversized/duplicate/changed facts, four tool dispatch, missing lookup, injection-like text separation, five-call cap including errors, budget/time exhaustion, text request wire shape, checkpoint before model/tool effects, interrupted recovery, serialization, duplicate/correlation/terminal events. #52 CI passed; current CI, independent review and actual worker/provider integration pending. Local pinned checkout/dependencies unavailable; no local execution or paid call claimed.
 
 - Opened [draft PR #53](https://github.com/Roxyh-code/saqr/pull/53). Reviewed 13-file diff, 40 relative document paths (none missing), no Python lines over 100 characters. CI/independent review pending. No auto-merge.
+
+- #53 merged into `9410ad9`; [CI 47392982423](https://github.com/Roxyh-code/saqr/actions/runs/47392982423) and dependency review passed. Real authenticated source adapters/durable persistence and A.04 guard remain separate.

@@ -145,11 +145,17 @@ async def read_reliably(
     min_confidence: float,
 ) -> ReliableExtractionResult:
     """At most two admissions, one OCR pass, one deadline. First failure propagates."""
-    deadline = monotonic() + budget.timeout_seconds
+    seconds = budget.timeout_seconds
+    shared = extraction.shared_remaining_seconds
+    if shared is not None:
+        seconds = min(seconds, shared)
+    if seconds <= 0:
+        raise LLMError("EXECUTION_BUDGET_EXHAUSTED")
+    deadline = monotonic() + seconds
     per_call = budget.max_output_tokens_per_call
     first = await read_invoice(
         extraction, ocr, pages, limits=limits,
-        timeout_seconds=budget.timeout_seconds, max_output_tokens=per_call,
+        timeout_seconds=seconds, max_output_tokens=per_call,
         min_confidence=min_confidence,
     )
     assessment = assess_reliability(
@@ -183,6 +189,12 @@ async def read_reliably(
             retry_fields=assessment.retry_fields,
         )
     except LLMError as exc:
+        if exc.code == "EXECUTION_BUDGET_EXHAUSTED":
+            # A refusal before shared admission must not consume a second stage call.
+            # A measured provider overrun does consume the admitted call.
+            return initial(
+                "budget_exhausted", calls=1 if exc.admitted is False else 2, error=exc.code,
+            )
         return initial("failed", calls=2, error=exc.code)
     final = assess_reliability(
         second.candidate, first.ocr_pages, min_confidence=min_confidence,
