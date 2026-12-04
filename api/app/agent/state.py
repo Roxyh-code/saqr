@@ -1,0 +1,166 @@
+"""Serializable ordered investigator execution record; no raw evidence or model text."""
+
+from collections.abc import Awaitable, Callable
+from typing import Literal
+
+from pydantic import model_validator
+
+from app.schemas.agent import AgentModel, FindingScope, ToolName, safe_id
+
+EventKind = Literal[
+    "started", "model_admitted", "model_result", "tool_admitted", "tool_result",
+    "candidate", "fallback",
+]
+Outcome = Literal[
+    "ok", "invalid", "failed", "timeout", "found", "not_found", "unavailable",
+    "rejected", "interrupted", "budget_exhausted", "invalid_decision",
+    "manual_review", "pending_guard",
+]
+RunStatus = Literal["running", "candidate_pending_guard", "fallback"]
+
+
+class ModelObservation(AgentModel):
+    provider: str
+    model: str
+    actual_model: str | None
+    prompt_version: str
+    schema_version: str
+    input_tokens: int | None
+    output_tokens: int | None
+
+
+class RunEvent(AgentModel):
+    sequence: int
+    kind: EventKind
+    call_id: str | None = None
+    tool: ToolName | None = None
+    outcome: Outcome | None = None
+    duration_ms: int | None = None
+    model: ModelObservation | None = None
+    fact_ids: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_event(self) -> "RunEvent":
+        if (
+            self.sequence < 1 or (self.call_id is not None and not safe_id(self.call_id))
+            or (self.duration_ms is not None and self.duration_ms < 0)
+            or len(self.fact_ids) > 128 or not all(safe_id(key) for key in self.fact_ids)
+            or len(set(self.fact_ids)) != len(self.fact_ids)
+        ):
+            raise ValueError("Invalid event fields")
+        if (self.kind.startswith("tool_")) != (self.tool is not None):
+            raise ValueError("Invalid event tool")
+        if (self.kind.startswith(("model_", "tool_"))) != (self.call_id is not None):
+            raise ValueError("Invalid event call ID")
+        if self.kind.endswith("_admitted") or self.kind == "started":
+            if self.outcome is not None or self.duration_ms is not None:
+                raise ValueError("Admission must precede result")
+        elif self.kind == "model_result":
+            if self.outcome not in ("ok", "invalid", "failed", "timeout", "interrupted"):
+                raise ValueError("Invalid model outcome")
+        elif self.kind == "tool_result":
+            if self.outcome not in (
+                "found", "not_found", "unavailable", "rejected", "failed", "timeout", "interrupted",
+            ):
+                raise ValueError("Invalid tool outcome")
+        elif self.kind == "candidate" and self.outcome != "pending_guard":
+            raise ValueError("Candidate requires semantic guard")
+        elif self.kind == "fallback" and self.outcome not in (
+            "budget_exhausted", "invalid_decision", "failed", "timeout", "manual_review",
+            "interrupted",
+        ):
+            raise ValueError("Invalid fallback outcome")
+        if self.model is not None and self.kind != "model_result":
+            raise ValueError("Unexpected model metadata")
+        if self.fact_ids and self.kind not in ("tool_result", "candidate"):
+            raise ValueError("Unexpected fact references")
+        return self
+
+
+class RunSnapshot(AgentModel):
+    run_id: str
+    scope: FindingScope
+    events: tuple[RunEvent, ...]
+
+    @property
+    def tool_calls(self) -> int:
+        return sum(event.kind == "tool_admitted" for event in self.events)
+
+    @property
+    def model_calls(self) -> int:
+        return sum(event.kind == "model_admitted" for event in self.events)
+
+    @property
+    def status(self) -> RunStatus:
+        last = self.events[-1].kind
+        if last == "candidate":
+            return "candidate_pending_guard"
+        if last == "fallback":
+            return "fallback"
+        return "running"
+
+    @property
+    def pending(self) -> RunEvent | None:
+        last = self.events[-1]
+        return last if last.kind in ("model_admitted", "tool_admitted") else None
+
+    @model_validator(mode="after")
+    def validate_stream(self) -> "RunSnapshot":
+        if (
+            not safe_id(self.run_id) or len(self.run_id) > 120 or not self.events
+            or self.events[0].kind != "started"
+        ):
+            raise ValueError("Invalid investigator run start")
+        models = tools = 0
+        previous: RunEvent | None = None
+        for sequence, event in enumerate(self.events, 1):
+            if event.sequence != sequence:
+                raise ValueError("Duplicate or unordered run event")
+            if previous is None:
+                previous = event
+                continue
+            if previous.kind in ("candidate", "fallback") or event.kind == "started":
+                raise ValueError("Invalid terminal transition")
+            if event.kind == "model_admitted":
+                models += 1
+                if (
+                    previous.kind not in ("started", "tool_result") or models > 6
+                    or event.call_id != f"{self.run_id}:model:{models}"
+                ):
+                    raise ValueError("Invalid model admission")
+            elif event.kind == "tool_admitted":
+                tools += 1
+                if (
+                    previous.kind != "model_result" or previous.outcome != "ok" or tools > 5
+                    or event.call_id != f"{self.run_id}:tool:{tools}"
+                ):
+                    raise ValueError("Invalid tool admission")
+            elif event.kind in ("model_result", "tool_result"):
+                expected = "model_admitted" if event.kind == "model_result" else "tool_admitted"
+                if (
+                    previous.kind != expected or previous.call_id != event.call_id
+                    or previous.tool != event.tool
+                ):
+                    raise ValueError("Uncorrelated call result")
+            elif event.kind == "candidate":
+                if previous.kind != "model_result" or previous.outcome != "ok":
+                    raise ValueError("No successful decision for candidate")
+            elif event.kind == "fallback":
+                if previous.kind not in ("started", "model_result", "tool_result"):
+                    raise ValueError("Close admitted call before fallback")
+            previous = event
+        return self
+
+
+Checkpoint = Callable[[RunSnapshot], Awaitable[None]]
+
+
+async def append_event(
+    snapshot: RunSnapshot, event: RunEvent, checkpoint: Checkpoint | None,
+) -> RunSnapshot:
+    updated = RunSnapshot(
+        run_id=snapshot.run_id, scope=snapshot.scope, events=(*snapshot.events, event),
+    )
+    if checkpoint is not None:
+        await checkpoint(updated)
+    return updated
