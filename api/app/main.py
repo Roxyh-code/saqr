@@ -4,13 +4,20 @@ import logging
 import uuid
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
-from app.core.errors import ApiError
+from app.core.errors import (
+    INTERNAL_ERROR,
+    REQUEST_VALIDATION_FAILED,
+    UPLOAD_TOO_LARGE,
+    ApiError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +57,37 @@ async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
             }
         },
     )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def bounded_request_http_error_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    """Normalize multipart parser and request-body limit errors."""
+    content_type = request.headers.get("content-type", "").lower()
+    if exc.status_code == 413:
+        return JSONResponse(
+            status_code=413,
+            content={
+                "error": {
+                    "code": UPLOAD_TOO_LARGE,
+                    "message": "The request body exceeds the configured upload limit.",
+                    "request_id": getattr(request.state, "request_id", ""),
+                }
+            },
+        )
+    if exc.status_code == 400 and content_type.startswith("multipart/form-data"):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": REQUEST_VALIDATION_FAILED,
+                    "message": "The multipart upload exceeds the allowed file or field limits.",
+                    "request_id": getattr(request.state, "request_id", ""),
+                }
+            },
+        )
+    return await http_exception_handler(request, exc)
 
 
 @app.exception_handler(RequestValidationError)
