@@ -41,6 +41,22 @@ async def request_id_middleware(request: Request, call_next):  # type: ignore[no
     request_id = uuid.uuid4().hex
     request.state.request_id = request_id
     response = await call_next(request)
+    if (
+        response.status_code == 413
+        and request.headers.get("content-type", "").lower().startswith("multipart/form-data")
+    ):
+        # Starlette's body limiter sends a plain 413 response directly instead of
+        # raising HTTPException, so normalize it at the outer request middleware.
+        response = JSONResponse(
+            status_code=413,
+            content={
+                "error": {
+                    "code": UPLOAD_TOO_LARGE,
+                    "message": "The request body exceeds the configured upload limit.",
+                    "request_id": request_id,
+                }
+            },
+        )
     response.headers["X-Request-ID"] = request_id
     return response
 
@@ -65,17 +81,6 @@ async def bounded_request_http_error_handler(
 ) -> Response:
     """Normalize multipart parser and request-body limit errors."""
     content_type = request.headers.get("content-type", "").lower()
-    if exc.status_code == 413:
-        return JSONResponse(
-            status_code=413,
-            content={
-                "error": {
-                    "code": UPLOAD_TOO_LARGE,
-                    "message": "The request body exceeds the configured upload limit.",
-                    "request_id": getattr(request.state, "request_id", ""),
-                }
-            },
-        )
     if exc.status_code == 400 and content_type.startswith("multipart/form-data"):
         return JSONResponse(
             status_code=422,
