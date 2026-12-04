@@ -745,13 +745,14 @@ def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
     from fastapi.testclient import TestClient
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from app.main import app as saqr_app
+    from app.main import app as saqr_app, request_id_middleware
 
     bounded_app = FastAPI()
     bounded_app.add_exception_handler(
         StarletteHTTPException,
         saqr_app.exception_handlers[StarletteHTTPException],
     )
+    bounded_app.middleware("http")(request_id_middleware)
 
     @bounded_app.post(
         "/upload",
@@ -770,5 +771,8 @@ def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
         )
 
     assert response.status_code == 413
-    assert response.json()["error"]["code"] == "UPLOAD_TOO_LARGE"
+    payload = response.json()["error"]
+    assert payload["code"] == "UPLOAD_TOO_LARGE"
+    assert payload["request_id"]
+    assert response.headers["x-request-id"] == payload["request_id"]
 
