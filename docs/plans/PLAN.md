@@ -18,8 +18,9 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
 | 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
 | 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
-| A.01 LLM adapter and extraction schema | Roxy | P0 | Validating | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
-| A.02–A.03 Vision/OCR and reliability | Roxy | P0 | Pending | — | — |
+| A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
+| A.02 Vision extraction, OCR and field alignment | Roxy | P0 | In Progress | [Task plan](tasks/A.02-vision-ocr-alignment.md) | — |
+| A.03 Extraction reliability and retry | Roxy | P0 | Pending | — | — |
 | B.01–B.04, A.04 Investigator and guards | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
@@ -73,7 +74,7 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 ## AI and backend implementation backlog
 
 ### Roxy — AI engineering
-- [ ] A.01 LLM adapter and typed extraction schema (P0).
+- [x] A.01 LLM adapter and typed extraction schema (P0).
 - [ ] A.02 Vision extraction, English/Arabic OCR, confirmed field alignment (P0).
 - [ ] A.03 Reliability validation, targeted retry/manual review; agree R2 boundary (P0).
 - [ ] A.04 Investigator loop, typed tools, action/prompt, semantic/number guard, trace and fallback; B.01–B.04 (P0).

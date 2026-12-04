@@ -1,5 +1,5 @@
 # A.01 — LLM adapter and typed extraction schema
-- Owner Roxy | P0 | Status: Validating
+- Owner Roxy | P0 | Status: Merged
 - Base fork main `af77b01` (#49 merged); branch `feat/ai-extraction-foundation`.
 - Upstream independently inspected at `8895a1d` (21 commits ahead of shared merge base, fork 18 ahead). I.01/I.02 PostgreSQL models and normative [upstream backend execution contract](https://github.com/ibrahimMohamed124/saqr/blob/8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc/docs/26-backend-execution-contract.md) establish canonical zero-index page images, private file keys, integer fils, one file/one invoice. Do not edit teammate's config/database/ORM/migrations/lockfile/CI. Avoid merging upstream implicitly; reconcile shared docs and integrate after owner review. Upstream extraction and LLM files still empty.
 ## Scope / references
@@ -15,3 +15,5 @@
 - Input may include actual retail receipts or simplified tax invoices; extraction must faithfully read them without assuming full tax invoice fields or legal classification. A.06 add representative EN/AR retail receipts, glare, folds, faint thermal text, and short vs full invoices to evaluation. Use redacted, authorized samples locally; never commit real merchant/customer/card/loyalty identifiers or send unredacted personal data to providers. Rule applicability remains product/legal decision.
 
 - Opened [draft PR #50](https://github.com/Roxyh-code/saqr/pull/50). Remote diff 11 files, 45 relative document links checked with no missing paths. Current CI and independent review pending.
+
+- Observed #50 merged into fork main `cec1198`. [CI 47380656184](https://github.com/Roxyh-code/saqr/actions/runs/47380656184) and dependency review passed. Concrete transport/live provider testing and B.04/A.03 remain open.
