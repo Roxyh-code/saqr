@@ -13,7 +13,7 @@ _GROUPED = re.compile(r"[+-]?[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?%?")
 
 def numeric_tokens(text: str) -> Counter[str]:
     normalized = unicodedata.normalize("NFKC", text).translate(
-        str.maketrans({"٬": ",", "٫": ".", "٪": "%", "−": "-"})
+        str.maketrans("٬٫٪−", ",.%-")
     )
     normalized = "".join(
         str(unicodedata.decimal(char)) if char.isdecimal() else char
