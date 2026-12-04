@@ -1,7 +1,7 @@
 # I.03 — Invoice upload, private storage and page contract
 
 - Task IDs / owner / priority: I.03 / Ibrahim / P0
-- Status: Validating (42 tests passed on PostgreSQL 17; Ruff, Mypy and Alembic checks passed)
+- Status: Validating (the initial implementation passed 42 tests; multipart/body limits, CheckRecord atomicity and added regression tests are now being revalidated)
 - Base / working branch / PR: `main` @ `8895a1dd2004c8ed8b2a4cd8dc4cd5e26056b3dc` / `feat/i03-upload-private-storage` / not opened yet
 - Last verified checkpoint: I.01 and I.02 merged in PR #12; PostgreSQL 17 + Alembic upgrade/check/downgrade tested locally by owner.
 
@@ -23,7 +23,7 @@ Dependencies: I.01 and I.02 are merged. I.04 may proceed separately; this work m
 ## Scope and non-goals
 
 In scope:
-- Multipart invoice upload, content/signature validation, bounded reads, PDF page-count validation and canonical page dimensions.
+- Multipart invoice upload, content/signature validation, bounded per-file reads and aggregate request parsing/body limits, PDF page validation and canonical page dimensions.
 - Private local storage using opaque server-generated keys, staging/rollback cleanup and private page retrieval.
 - Separate CheckRecord upload endpoint and private storage metadata.
 - PostgreSQL `SELECT FOR UPDATE` batch-cap enforcement shared by invoice uploads.
@@ -38,7 +38,7 @@ Out of scope:
 
 1. Inspect the current models, migrations, route conventions, settings, dependencies, frontend upload field name and tests before editing.
 2. Add a private-storage adapter with server-generated opaque keys; never derive paths from upload filenames. Stage writes and remove staged/final files on transaction failure.
-3. Validate MIME allowlist and file signatures/content for PDF, JPEG, PNG and WebP. Enforce 20 MiB/file and 30 PDF pages. Reject corrupt images/PDFs and empty files with stable error codes.
+3. Validate MIME allowlist and file signatures/content for PDF, JPEG, PNG and WebP. Enforce 20 MiB/file, 20 MiB aggregate multipart body plus bounded encoding overhead, and 30 PDF pages. Reject corrupt images/PDFs and empty files with stable error codes.
 4. Produce one canonical page image per page (EXIF orientation normalized for raster images; PDF rendered at 144 DPI). Store the canonical pixel width/height used later by OCR and overlays. Bound each canonical page to 20 megapixels to limit decompression/render memory. A multipage PDF remains one Invoice.
 5. Persist invoice metadata and InvoicePage rows; lock the parent Batch with `SELECT FOR UPDATE`, count existing invoices inside that transaction, and reject any upload that would exceed 20.
 6. Implement GET private page retrieval and POST separate check-record upload; do not expose storage paths or public static URLs.
@@ -67,8 +67,8 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 
 ## Implementation notes
 
-- `POST /api/v1/batches/{batch_id}/invoices` accepts repeated multipart `files` fields; it stages and validates all files before taking the Batch row lock. The transaction calls the shared `lock_batch_for_invoice_addition` service, which locks the Batch with `SELECT FOR UPDATE`, counts existing invoices and returns the locked Batch before Invoice/InvoicePage rows are persisted. Canonical page images are PNG at 144 DPI for PDF pages; raster EXIF orientation is applied before dimensions are stored.
-- `GET /api/v1/invoices/{invoice_id}/pages/{page_index}` serves canonical page bytes with private/no-store headers. `POST /api/v1/invoices/{invoice_id}/check-records` stores a separate supporting document and metadata. Storage keys are UUID-derived, paths remain server-side, staged writes are removed on validation/transaction failure, and configured public web-root storage is rejected.
+- `POST /api/v1/batches/{batch_id}/invoices` accepts repeated multipart `files` fields, but caps the aggregate request body at 20 MiB plus bounded multipart overhead so a single oversized file cannot be spooled to temporary storage without bound. Larger queues are split across requests. Multipart file/field counts are limited before route execution. It stages and validates all files before taking the Batch row lock. The transaction calls the shared `lock_batch_for_invoice_addition` service, which locks the Batch with `SELECT FOR UPDATE`, counts existing invoices and returns the locked Batch before Invoice/InvoicePage rows are persisted. Canonical page images are PNG at 144 DPI for PDF pages; raster EXIF orientation is applied before dimensions are stored. Synchronous SQLAlchemy operations and file promotion run in a worker thread, not on the ASGI event loop.
+- `GET /api/v1/invoices/{invoice_id}/pages/{page_index}` serves canonical page bytes with private/no-store headers. `POST /api/v1/invoices/{invoice_id}/check-records` stores a separate supporting document and metadata. Its row flush, file promotion, refresh and receipt construction happen within one transaction; a failure rolls back the row and removes the promoted file. Supporting PDFs are page-count checked and each page is rendered at the bounded canonical scale to reject unreadable pages. Storage keys are UUID-derived, paths remain server-side, staged writes are removed on validation/transaction failure, and configured public web-root storage is rejected.
 - The PDF render path checks page dimensions before allocating its bitmap. Raster uploads reject animated WebP rather than silently using one frame. The 20-megapixel canonical-page ceiling is an implementation resource guard, not a VAT/product rule.
 - Authentication, client/tenant authorization, retention/deletion, object storage and general upload idempotency remain explicit non-goals/open decisions. Current private retrieval is a non-public API route but is not authorization-protected; use synthetic data only.
 
@@ -83,6 +83,6 @@ Open decisions are not silently resolved: no authentication/tenant boundary is i
 - `tests/test_upload_files.py`: 13 passed.
 - Health, metadata and upload focused tests: 20 passed.
 - PostgreSQL concurrency test `test_concurrent_uploads_cannot_exceed_batch_cap`: passed independently after changing the test to snapshot the Batch UUID before launching worker threads.
-- Full `uv run pytest -q -rs`: 42 passed in 4.86 seconds.
-- GitHub Actions for the I.03 branch have not yet been run. Final diff review and CI verification remain required before merge.
+- Previous pre-hardening baseline: full `uv run pytest -q -rs` reported 42 passed in 4.86 seconds. This result does not cover the subsequent multipart/body-limit and CheckRecord transaction changes; rerun the full suite before marking I.03 ready.
+- Regression tests have been added for aggregate body-size rejection, invoice and CheckRecord multipart file/field caps, 21-file batch-limit response semantics, and CheckRecord refresh rollback. They have not yet been executed against the updated branch. GitHub Actions and final diff review remain required before merge.
 - Authentication/tenant authorization, retention/deletion policy, production object storage and general upload idempotency remain open decisions. The current private page endpoint is not authorization-protected; use synthetic data only.
