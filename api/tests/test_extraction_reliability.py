@@ -109,14 +109,14 @@ def test_uncertain_or_unsupported_inputs_never_reach_r2(mode: str) -> None:
 
 
 class Transport:
-    def __init__(self, *responses: InvoiceExtraction | Exception) -> None:
+    def __init__(self, *responses: InvoiceExtraction | BaseException) -> None:
         self.responses = list(responses)
         self.requests: list[LLMRequest] = []
 
     async def complete(self, request: LLMRequest) -> LLMReply:
         self.requests.append(request)
         value = self.responses.pop(0)
-        if isinstance(value, Exception):
+        if isinstance(value, BaseException):
             raise value
         return LLMReply(json.dumps(value.model_dump(mode="json")))
 
