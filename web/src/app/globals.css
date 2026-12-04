@@ -290,3 +290,11 @@ body {
   border-start-end-radius: var(--saqr-radius-tile);
   padding-block: var(--saqr-group-gap) 1.5rem;
 }
+
+/* Filter strip intentionally scrolls within the mobile shell (docs/25 §6.8). */
+.saqr-filter-row {
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding-inline: var(--page-gutter);
+  scrollbar-width: thin;
+  scroll-padding-inline: var(--page-gutter);
+}

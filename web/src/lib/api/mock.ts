@@ -29,7 +29,7 @@ export function createMockApi(now = Date.now): SaqrApi {
     const ready = invoices.filter(i => i.status === "READY").length;
     const manual_review = invoices.filter(i => i.status === "NEEDS_MANUAL_REVIEW").length;
     const failed = invoices.filter(i => i.status === "FAILED").length;
-    return { id, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed === invoices.length ? "COMPLETED" : "PROCESSING", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), invoices };
+    return { id, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed < invoices.length ? "PROCESSING" : failed === invoices.length ? "FAILED" : ready === invoices.length ? "COMPLETED" : "COMPLETED_WITH_REVIEW", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), vat_at_risk_unquantified_invoice_count: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM") && i.input_vat_fils === null).length, invoices };
   };
   return {
     async listClients(signal) { check(signal); return [...clients.values()].reverse().map(client => ({ ...client })); },
@@ -49,11 +49,27 @@ export function createMockApi(now = Date.now): SaqrApi {
       return { batch_id: id, accepted: items.length, invoices: items.map(i => ({ id: i.summary.id, status: "UPLOADED" })) };
     },
     async getBatch(id, signal) { check(signal); return summary(id); },
+    async retryInvoice(id, signal) {
+      check(signal);
+      for (const b of batches.values()) {
+        const item = b.items.find(i => i.summary.id === id);
+        if (!item) continue;
+        if (visible(item).status !== "FAILED" || item.summary.retryable !== true) throw new ApiError("INVOICE_NOT_RETRYABLE", 409);
+        // Synthetic technical recovery only: no OCR or tax clearance is invented.
+        item.summary = { ...item.summary, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null, retryable: false };
+        item.detail = { id, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null };
+        item.readyAt = now() + 600;
+        b.reports.clear();
+        return;
+      }
+      throw new ApiError("INVOICE_NOT_FOUND", 404);
+    },
     async getInvoice(id, signal) { check(signal); for (const b of batches.values()) { const item = b.items.find(i => i.summary.id === id); if (item) return now() >= item.readyAt ? structuredClone(item.detail) : { id, status: "EXTRACTING", extraction: null, findings: [], saqr: null }; } throw new ApiError("INVOICE_NOT_FOUND", 404); },
     async getReport(id, locale, signal) { check(signal); const report = get(id).reports.get(locale); if (!report) throw new ApiError("REPORT_NOT_FOUND", 404); return structuredClone(report); },
     async generateReport(id, locale, signal) {
       check(signal); const b = get(id);
-      if (summary(id).status !== "COMPLETED") throw new ApiError("BATCH_NOT_COMPLETE", 409);
+      const state = summary(id);
+      if ((state.status !== "COMPLETED" && state.status !== "COMPLETED_WITH_REVIEW") || state.progress.ready === 0) throw new ApiError("BATCH_NOT_COMPLETE", 409);
       const notes = b.items.flatMap(item => item.detail.findings.filter(f => f.rule_id === "R1_REQUIRED_DETAILS").map(f => ({ id: f.id + "-note", supplier_key: "synthetic-supplier", finding_ids: [f.id], body: locale === "ar" ? "مثال تجريبي: يرجى مراجعة بيانات المورد." : "Synthetic example: please review supplier details." })));
       const report: ClientReport = { id: next("report"), batch_id: id, language: locale, status: "DRAFT", body: locale === "ar" ? "ملخص تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.", supplier_notes: notes };
       b.reports.set(locale, report); return structuredClone(report);

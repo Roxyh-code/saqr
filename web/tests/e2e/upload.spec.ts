@@ -13,7 +13,7 @@ test("uploads chosen PDFs and reaches honest manual-review results", async ({ pa
   await expect(start).toBeEnabled();
   await start.click();
   await expect(page).toHaveURL(/\/batches\/[^/]+$/);
-  await expect(page.getByRole("heading", { name: "Batch progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Batch (progress|results)$/ })).toBeVisible();
   await expect(page.getByText("2/2", { exact: true })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("Needs review", { exact: true })).toHaveCount(2);
 });

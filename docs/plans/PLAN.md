@@ -22,7 +22,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | A.02 Vision extraction, OCR and field alignment | Roxy | P0 | Merged | [Task plan](tasks/A.02-vision-ocr-alignment.md) | [#51](https://github.com/Roxyh-code/saqr/pull/51) |
 | A.03 Extraction reliability and retry | Roxy | P0 | Merged | [Task plan](tasks/A.03-extraction-reliability.md) | [#52](https://github.com/Roxyh-code/saqr/pull/52) |
 | A.04 (runtime), B.01–B.02 Investigator tools/context/state | Roxy | P0 | Merged | [Task plan](tasks/A.04-investigator-runtime.md) | [#53](https://github.com/Roxyh-code/saqr/pull/53) |
-| A.04 (guard), B.03–B.04 Semantic guard and shared budget | Roxy | P0 | Validating | [Task plan](tasks/B.03-B.04-trust-and-budget.md) | [#54](https://github.com/Roxyh-code/saqr/pull/54) |
+| A.04 (guard), B.03–B.04 Semantic guard and shared budget | Roxy | P0 | Merged | [Task plan](tasks/B.03-B.04-trust-and-budget.md) | [#54](https://github.com/Roxyh-code/saqr/pull/54) |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |
 | A.05–A.06 Verified content and evaluation | Roxy | P0 | Pending | — | — |
@@ -92,7 +92,7 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 
 ## Subsequent phases
 
-Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for browser evidence and CI integration; 0.21 records the current regression baseline. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. All corresponding runtime implementation checks remain open.
+Testing sprint baseline: PRs #29–33 merged; see [22](../22-frontend-test-setup.md) for dated CI evidence and [23](../23-e2e-testing.md) for browser evidence and CI integration; 0.21 records the current regression baseline. B.01/B.02 design records merged #36/#37; B.03–B.05 design refinements merged #38. B.01–B.04 runtime PRs #53/#54 are merged; production worker, persistence, provider measurement and evaluation remain open.
 
 ### Phase 1 — Design System
 
@@ -139,6 +139,8 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [ ] 4.08 iOS / Android Camera Compatibility (P0)
 
 ### Phase 5 — Batch Processing
+
+[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — Validating ([#55](https://github.com/Roxyh-code/saqr/pull/55)). Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
 - [ ] 5.01 Batch Progress Screen (P0)
 - [ ] 5.02 VAT-at-risk Counter (P0)
 - [ ] 5.03 Invoice Processing Status List (P0)

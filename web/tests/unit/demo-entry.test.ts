@@ -11,7 +11,7 @@ describe("demo entry", () => {
     expect((await api.listClients())[0]).toMatchObject({ display_name: "Demo client" });
     expect((await api.getBatch(id)).progress.total).toBe(8);
     now = 5000;
-    expect(await api.getBatch(id)).toMatchObject({ status: "COMPLETED", vat_at_risk_fils: 125000 });
+    expect(await api.getBatch(id)).toMatchObject({ status: "COMPLETED_WITH_REVIEW", vat_at_risk_fils: 125000 });
   });
 
   it("blocks overlapping starts and does not retry a failed mutation", async () => {

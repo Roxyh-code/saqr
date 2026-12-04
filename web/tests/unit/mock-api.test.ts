@@ -23,7 +23,7 @@ describe("mock API", () => {
     expect(await api.getBatch(id)).toMatchObject({ vat_at_risk_fils: 50000, progress: { ready: 2 } });
     advance(3600);
     const finished = await api.getBatch(id);
-    expect(finished).toMatchObject({ status: "COMPLETED", vat_at_risk_fils: 125000, progress: { total: 8, ready: 6, manual_review: 1, failed: 1 } });
+    expect(finished).toMatchObject({ status: "COMPLETED_WITH_REVIEW", vat_at_risk_fils: 125000, progress: { total: 8, ready: 6, manual_review: 1, failed: 1 } });
     expect(finished.invoices.map(i => i.status)).toContain("FAILED");
     await expect(api.loadDemo(id)).rejects.toMatchObject({ status: 409 });
   });
