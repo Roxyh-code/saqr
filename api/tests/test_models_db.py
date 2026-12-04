@@ -695,7 +695,9 @@ def test_check_record_refresh_failure_rolls_back_row_and_promoted_file(
         assert session.scalar(
             select(func.count(CheckRecord.id)).where(CheckRecord.invoice_id == invoice_id)
         ) == 0
-        assert not list(tmp_path.glob("*"))
+        assert not [
+            path for path in tmp_path.iterdir() if path.name != ".staging"
+        ]
         assert not list((tmp_path / ".staging").glob("*"))
     finally:
         app.dependency_overrides.pop(get_session, None)
