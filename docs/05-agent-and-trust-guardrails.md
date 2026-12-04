@@ -33,7 +33,7 @@ It does not decide whether the finding exists and cannot edit validated invoice 
 
 ## On-demand Context Retrieval
 
-Task B.01 — required implementation/review checkpoint; not yet implemented. Coordinate with the backend owner.
+Task B.01 — initial runtime implemented in `app/agent/investigator.py` and `app/agent/tools.py` (pending PR validation and worker integration). The worker supplies a preselected verified finding context; the loop uses compact scoped fact projections and bounded on-demand read-only interfaces. Concrete authenticated database/source/calculator adapters, token measurements and B.03/B.04 remain open. See [runtime plan](plans/tasks/A.04-investigator-runtime.md).
 
 - Separate persistent application state and audit trace from model context. Construct a typed, finding-scoped initial context containing the task, relevant verified invoice fields, rule result, allowed fact references and necessary constraints. Do not send the full batch, raw OCR dump or unrelated investigation history by default.
 - Retrieve additional evidence only when needed through the existing typed read-only tools. The server binds client/batch scope and checks access; the model cannot expand it. Preserve the existing maximum of five tool calls per finding.
@@ -147,7 +147,7 @@ These values record user-initiated local actions only. They do not prove deliver
 
 ## Unified Investigator State
 
-Task B.02 — implementation/review checkpoint, not yet implemented. Inspired by Factor 5 (Unify Execution State and Business State) of [12-Factor Agents](https://github.com/humanlayer/12-factor-agents). Coordinate the persistence contract with the backend owner.
+Task B.02 — initial in-memory/serializable event runtime and injectable checkpoint sink implemented (pending PR validation and I.05/B.05 durable persistence). Interrupted runs close to fallback; counters derive from ordered admissions. Inspired by Factor 5 (Unify Execution State and Business State) of [12-Factor Agents](https://github.com/humanlayer/12-factor-agents). Coordinate the persistence contract with the backend owner.
 
 - Scope this pattern to each Investigator run/finding, not the whole relational invoice/client/batch domain. Maintain an authoritative, ordered, serializable record of meaningful run events (start, admitted tool request, tool result/error, output validation, fallback, completion/failure); event names/schema are proposed until implemented.
 - Use stable run and tool-call identifiers, event order and appropriate uniqueness constraints. Derive execution progress and admitted call count from the same record where practical; if a materialized status/counter is needed, update it transactionally with its authoritative event or reconcile explicitly. Do not maintain two independently mutable sources of truth.
@@ -179,3 +179,6 @@ Audio must be generated from the exact final checked line displayed in the UI. C
 ## Test expectations
 
 At minimum, test valid/invalid actions, more than five requested tool calls, tool timeout/error, unavailable supplier/source results, similar-invoice ambiguity, allowed numbers, altered numbers, unsupported numbers, dates/invoice identifiers, Arabic digit normalization, retry and deterministic fallback. For report generation also test EN/AR parity, one report per batch/language, normalized supplier grouping, inclusion/exclusion rules, missing client contact, URL encoding, copy/email fallbacks, and that WhatsApp/email destinations always point to the client contact—not a supplier.
+
+### A.04 runtime handoff
+The current typed decision is an internal candidate, not a checked customer-facing explanation. `InvestigationResult.verified` remains false and `public_action` is `MANUAL_REVIEW` until B.03 semantic validation and deterministic rendering are implemented. B.04 still needs shared admission/input-token/concurrency/retry accounting. No raw candidate prose is accepted. Source adapters must be authenticated and preserve server-owned facts; `EvidenceSource` is an injection boundary, not a live database or arithmetic implementation. See [task plan](plans/tasks/A.04-investigator-runtime.md).

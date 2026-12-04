@@ -21,7 +21,7 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
 | A.02 Vision extraction, OCR and field alignment | Roxy | P0 | Merged | [Task plan](tasks/A.02-vision-ocr-alignment.md) | [#51](https://github.com/Roxyh-code/saqr/pull/51) |
 | A.03 Extraction reliability and retry | Roxy | P0 | Merged | [Task plan](tasks/A.03-extraction-reliability.md) | [#52](https://github.com/Roxyh-code/saqr/pull/52) |
-| A.04 (runtime), B.01–B.02 Investigator tools/context/state | Roxy | P0 | In Progress | [Task plan](tasks/A.04-investigator-runtime.md) | — |
+| A.04 (runtime), B.01–B.02 Investigator tools/context/state | Roxy | P0 | Validating | [Task plan](tasks/A.04-investigator-runtime.md) | — |
 | A.04 (guard), B.03–B.04 Semantic guard and shared budget | Roxy | P0 | Pending | — | — |
 | B.05, I.01–I.06 Backend and rules | Ibrahim | P0 | Pending | — | — |
 | 5–8 Core frontend screens and report | Roxy | P0 | Pending | — | — |

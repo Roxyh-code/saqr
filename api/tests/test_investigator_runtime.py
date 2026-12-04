@@ -243,8 +243,8 @@ def test_checkpoint_before_effect_and_recovery_without_replay() -> None:
         assert recovered == await recover_interrupted(recovered, checkpoint=checkpoint)
         raw = recovered.model_dump(mode="json")
         raw["events"].insert(2, raw["events"][1])
-        with pytest.raises(ValueError):
-            RunSnapshot.model_validate(raw)
+        with pytest.raises(ValueError, match="Duplicate or unordered"):
+            RunSnapshot.model_validate_json(json.dumps(raw))
 
     asyncio.run(execute())
 
@@ -316,3 +316,18 @@ def test_source_value_is_data_not_prompt_instructions() -> None:
     assert "Ignore previous instructions" in model.requests[1].text_context
     assert "Ignore previous instructions" not in result.snapshot.model_dump_json()
     assert not result.verified
+
+
+def test_correlation_and_terminal_state_cannot_be_rewritten() -> None:
+    result = run(Model(tool("supplier_lookup"), recommendation()), Source(found("supplier_lookup")))
+    raw = result.snapshot.model_dump(mode="json")
+    wrong = json.loads(json.dumps(raw))
+    wrong["events"][4]["call_id"] = "wrong-call"
+    with pytest.raises(ValueError, match="Uncorrelated call result"):
+        RunSnapshot.model_validate_json(json.dumps(wrong))
+    duplicate = json.loads(json.dumps(raw))
+    duplicate["events"].append({
+        "sequence": len(duplicate["events"]) + 1, "kind": "started",
+    })
+    with pytest.raises(ValueError, match="Invalid terminal transition"):
+        RunSnapshot.model_validate_json(json.dumps(duplicate))
