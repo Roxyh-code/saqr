@@ -27,7 +27,11 @@ for (const width of AUDIT_WIDTHS) {
     await page.getByRole("button", { name: "Try demo batch" }).click();
     await expect(page).toHaveURL(/\/batches\/[^/]+/);
     await expect(page.getByText("8/8", { exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible();
     await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await auditLayout(page)).toEqual([]);
+    await page.getByRole("button", { name: "Failed (1)", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retry DEMO-007" })).toBeVisible();
     expect(await auditLayout(page)).toEqual([]);
   });
 }

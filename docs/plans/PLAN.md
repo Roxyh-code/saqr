@@ -140,7 +140,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 5 — Batch Processing
 
-[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — In Progress. Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
+[5.01–5.05 work package](tasks/5.01-5.05-batch-progress-results.md) — Validating. Retry live acceptance, detail/report links and final character assets depend on I.05/I.06, Phase 6/8 and Phase 7.
 - [ ] 5.01 Batch Progress Screen (P0)
 - [ ] 5.02 VAT-at-risk Counter (P0)
 - [ ] 5.03 Invoice Processing Status List (P0)
