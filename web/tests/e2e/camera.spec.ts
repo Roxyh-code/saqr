@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { installCameraFixture, openScanner } from "./support/camera-fixture";
+import { installCameraFixture, openScanner, waitForLiveCamera } from "./support/camera-fixture";
 
 test("captures real synthetic frames, removes drafts and releases tracks on exit", async ({ page }) => {
+  test.setTimeout(45000);
   await installCameraFixture(page, "live");
   await openScanner(page);
-  const shutter = page.getByRole("button", { name: "Take photo" });
-  await expect(shutter).toBeEnabled();
+  const shutter = await waitForLiveCamera(page);
   await shutter.click();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await shutter.click();
@@ -26,14 +26,14 @@ test("denied camera offers native and regular file selection without upload", as
   await openScanner(page);
   await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
-  const native = page.getByLabel("Native camera");
+  const native = page.getByLabel("Native camera", { exact: true });
   await expect(native).toHaveAttribute("capture", "environment");
   await expect(native).toHaveAttribute("accept", "image/*");
-  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles({ name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(page.getByText("example.pdf", { exact: true })).toBeVisible();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start checking" })).toBeEnabled();
-  await page.getByLabel("Choose photos or PDFs").setInputFiles(Array.from({ length: 20 }, (_, index) => ({ name: `example-${index}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") })));
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles(Array.from({ length: 20 }, (_, index) => ({ name: `example-${index}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") })));
   await expect(page.getByText("You can add up to 20 invoices per batch.")).toBeVisible();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await expect(page.getByText(/mock mode|coming next/i)).toHaveCount(0);

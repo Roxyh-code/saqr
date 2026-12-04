@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { installCameraFixture, openScanner } from "./support/camera-fixture";
+import { installCameraFixture, openScanner, waitForLiveCamera } from "./support/camera-fixture";
 
 test("uploads chosen PDFs and reaches honest manual-review results", async ({ page }) => {
   await installCameraFixture(page, "denied");
   await openScanner(page);
   const start = page.getByRole("button", { name: "Start checking" });
   await expect(start).toBeDisabled();
-  await page.getByLabel("Choose photos or PDFs").setInputFiles([
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles([
     { name: "invoice-1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") },
     { name: "invoice-2.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") },
   ]);
@@ -19,9 +19,11 @@ test("uploads chosen PDFs and reaches honest manual-review results", async ({ pa
 });
 
 test("uploads camera photo and releases camera on progress navigation", async ({ page }) => {
+  test.setTimeout(45000);
   await installCameraFixture(page, "live");
   await openScanner(page);
-  await page.getByRole("button", { name: "Take photo" }).click();
+  const shutter = await waitForLiveCamera(page);
+  await shutter.click();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Start checking" }).click();
   await expect(page).toHaveURL(/\/batches\/[^/]+$/);
@@ -33,7 +35,7 @@ test("uploads camera photo and releases camera on progress navigation", async ({
 test("unreadable image fails before upload and can be removed", async ({ page }) => {
   await installCameraFixture(page, "denied");
   await openScanner(page);
-  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "invalid.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not an image") });
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles({ name: "invalid.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not an image") });
   await page.getByRole("button", { name: "Start checking" }).click();
   // Scope to the product landmark, excluding Next.js's global route announcer.
   const alert = page.getByRole("main").getByRole("alert");
@@ -45,7 +47,7 @@ test("unreadable image fails before upload and can be removed", async ({ page })
   await expect(alert).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start checking" })).toBeDisabled();
   // A subsequent valid file must produce exactly one invoice, not two.
-  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "recovery.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles({ name: "recovery.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await page.getByRole("button", { name: "Start checking" }).click();
   await expect(page).toHaveURL(/\/batches\/[^/]+$/);
   await expect(page.getByText("1/1", { exact: true })).toBeVisible({ timeout: 15000 });
@@ -76,7 +78,7 @@ test("normalizes an EXIF-rotated large photo before uploading", async ({ page })
   // EXIF APP1: little-endian TIFF IFD0, orientation tag 0x0112 = 6 (90° clockwise).
   const exif = Buffer.from("ffe1002245786966000049492a0008000000010012010300010000000600000000000000", "hex");
   const rotated = Buffer.concat([bytes.subarray(0, 2), exif, bytes.subarray(2)]);
-  await page.getByLabel("Choose photos or PDFs").setInputFiles({ name: "rotated.jpg", mimeType: "image/jpeg", buffer: rotated });
+  await page.getByLabel("Choose photos or PDFs", { exact: true }).setInputFiles({ name: "rotated.jpg", mimeType: "image/jpeg", buffer: rotated });
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start checking" })).toBeEnabled();
   await page.getByRole("button", { name: "Start checking" }).click();
@@ -95,12 +97,13 @@ test("file picker survives a camera permission transition", async ({ page }) => 
   await expect(viewfinderStatus).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-camera-requested", "true");
   // A native file dialog can be open while the camera permission promise resolves.
-  const regular = await page.getByLabel("Choose photos or PDFs").elementHandle();
-  const native = await page.getByLabel("Native camera").elementHandle();
+  const regular = await page.getByLabel("Choose photos or PDFs", { exact: true }).and(page.locator('input[type="file"]')).elementHandle();
+  const native = await page.getByLabel("Native camera", { exact: true }).and(page.locator('input[type="file"]')).elementHandle();
   await regular.setInputFiles({ name: "before.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("saqr-test-deny-camera")));
   await expect(page.getByRole("heading", { name: "Camera blocked" })).toBeVisible();
+  await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
   expect(await regular.evaluate(el => el.isConnected)).toBe(true);
   expect(await native.evaluate(el => el.isConnected)).toBe(true);
   // Return a selection to the original input, not a newly resolved locator.

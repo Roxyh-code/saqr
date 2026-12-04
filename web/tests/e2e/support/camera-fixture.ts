@@ -21,8 +21,12 @@ export async function installCameraFixture(page: Page, mode: "live" | "denied" |
           if (mode === "denied") throw new DOMException("Permission denied", "NotAllowedError");
           const canvas = document.createElement("canvas");
           canvas.width = 640; canvas.height = 480;
+          // Keep the synthetic source renderable in WebKit, without affecting layout.
+          canvas.setAttribute("aria-hidden", "true");
+          canvas.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none";
+          document.body.append(canvas);
           const context = canvas.getContext("2d");
-          if (!context) throw new Error("Synthetic canvas unavailable");
+          if (!context) { canvas.remove(); throw new Error("Synthetic canvas unavailable"); }
           let frame = 0;
           function paint() {
             if (!context) return;
@@ -31,12 +35,16 @@ export async function installCameraFixture(page: Page, mode: "live" | "denied" |
             context.fillRect(40, 120, 300 + frame++ % 20, 12);
           }
           paint();
-          const stream = canvas.captureStream(15);
+          let stream: MediaStream;
+          try { stream = canvas.captureStream(15); } catch (error) { canvas.remove(); throw error; }
           const track = stream.getVideoTracks()[0];
           const stop = track.stop.bind(track);
-          const timer = window.setInterval(paint, 70);
+          const timer = window.setInterval(() => {
+            paint();
+            (track as CanvasCaptureMediaStreamTrack).requestFrame?.();
+          }, 70);
           track.stop = () => {
-            clearInterval(timer); stop();
+            clearInterval(timer); stop(); canvas.remove();
             document.documentElement.dataset.cameraStopped = "true";
           };
           document.documentElement.dataset.cameraRequested = "true";
@@ -55,4 +63,23 @@ export async function openScanner(page: Page) {
   await page.getByRole("radio", { name: "Example Al Noor Trading" }).check();
   await page.getByRole("button", { name: "Open camera" }).click();
   await expect(page).toHaveURL(/\/batches\/[^/]+\/scan$/);
+}
+
+// Media startup is asynchronous, especially on a cold CI runner. Require a
+// decoded frame AND the real enabled shutter; never force-click a disabled CTA.
+export async function waitForLiveCamera(page: Page) {
+  const shutter = page.getByRole("button", { name: "Take photo", exact: true });
+  await expect.poll(() => page.evaluate(() => {
+    const video = document.querySelector<HTMLVideoElement>("[data-camera-viewfinder] video");
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Take photo"]');
+    return {
+      requested: document.documentElement.dataset.cameraRequested === "true",
+      frameReady: !!video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+        video.videoWidth === 640 && video.videoHeight === 480 && !video.paused,
+      shutterEnabled: !!button && !button.disabled,
+    };
+  }), { timeout: 15000, message: "Synthetic camera must produce a decoded frame and enable the shutter" })
+    .toEqual({ requested: true, frameReady: true, shutterEnabled: true });
+  await expect(shutter).toBeEnabled();
+  return shutter;
 }
