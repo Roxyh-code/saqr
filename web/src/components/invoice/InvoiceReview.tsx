@@ -12,6 +12,8 @@ import { PrimaryCTALink } from "@/components/ui/PrimaryCTA";
 import { Skeleton } from "@/components/ui/Loading";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CanonicalPageViewer } from "./CanonicalPageViewer";
+import { SaqrCallout } from "@/components/saqr/SaqrCallout";
+import { invoiceMood, verifiedSaqrLine } from "@/lib/saqr-mood";
 import { getBrowserApi } from "@/lib/api";
 import { invoiceQuery, isTerminal } from "@/lib/api/queries";
 import type { Finding, InvoiceDetail } from "@/lib/api/contracts";
@@ -78,6 +80,7 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
   const viewer = useRef<HTMLDivElement>(null);
   const effectivePage = Math.min(pageIndex, Math.max(0, (invoice.pages?.length ?? 1) - 1));
   const ready = invoice.status === "READY";
+  const line = verifiedSaqrLine(invoice);
   const manual = invoice.status === "NEEDS_MANUAL_REVIEW";
   const failed = invoice.status === "FAILED";
   const title = manual ? "Needs review" : failed ? "Processing failed" : ready ? "Invoice detail" : "Checking invoice";
@@ -94,10 +97,7 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
         <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
       </div>
       {manual && <ReviewFields invoice={invoice} />}
-      {ready && invoice.saqr?.line_verified === true && <Card tone="accent" className="grid gap-2 !rounded-tile">
-        <h2 className="text-title font-extrabold">Saqr says</h2>
-        <p className="break-words text-body font-semibold">{invoice.saqr.line}</p>
-      </Card>}
+      {line && <SaqrCallout mood={invoiceMood(invoice)} line={line} />}
       <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
         <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
         {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {
