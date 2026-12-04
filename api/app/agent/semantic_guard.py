@@ -109,7 +109,7 @@ def _render(
             f"The invoice states AED {a} in VAT; the configured check calculated AED {b}. "
             "Request a corrected invoice.",
             f"تذكر الفاتورة ضريبة قيمة مضافة قدرها {a} درهم، "
-            f"بينما حسب الفحص المعتمد في النظام {b} درهم. اطلب فاتورة مصححة.",
+            f"بينما حسب الفحص المهيأ في النظام {b} درهم. اطلب فاتورة مصححة.",
             (a, b),
         )
     if template in ("supplier_trn_needs_review", "buyer_trn_needs_review"):
@@ -118,11 +118,11 @@ def _render(
         if values[role] != "missing":
             return None
         party_en = "supplier" if supplier else "buyer"
-        party_ar = "المورد" if supplier else "المشتري"
+        party_ar = "للمورد" if supplier else "للمشتري"
         return (
             f"The configured check found the {party_en}'s tax registration number missing. "
             "Request a corrected invoice.",
-            f"وجد الفحص المهيأ في النظام أن الرقم الضريبي لـ{party_ar} مفقود. "
+            f"وجد الفحص المهيأ في النظام أن الرقم الضريبي {party_ar} مفقود. "
             "اطلب فاتورة مصححة.",
             (),
         )

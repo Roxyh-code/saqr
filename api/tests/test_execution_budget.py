@@ -4,7 +4,14 @@ from dataclasses import replace
 import pytest
 
 from app.integrations.execution_budget import ExecutionBudget, ExecutionLimits, run_batch
-from app.integrations.llm_provider import LLMAdapter, LLMError, LLMReply, LLMRequest, TokenUsage, VisionPage
+from app.integrations.llm_provider import (
+    LLMAdapter,
+    LLMError,
+    LLMReply,
+    LLMRequest,
+    TokenUsage,
+    VisionPage,
+)
 
 
 def request(*, retry: bool = False, image: bool = False) -> LLMRequest:

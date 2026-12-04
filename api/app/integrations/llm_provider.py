@@ -4,7 +4,10 @@ import asyncio
 import math
 from dataclasses import dataclass, field
 from time import monotonic
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
+
+if TYPE_CHECKING:
+    from app.integrations.execution_budget import ExecutionBudget
 
 ErrorCode = Literal[
     "PROVIDER_TIMEOUT",
@@ -14,6 +17,7 @@ ErrorCode = Literal[
     "INCOMPLETE_OUTPUT",
     "INVALID_OUTPUT",
     "OUTPUT_BUDGET_EXCEEDED",
+    "EXECUTION_BUDGET_EXHAUSTED",
 ]
 ImageMime = Literal["image/jpeg", "image/png", "image/webp"]
 
@@ -65,6 +69,7 @@ class LLMRequest:
     timeout_seconds: float
     max_output_tokens: int
     text_context: str | None = field(default=None, repr=False)
+    is_retry: bool = False
 
     def __post_init__(self) -> None:
         if (
@@ -77,6 +82,7 @@ class LLMRequest:
             or isinstance(self.timeout_seconds, bool)
             or not math.isfinite(self.timeout_seconds)
             or self.timeout_seconds <= 0
+            or type(self.is_retry) is not bool
             or type(self.max_output_tokens) is not int
             or self.max_output_tokens <= 0
         ):
@@ -116,20 +122,27 @@ class LLMResult:
 
 
 class LLMAdapter:
-    def __init__(self, provider: str, model: str, transport: LLMTransport) -> None:
+    def __init__(
+        self, provider: str, model: str, transport: LLMTransport,
+        *, execution_budget: "ExecutionBudget | None" = None,
+    ) -> None:
         if not provider.strip() or not model.strip():
             raise ValueError("Explicit provider and model required")
         self.provider = provider
         self.model = model
         self._transport = transport
+        self.execution_budget = execution_budget
 
     async def complete(self, request: LLMRequest) -> LLMResult:
         if request.model != self.model:
             raise ValueError("Request model does not match configured adapter")
         started = monotonic()
         try:
-            async with asyncio.timeout(request.timeout_seconds):
-                reply = await self._transport.complete(request)
+            if self.execution_budget is not None:
+                reply = await self.execution_budget.run_model(request, self._transport.complete)
+            else:
+                async with asyncio.timeout(request.timeout_seconds):
+                    reply = await self._transport.complete(request)
         except LLMError:
             raise
         except TimeoutError:
