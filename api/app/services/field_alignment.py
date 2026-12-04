@@ -233,7 +233,7 @@ _TABLE_HEADERS = {
     "description qty unit price taxable amount vat rate vat amount",
 }
 _SUBTOTAL_LABELS = {"subtotal", "total before vat", "المجموع الفرعي"}
-_DECIMAL = re.compile(r"[0-9]{1,18}(?:\\.[0-9]{1,12})?")
+_DECIMAL = re.compile(r"[0-9]{1,18}(?:\.[0-9]{1,12})?")
 
 
 def _decimal_value(text: str, *, percent: bool = False) -> Decimal | None:
