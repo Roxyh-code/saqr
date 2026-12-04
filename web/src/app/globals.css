@@ -305,8 +305,30 @@ body {
   [data-mood="calm"] .saqr-body-motion { animation: saqr-bob 3s ease-in-out infinite; }
   [data-mood="thinking"] .saqr-thinking-head { transform-box: fill-box; transform-origin: center; animation: saqr-think 2s ease-in-out infinite; }
   [data-mood="wave"] .saqr-raised-wing { transform-box: fill-box; transform-origin: left bottom; animation: saqr-wave 1s ease-in-out 2; }
-  [data-mood="celebrate"] .saqr-body-motion { animation: saqr-cheer 650ms ease-in-out 2; }
-  [data-mood="alarmed"] .saqr-body-motion { animation: saqr-alert 320ms ease-out 1; }
+  [data-mood="suspicious"] .saqr-suspicious-head {
+    transform-box: view-box; transform-origin: 100px 112px;
+    animation: saqr-scrutinize 2.4s ease-in-out 2;
+  }
+  [data-mood="suspicious"] .saqr-risk-mark { animation: saqr-question 2.4s ease-in-out 2; }
+  [data-mood="alarmed"] .saqr-body-motion {
+    transform-box: view-box; transform-origin: 100px 196px;
+    animation: saqr-alert 1.15s ease-in-out 2;
+  }
+  [data-mood="alarmed"] .saqr-risk-mark {
+    transform-box: fill-box; transform-origin: center;
+    animation: saqr-mark-pop 1.15s ease-in-out 2;
+  }
+  [data-mood="celebrate"] .saqr-body-motion {
+    transform-box: view-box; transform-origin: 100px 196px;
+    animation: saqr-cheer 800ms ease-in-out 4;
+  }
+  .saqr-reaction-wing-right { transform-box: view-box; transform-origin: 139px 115px; }
+  .saqr-reaction-wing-left { transform-box: view-box; transform-origin: 61px 115px; }
+  [data-mood="alarmed"] .saqr-reaction-wing-right { animation: saqr-flap-right 1.15s ease-in-out 2; }
+  [data-mood="alarmed"] .saqr-reaction-wing-left { animation: saqr-flap-left 1.15s ease-in-out 2; }
+  [data-mood="celebrate"] .saqr-reaction-wing-right { animation: saqr-flap-right 400ms ease-in-out 8; }
+  [data-mood="celebrate"] .saqr-reaction-wing-left { animation: saqr-flap-left 400ms ease-in-out 8; }
+  .saqr-celebrate-stars { animation: saqr-stars 800ms ease-in-out 4; }
   .saqr-idle-eyes { transform-box: fill-box; transform-origin: center; animation: saqr-blink 5s linear infinite; }
   .saqr-think-dot { animation: saqr-dot 1.4s ease-in-out infinite; }
   .saqr-think-dot:nth-child(2) { animation-delay: 180ms; }
@@ -314,8 +336,35 @@ body {
   @keyframes saqr-appear { from { opacity: .35; } to { opacity: 1; } }
   @keyframes saqr-wave { 50% { transform: rotate(-12deg); } }
   @keyframes saqr-think { 50% { transform: rotate(-6deg); } }
-  @keyframes saqr-cheer { 50% { transform: translateY(-8px); } }
-  @keyframes saqr-alert { 50% { transform: translateY(-4px); } }
+  @keyframes saqr-scrutinize {
+    0%, 100% { transform: rotate(0); }
+    22%, 40% { transform: translateX(-3px) rotate(-16deg); }
+    68%, 84% { transform: translateX(3px) rotate(13deg); }
+  }
+  @keyframes saqr-question { 25%, 70% { transform: translateY(-7px); } }
+  @keyframes saqr-alert {
+    0%, 100% { transform: none; }
+    12% { transform: scale(1.06, .92); }
+    32% { transform: translateY(-13px) scale(.97, 1.03); }
+    52% { transform: translateY(-4px) rotate(-5deg); }
+    66% { transform: rotate(5deg); }
+    82% { transform: rotate(-2deg); }
+  }
+  @keyframes saqr-mark-pop {
+    0%, 100% { transform: none; }
+    32% { transform: scale(1.24) rotate(9deg); }
+    65% { transform: scale(.94) rotate(-7deg); }
+  }
+  @keyframes saqr-cheer {
+    0%, 100% { transform: none; }
+    16% { transform: scale(1.05, .90); }
+    47% { transform: translateY(-24px) rotate(-3deg); }
+    65% { transform: translateY(-17px) rotate(3deg); }
+    86% { transform: scale(1.04, .94); }
+  }
+  @keyframes saqr-flap-right { 50% { transform: rotate(28deg); } }
+  @keyframes saqr-flap-left { 50% { transform: rotate(-28deg); } }
+  @keyframes saqr-stars { 0%, 100% { opacity: .65; } 47% { opacity: 1; transform: translateY(-7px); } }
   @keyframes saqr-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
   @keyframes saqr-dot { 50% { opacity: .35; } }
 }

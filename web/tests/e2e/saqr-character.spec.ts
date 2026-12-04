@@ -11,9 +11,17 @@ test("welcome, risk tile and invoice callout follow deterministic moods", async 
   await expect(art).toHaveAttribute("data-mood", "alarmed");
   await expect(art.locator("[data-risk-mark]")).toHaveCount(1);
   await expect.poll(() => art.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(art.locator(".saqr-body-motion")).toHaveCSS("animation-name", "saqr-alert");
+  await expect(art.locator(".saqr-reaction-wing-right")).toHaveCSS("animation-name", "saqr-flap-right");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("link", { name: "Open DEMO-003" }).click();
   await expect(page.getByRole("heading", { name: "Saqr says" })).toBeVisible();
   await expect(art).toHaveAttribute("data-mood", "suspicious");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(art.locator(".saqr-suspicious-head")).toHaveCSS("animation-name", "saqr-scrutinize");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => art.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await expect(page.getByRole("heading", { name: "How Saqr checked" })).toHaveCount(0);
   await page.getByRole("link", { name: "Back to batch", exact: true }).click();
   await page.getByRole("link", { name: "Open DEMO-001" }).click();
