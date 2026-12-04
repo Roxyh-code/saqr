@@ -149,7 +149,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ### Phase 6 — Invoice Review
 
-[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — In Progress. P1 trace visualization and finding override remain separate.
+[6.01–6.05 work package](tasks/6.01-6.05-invoice-detail.md) — Validating. P1 trace visualization and finding override remain separate.
 - [ ] 6.01 Invoice Detail Screen (P0)
 - [ ] 6.02 Invoice Image & PDF Viewer (P0)
 - [ ] 6.03 OCR Field Overlay (P0)

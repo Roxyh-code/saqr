@@ -17,6 +17,7 @@ import { invoiceQuery, isTerminal } from "@/lib/api/queries";
 import type { Finding, InvoiceDetail } from "@/lib/api/contracts";
 import { findingPage } from "@/lib/invoice-review";
 import { ApiError } from "@/lib/api/http";
+import { formatMoney } from "@/lib/format-money";
 
 const browserInvoice = { getInvoice: (id: string, signal?: AbortSignal) => getBrowserApi().getInvoice(id, signal) };
 const ruleTitles: Record<string, string> = {
@@ -45,6 +46,32 @@ function FindingCard({ finding, index, locate, canLocate }: { finding: Finding; 
   );
 }
 
+function ReviewFields({ invoice }: { invoice: InvoiceDetail }) {
+  const extraction = invoice.extraction;
+  const text = (value: unknown) => typeof value === "string" && value.trim() ? value : null;
+  const supplier = extraction?.supplier;
+  const seller = supplier && typeof supplier === "object" && !Array.isArray(supplier) ? supplier as Record<string, unknown> : null;
+  const money = (value: unknown) => extraction?.currency === "AED" && typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? formatMoney(value) : null;
+  const fields = [
+    ["Invoice number", text(extraction?.invoice_number)],
+    ["Invoice date", text(extraction?.invoice_date)],
+    ["Supplier", text(seller?.name)],
+    ["Supplier TRN", text(seller?.trn)],
+    ["Recorded VAT", money(extraction?.total_vat_fils)],
+    ["Grand total", money(extraction?.grand_total_fils)],
+  ];
+  return <Card className="grid gap-3">
+    <h2 className="text-title font-extrabold">Extracted information</h2>
+    <p className="text-support text-muted">Unverified readings — compare with the original document.</p>
+    <dl className="grid gap-2">
+      {fields.map(([label, value]) => <div key={label} className="grid gap-1 border-b border-divider pb-2 last:border-b-0 last:pb-0">
+        <dt className="text-label font-semibold text-muted">{label}</dt>
+        <dd className="break-words text-support font-bold"><bdi>{value ?? "Not verified"}</bdi></dd>
+      </div>)}
+    </dl>
+  </Card>;
+}
+
 function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -66,6 +93,7 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
       <div ref={viewer} className="min-w-0">
         <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
       </div>
+      {manual && <ReviewFields invoice={invoice} />}
       {ready && invoice.saqr?.line_verified === true && <Card tone="accent" className="grid gap-2 !rounded-tile">
         <h2 className="text-title font-extrabold">Saqr says</h2>
         <p className="break-words text-body font-semibold">{invoice.saqr.line}</p>
@@ -99,7 +127,7 @@ function InvoicePage({ invoiceId, requestedBatch, isDemo }: { invoiceId: string;
   const error = query.isError || mismatched;
   return (
     <AppShell header={<><SkipLink label="Skip to main content" /><BackHeader href={href} backLabel={batchId ? "Back to batch" : "Back to welcome"} title="Saqr." eyebrow="Invoice review" /></>}
-      footer={<PrimaryCTALink href={href}>{batchId ? "Back to batch" : "Back to home"}</PrimaryCTALink>}>
+      footer={<PrimaryCTALink href={href}>{batchId ? "Return to batch" : "Back to home"}</PrimaryCTALink>}>
       {query.isPending && <Card role="status" className="grid gap-3"><p>Loading invoice…</p><Skeleton className="h-56" /></Card>}
       {error && <Card role="alert" className="grid gap-3">
         <p className="text-row font-bold text-risk-high">{missing || mismatched ? "Invoice is no longer available." : "Couldn’t load the invoice."}</p>

@@ -6,14 +6,25 @@ type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: num
 // Only already-prepared raster uploads may be previewed in the mock session.
 async function uploadedPage(file: File): Promise<InvoicePage[]> {
   const mime = pageMimeTypes.find(type => type === file.type);
-  if (!mime || typeof createImageBitmap !== "function") return [];
-  try {
-    const image = await createImageBitmap(file);
+  if (!mime || file.size > 20 * 1024 * 1024) return [];
+  function dimensions(width: number, height: number): InvoicePage[] {
+    return mime && width > 0 && height > 0 && width * height <= 50_000_000
+      ? [{ page_index: 0, width_px: width, height_px: height, mime_type: mime }] : [];
+  }
+  if (typeof createImageBitmap === "function") {
     try {
-      return image.width > 0 && image.height > 0 && image.width * image.height <= 50_000_000
-        ? [{ page_index: 0, width_px: image.width, height_px: image.height, mime_type: mime }] : [];
-    } finally { image.close(); }
-  } catch { return []; }
+      const image = await createImageBitmap(file);
+      try { return dimensions(image.width, image.height); } finally { image.close(); }
+    } catch { /* Browser image fallback for supported device formats. */ }
+  }
+  if (typeof Image === "undefined" || typeof Image.prototype.decode !== "function" || typeof URL.createObjectURL !== "function") return [];
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return dimensions(image.naturalWidth, image.naturalHeight);
+  } catch { return []; } finally { URL.revokeObjectURL(url); }
 }
 function mockId(kind: string) {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -53,11 +64,13 @@ export function createMockApi(now = Date.now): SaqrApi {
       if (!files.length || b.items.length + files.length > MAX_BATCH_INVOICES) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
       if (files.some(f => !f.type.startsWith("image/") && f.type !== "application/pdf")) throw new ApiError("UPLOAD_TYPE_NOT_ALLOWED", 400);
       // No OCR in mock mode: user uploads always end in manual review, never fake tax findings.
-      const items: RecordItem[] = await Promise.all(files.map(async file => {
+      const items: RecordItem[] = [];
+      for (const file of files) {
+        check(signal);
         const invoiceId = next("invoice");
         const pages = await uploadedPage(file);
-        return { file: pages.length ? file : undefined, readyAt: now() + 600, summary: { id: invoiceId, invoice_number: null, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null }, detail: { id: invoiceId, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null, pages } };
-      }));
+        items.push({ file: pages.length ? file : undefined, readyAt: now() + 600, summary: { id: invoiceId, invoice_number: null, status: "NEEDS_MANUAL_REVIEW", risk_level: null, input_vat_fils: null }, detail: { id: invoiceId, status: "NEEDS_MANUAL_REVIEW", extraction: null, findings: [], saqr: null, pages } });
+      }
       check(signal);
       if (b.items.length + items.length > MAX_BATCH_INVOICES) throw new ApiError("UPLOAD_COUNT_INVALID", 400);
       b.items.push(...items); b.reports.clear();

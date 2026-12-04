@@ -53,3 +53,19 @@ for (const width of AUDIT_WIDTHS) {
     });
   }
 }
+
+
+for (const width of AUDIT_WIDTHS) {
+  test(`layout audit invoice detail at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try demo batch" }).click();
+    await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("link", { name: "Open DEMO-003" }).click();
+    await page.getByRole("button", { name: "Locate finding 1" }).click();
+    await expect(page.locator("[data-field-overlay]")).toHaveCount(1);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await auditLayout(page)).toEqual([]);
+  });
+}
