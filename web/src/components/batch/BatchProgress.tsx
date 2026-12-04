@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -79,25 +79,29 @@ const phaseLabels = {
 } as const;
 
 function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
-  const query = useQuery(batchQuery(browserBatch, batchId));
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const options = batchQuery(browserBatch, batchId);
+  const query = useQuery({ ...options, refetchInterval: retrying ? false : options.refetchInterval });
   const cache = useQueryClient();
   const batch = query.data;
   const missing = query.error instanceof ApiError && query.error.status === 404;
   const view = batch ? batchPresentation(batch) : null;
   const [filter, setFilter] = useState<BatchFilter>("all");
   const [retry] = useState(createRetryController);
-  const [retrying, setRetrying] = useState<string | null>(null);
+  const retryLock = useRef(false);
   const [locked, setLocked] = useState<readonly string[]>([]);
   const [retryError, setRetryError] = useState<string | null>(null);
 
   async function retryInvoice(id: string) {
-    if (retrying || locked.includes(id)) return;
+    if (retryLock.current || locked.includes(id)) return;
+    retryLock.current = true;
     setRetrying(id);
     setRetryError(null);
     try {
       // Cancel stale poll responses before the write, then publish only a fresh server read.
       await cache.cancelQueries({ queryKey: queryKeys.batch(batchId), exact: true });
       const updated = await retry(getBrowserApi(), batchId, id);
+      await cache.cancelQueries({ queryKey: queryKeys.batch(batchId), exact: true });
       cache.setQueryData(queryKeys.batch(batchId), updated);
     } catch (error) {
       if (error instanceof RetryError && error.uncertain) setLocked(previous => [...previous, id]);
@@ -109,6 +113,7 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
         cache.invalidateQueries({ queryKey: queryKeys.invoice(id), exact: true }),
         cache.invalidateQueries({ queryKey: queryKeys.reports(batchId) }),
       ]);
+      retryLock.current = false;
       setRetrying(null);
     }
   }
@@ -138,7 +143,7 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
             <div className="grid min-w-0 gap-3">
               <section aria-label="Batch VAT at risk" className="grid min-h-[168px] min-w-0 content-start gap-3 rounded-tile bg-foreground p-5 text-primary-foreground">
                 <p className="text-support font-bold text-accent-soft">{view.terminal ? "VAT at risk" : "VAT at risk so far"}</p>
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0" aria-label={formatMoney(batch.vat_at_risk_fils)}>
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0" role="group" aria-label={formatMoney(batch.vat_at_risk_fils)}>
                   <span className="text-title font-bold text-accent-soft" aria-hidden="true">AED</span>
                   <span className="min-w-0 break-all text-metric font-extrabold tabular-nums" aria-hidden="true">{formatMoney(batch.vat_at_risk_fils).replace("AED", "").trim()}</span>
                 </div>

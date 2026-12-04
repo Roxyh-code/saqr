@@ -44,7 +44,9 @@ describe("batch presentation", () => {
     expect(selectInvoices(batch(), "failed").map(row => row.invoice.id)).toEqual(["failed"]);
     expect(selectInvoices(batch(), "clear").map(row => row.invoice.id)).toEqual(["clear", "legacy-clear"]);
     expect(selectInvoices(batch(), "checking")).toEqual([]);
-    expect(batch().invoices[0].id).toBe("clear");
+    const input = batch();
+    selectInvoices(input, "all");
+    expect(input.invoices[0].id).toBe("clear");
   });
   it("distinguishes empty and all-failed from complete", () => {
     const input = batch();
@@ -119,4 +121,23 @@ describe("safe retry", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledWith("https://example.invalid/api/v1/invoices/id%2Fone/retry", expect.objectContaining({ method: "POST" }));
   });
+});
+
+
+it("does not replay a write after an acknowledgement with unchanged failed state", async () => {
+  const api = createMockApi();
+  vi.spyOn(api, "getBatch").mockResolvedValue(batch());
+  const write = vi.spyOn(api, "retryInvoice").mockResolvedValue(undefined);
+  const retry = createRetryController();
+  await expect(retry(api, "b", "failed")).rejects.toMatchObject({ uncertain: true });
+  await expect(retry(api, "b", "failed")).rejects.toMatchObject({ uncertain: true });
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
+it("rejects a wrong batch identity before retry admission", async () => {
+  const api = createMockApi();
+  vi.spyOn(api, "getBatch").mockResolvedValue({ ...batch(), id: "other" });
+  const write = vi.spyOn(api, "retryInvoice");
+  await expect(createRetryController()(api, "b", "failed")).rejects.toMatchObject({ uncertain: false });
+  expect(write).not.toHaveBeenCalled();
 });

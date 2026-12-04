@@ -38,11 +38,12 @@ export function decodeBatch(v: unknown): Batch {
     const invoiceId = string(i.id);
     const risk = i.risk_level === null ? null : oneOf(i.risk_level, ["HIGH", "MEDIUM", "CLEAR"]);
     if (!invoiceId.trim() || (invoiceStatus !== "READY" && risk !== null)) throw new ContractError("invoice summary");
-    if (i.retryable !== undefined && (typeof i.retryable !== "boolean" || (i.retryable && invoiceStatus !== "FAILED"))) throw new ContractError("retryable");
+    const retryable = i.retryable;
+    if (retryable !== undefined && (typeof retryable !== "boolean" || (retryable && invoiceStatus !== "FAILED"))) throw new ContractError("retryable");
     return {
       id: invoiceId, invoice_number: nullable(i.invoice_number), status: invoiceStatus,
       risk_level: risk, input_vat_fils: i.input_vat_fils === null ? null : integer(i.input_vat_fils),
-      ...(i.retryable === undefined ? {} : { retryable: i.retryable }),
+      ...(typeof retryable === "boolean" ? { retryable } : {}),
     };
   });
   const progress = { total: integer(p.total), ready: integer(p.ready), manual_review: integer(p.manual_review), failed: integer(p.failed) };
