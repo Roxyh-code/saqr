@@ -24,7 +24,7 @@ from app.models.client import Client
 from app.models.enums import FindingStatus, ReportLanguage, ReportStatus, Severity
 from app.models.finding import InvoiceFinding
 from app.models.idempotency import IdempotencyRecord
-from app.models.invoice import Invoice, InvoicePage, ProcessingAttempt
+from app.models.invoice import CheckRecord, Invoice, InvoicePage, ProcessingAttempt
 from app.models.report import ClientReport, SupplierNote
 
 
@@ -569,3 +569,134 @@ def test_invoice_upload_rolls_back_rows_and_promoted_files_on_storage_failure(
         assert not list((tmp_path / ".staging").iterdir())
     finally:
         app.dependency_overrides.pop(get_session, None)
+
+def test_invoice_upload_multipart_file_count_is_bounded() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    files = [
+        ("files", (f"invoice-{index}.png", b"x", "image/png"))
+        for index in range(get_settings().max_batch_invoices + 1)
+    ]
+    with TestClient(app) as http:
+        response = http.post(f"/api/v1/batches/{uuid.uuid4()}/invoices", files=files)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "REQUEST_VALIDATION_FAILED"
+    assert response.json()["error"]["request_id"]
+    assert response.headers["x-request-id"] == response.json()["error"]["request_id"]
+
+
+def test_check_record_upload_multipart_file_count_is_bounded() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as http:
+        response = http.post(
+            f"/api/v1/invoices/{uuid.uuid4()}/check-records",
+            data={"document_kind": "purchase_verification_record"},
+            files=[
+                ("file", ("one.png", b"x", "image/png")),
+                ("file", ("two.png", b"x", "image/png")),
+            ],
+        )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "REQUEST_VALIDATION_FAILED"
+    assert response.json()["error"]["request_id"]
+
+
+def test_upload_routes_declare_total_body_and_multipart_limits() -> None:
+    from fastapi.routing import APIRoute
+
+    from app.main import app
+
+    routes = {
+        route.path: route
+        for route in app.routes
+        if isinstance(route, APIRoute)
+    }
+    settings = get_settings()
+    invoice_route = routes["/api/v1/batches/{batch_id}/invoices"]
+    overhead = 64 * 1024
+    assert invoice_route.max_body_size == (
+        settings.max_batch_invoices * (settings.max_upload_bytes + overhead) + overhead
+    )
+    assert invoice_route.form_limits == {
+        "max_files": settings.max_batch_invoices,
+        "max_fields": 0,
+        "max_part_size": 1024,
+    }
+
+    check_record_route = routes["/api/v1/invoices/{invoice_id}/check-records"]
+    assert check_record_route.max_body_size == settings.max_upload_bytes + 128 * 1024
+    assert check_record_route.form_limits == {
+        "max_files": 1,
+        "max_fields": 1,
+        "max_part_size": 1024,
+    }
+
+
+def test_check_record_refresh_failure_rolls_back_row_and_promoted_file(
+    session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from io import BytesIO
+
+    from fastapi.testclient import TestClient
+    from PIL import Image
+
+    from app.db.session import get_session
+    from app.main import app
+
+    client_row = Client(display_name="Check-record rollback client")
+    batch = Batch(client=client_row)
+    invoice = Invoice(batch=batch)
+    session.add_all([client_row, batch, invoice])
+    session.commit()
+    invoice_id = invoice.id
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    engine = session.get_bind()
+
+    def override_session() -> Iterator[Session]:
+        with Session(engine) as request_session:
+            yield request_session
+
+    app.dependency_overrides[get_session] = override_session
+    original_refresh = Session.refresh
+
+    def fail_check_record_refresh(
+        request_session: Session, instance: object, *args: object, **kwargs: object
+    ) -> None:
+        if isinstance(instance, CheckRecord):
+            raise RuntimeError("simulated CheckRecord refresh failure")
+        original_refresh(request_session, instance, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Session, "refresh", fail_check_record_refresh)
+
+    image = Image.new("RGB", (24, 24), "white")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    image.close()
+
+    try:
+        with TestClient(app) as http:
+            response = http.post(
+                f"/api/v1/invoices/{invoice_id}/check-records",
+                data={"document_kind": "purchase_verification_record"},
+                files={"file": ("proof.png", buffer.getvalue(), "image/png")},
+            )
+
+        assert response.status_code == 500
+        assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+        assert session.scalar(
+            select(func.count(CheckRecord.id)).where(CheckRecord.invoice_id == invoice_id)
+        ) == 0
+        assert not list(tmp_path.glob("*"))
+        assert not list((tmp_path / ".staging").glob("*"))
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
