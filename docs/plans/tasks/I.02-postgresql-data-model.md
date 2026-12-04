@@ -1,6 +1,7 @@
 # I.02 — PostgreSQL data model and constraints
 
-**Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** I.01  
+**Owner:** Ibrahim · P0 · **Status:** Validating (14 models, PostgreSQL integration tests and migration validation passed; PR review pending) · **Dependencies:** I.01
+
 **Read:** 26 Backend contract, 06 Data/API.
 
 Implement Client, Batch, Invoice, InvoicePage, CheckRecord, InvoiceFinding, AgentRun, AgentToolCall, ProcessingAttempt, IdempotencyRecord, ClientReport, SupplierNote, ReportStatusEvent and FindingAuditEvent on the shared Declarative Base.
@@ -10,3 +11,16 @@ Requirements: UUID IDs, UTC timestamps, explicit enums, PostgreSQL JSONB for sna
 Acceptance: Alembic sees all models; DB constraints/FKs enforce ownership and uniqueness; DTOs persist every documented field; enum/JSONB/null-money/cascade tests pass; PostgreSQL migration upgrade/downgrade passes.
 
 Validation: model/repository tests, PostgreSQL migration tests, Ruff, mypy and full API suite.
+
+## Implementation notes
+
+14 models in `app/models/` on the shared Base; enums in `enums.py`. Judgment calls to confirm: `CheckRecord.review_status` is free text (allowed states not specified); `IdempotencyRecord.scope_resource_id` is NOT NULL (client-level operations pass the client id) so the unique key is enforceable; findings are unique per (invoice, rule, field_key) so reruns upsert; `SupplierNote.finding_ids` is a PostgreSQL UUID array; `Invoice.current_attempt_id` has no ORM relationship (circular FK created explicitly after both tables and dropped during downgrade). The empty legacy placeholder `supplier_message.py` is untouched and not imported. The initial Alembic migration is generated with `uv run alembic revision --autogenerate -m "initial schema"` against local WSL PostgreSQL, then reviewed by hand (enums, JSONB, FKs, circular FK ordering, downgrade) before commit.
+## Validation evidence
+
+- 14 SQLAlchemy models registered on the shared Base.
+- PostgreSQL model integration tests: 9 passed.
+- Full API test suite: 18 passed.
+- Model metadata and database constraints validated.
+- PostgreSQL ENUM, JSONB, UUID ARRAY and foreign-key behavior tested.
+- Initial Alembic migration upgrade/downgrade cycle passed.
+- Circular Invoice/ProcessingAttempt foreign key verified in PostgreSQL.

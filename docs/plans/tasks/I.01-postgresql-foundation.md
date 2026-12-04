@@ -1,6 +1,7 @@
 # I.01 — PostgreSQL foundation and migrations
 
-**Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** None  
+**Owner:** Ibrahim · P0 · **Status:** Validating (local WSL PostgreSQL and migration validation passed; Docker Compose verification pending) · **Dependencies:** None
+
 **Read:** 26 Backend contract, 06 Data/API, 07 Deployment.
 
 Goal: use PostgreSQL only for local development, CI and deployment, with shared SQLAlchemy sessions and working Alembic metadata.
@@ -12,3 +13,17 @@ Sequence: inspect uv/manifests; add driver and lock; implement engine/session; i
 Acceptance: fresh checkout starts PostgreSQL with Compose and runs uv sync --locked; API/Alembic use same URL; Alembic metadata populates after I.02; CI uses PostgreSQL; no SQLite/WAL/BEGIN IMMEDIATE remains in active config; no deployed create_all().
 
 Validation from api/: uv lock --check, uv sync --locked, Ruff, mypy, pytest, alembic upgrade head and alembic current.
+
+## Implementation notes
+
+Already present before this task: Compose PostgreSQL service, PostgreSQL CI service, `postgresql+psycopg` defaults in Settings/`.env.example`/`alembic.ini`. Added: `app/db/base.py` (single Base, naming convention), `app/db/session.py` (finite pool, `pool_pre_ping`, request-scoped `get_session`, background `session_scope`), `migrations/env.py` reading `Settings.database_url` and `Base.metadata`. The psycopg dependency and lockfile are added with `uv add "psycopg[binary]"` (needs network).
+## Validation evidence
+
+- `uv lock --check`: passed.
+- `uv sync --locked`: passed.
+- `uv run ruff check .`: passed.
+- `uv run mypy app`: passed, 55 source files.
+- Full API test suite: 18 passed.
+- Alembic downgrade/upgrade cycle: passed twice.
+- Circular foreign key verified through PostgreSQL `pg_constraint`.
+- PostgreSQL validation used local WSL PostgreSQL. Docker Compose verification remains pending.

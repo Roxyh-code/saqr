@@ -27,3 +27,13 @@ uv run mypy app
 ```
 
 Model, session, migration, domain and route modules remain scaffolds where implementation is pending. The VAT YAML is a provisional engineering fixture, not an approved legal ruleset. See docs/26-backend-execution-contract.md and docs/plans/PLAN.md.
+
+## Migrations
+
+```bash
+uv run alembic upgrade head      # apply
+uv run alembic current           # verify
+uv run alembic revision --autogenerate -m "describe change"   # then review by hand
+```
+
+Alembic and the app both read `DATABASE_URL`; `alembic.ini`'s URL is ignored.
