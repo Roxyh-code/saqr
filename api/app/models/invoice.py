@@ -179,6 +179,7 @@ class ProcessingAttempt(Base):
         nullable=False,
         default=ProcessingAttemptStatus.QUEUED,
     )
+    queued_at: Mapped[datetime] = created_at_col()
     started_at: Mapped[datetime | None] = timestamp_col()
     heartbeat_at: Mapped[datetime | None] = timestamp_col()
     finished_at: Mapped[datetime | None] = timestamp_col()
