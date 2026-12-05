@@ -12,6 +12,10 @@ export const demoCases = [
   { number: "DEMO-008", risk: "CLEAR", vat: 35000 },
 ] as const;
 
+export function demoSupplierName(index: number): string {
+  return index === 1 ? "Example Al Noor Supplies" : index === 2 ? "Example Gulf Office Trading" : "Sample supplier";
+}
+
 export function makeDemoInvoice(id: string, index: number): { summary: InvoiceSummary; detail: InvoiceDetail } {
   const scenario = demoCases[index];
   if (!scenario) throw new RangeError("Unknown demo scenario");
@@ -48,7 +52,7 @@ export async function demoPageBlob(index: number, pageIndex: number): Promise<Bl
   ctx.fillStyle = "#fff"; ctx.font = "bold 36px sans-serif"; ctx.fillText("TAX INVOICE", 70, 102);
   ctx.fillStyle = "#123B3A"; ctx.font = "24px sans-serif";
   ctx.fillText(scenario.number, 56, 185);
-  ctx.fillText("Sample supplier", 56, 230);
+  ctx.fillText(demoSupplierName(index), 56, 230);
   ctx.font = "20px sans-serif";
   ctx.fillText("Illustrative document · Page " + (pageIndex + 1), 56, 272);
   ctx.strokeStyle = "#bcc8c5"; ctx.beginPath(); ctx.moveTo(56, 305); ctx.lineTo(744, 305); ctx.stroke();
