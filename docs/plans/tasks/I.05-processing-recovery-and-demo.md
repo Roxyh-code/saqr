@@ -21,6 +21,13 @@ Validation: PostgreSQL lifecycle/attempt/replay tests and full backend checks.
 - POST /api/v1/batches/{batch_id}/demo seeds eight synthetic PNGs from api/data/demo/manifest-v1.json through the ordinary private storage, invoice-page, attempt, reliability, R1–R4 and persistence path. The adapters are deterministic demo-only readers, not precomputed READY/findings rows. Exact replay returns HTTP 200 with existing invoice IDs; non-empty/differently seeded batches return 409.
 - The migration 7b3f0d8a1c42 follows 4a7f31d2c9e6, leaving one Alembic head.
 
+## PR review fixes
+
+- CheckRecord attachment now locks the invoice, persists the record, supersedes any current attempt, queues a replacement attempt and schedules it after commit. This prevents an R3 result from remaining stale when supporting evidence arrives after initial processing started or completed.
+- R4 candidate loading, rule evaluation and successful persistence now occur inside a short transaction protected by a row lock on the owning Client. Provider/OCR work is completed before acquiring the lock, and the lock is acquired before the invoice/attempt rows so a worker waiting for another same-client commit can continue heartbeating.
+- ProcessingAttempt now persists `queued_at`. The FastAPI lifespan starts a bounded polling dispatcher that finds only old, current QUEUED attempts and redispatches them; `_begin_attempt` remains the atomic claim guard against duplicate dispatch.
+- Added PostgreSQL regression coverage for CheckRecord-triggered reprocessing, stale queued-attempt discovery and per-client row-lock serialization. The migration adds the queued timestamp and its dispatch index.
+
 ## Validation evidence (2026-12-05)
 
 - cd api && uv run alembic upgrade head — completed against the configured PostgreSQL database.
@@ -34,9 +41,9 @@ Validation: PostgreSQL lifecycle/attempt/replay tests and full backend checks.
 
 ## Remaining gates and limitations
 
-- PR #18 is open and GitHub reports the branch is mergeable, but **no GitHub Actions runs or commit check-runs were created for it**. The existing .github/workflows/ci.yml, collaboration-guard.yml and dependency-review.yml subscribe to pull requests targeting main only; PR #18 targets the I.04 feature branch. CI must be made to run for this base or run after the PR is retargeted to main once I.04 is merged.
+- PR #18 targets `feat/i04-vat-rules-clean`; all three GitHub Actions workflows now include that base branch. The new review-fix commits trigger CI, Collaboration Guard and Dependency Review. Confirm their conclusions on the final head before merge.
 - R1–R4 values, severities and source references remain engineering fixtures, not approved FTA policy. Product/FTA/legal review is still required.
-- FastAPI BackgroundTasks is an in-process MVP runner, not a durable queue. Deployment must add durable dispatch/recovery before relying on it for production workloads.
+- FastAPI BackgroundTasks remains an in-process MVP runner, not a durable broker. The database-backed lifespan dispatcher recovers aged QUEUED attempts while the API process is running and resumes them after restart; production should still adopt an external durable queue/worker for stronger delivery guarantees.
 - I.06 still needs to expose persisted risk_level, vat_at_risk and findings through its API/DTO/frontend contracts.
 
 The demo adapters do not precompute extraction results, findings or READY states. They provide synthetic source images and deterministic OCR/model evidence; the normal reliability gate, rule engine and persistence path decide the outcome.
