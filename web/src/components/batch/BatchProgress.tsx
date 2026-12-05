@@ -125,7 +125,8 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
 
   const canAdd = !isDemo && batch && !query.isError && !retrying && locked.length === 0
     && (view?.terminal || batch.progress.total === 0) && batch.progress.total < MAX_BATCH_INVOICES;
-  const canReport = batch && !query.isError && !retrying && locked.length === 0 && canPrepareReport(batch);
+  // This temporary live bridge intentionally has no report endpoint.
+  const canReport = process.env.NEXT_PUBLIC_LOCAL_LIVE_DEMO !== "true" && batch && !query.isError && !retrying && locked.length === 0 && canPrepareReport(batch);
   const batchPath = "/batches/" + encodeURIComponent(batchId);
   const footer = missing ? <PrimaryCTALink href="/">Back to home</PrimaryCTALink>
     : canReport ? <PrimaryCTALink href={batchPath + "/report" + (isDemo ? "?demo=1" : "")}>Report to client</PrimaryCTALink>

@@ -15,7 +15,7 @@ export type PageMime = typeof pageMimeTypes[number];
 export type InvoicePage = { page_index: number; width_px: number; height_px: number; mime_type: PageMime };
 export type FieldBox = { field_key?: string; page: number; x: number; y: number; width: number; height: number };
 export type Finding = { id: string; rule_id: string; severity: "HIGH" | "MEDIUM"; status: "OPEN" | "ACCEPTED"; field_key: string | null; message: string; boxes: FieldBox[]; evidence?: { label: string; value: string }[]; source_ref?: string; ruleset_version?: string };
-export type InvoiceDetail = { id: string; batch_id?: string; invoice_number?: string | null; pages?: InvoicePage[]; status: InvoiceStatus; extraction: Record<string, unknown> | null; findings: Finding[]; saqr: { mood: "calm" | "thinking" | "suspicious" | "alarmed"; line: string; line_verified: true } | null };
+export type InvoiceDetail = { reliability_issues?: { field_key: string; reason: string }[]; processing_error?: string | null; id: string; batch_id?: string; invoice_number?: string | null; pages?: InvoicePage[]; status: InvoiceStatus; extraction: Record<string, unknown> | null; findings: Finding[]; saqr: { mood: "calm" | "thinking" | "suspicious" | "alarmed"; line: string; line_verified: true } | null };
 export type UploadReceipt = { batch_id: string; accepted: number; invoices: { id: string; status: InvoiceStatus }[] };
 // Provisional server-owned follow-up presentation; agree live shape with backend owner.
 export type SupplierFollowUp = { supplier_name: string; invoice_ids: string[]; severity: "HIGH" | "MEDIUM"; issues: string[] };

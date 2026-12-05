@@ -115,6 +115,8 @@ export function decodeInvoice(v: unknown): InvoiceDetail {
   const s = o.saqr == null ? null : object(o.saqr);
   return {
     id, status: status(o.status), extraction: o.extraction === null ? null : object(o.extraction), findings,
+    ...(o.reliability_issues === undefined ? {} : { reliability_issues: array(o.reliability_issues, item => { const issue = object(item); return { field_key: nonblank(issue.field_key), reason: nonblank(issue.reason) }; }) }),
+    ...(o.processing_error === undefined ? {} : { processing_error: nullable(o.processing_error) }),
     ...(batchId === undefined ? {} : { batch_id: batchId }),
     ...(o.invoice_number === undefined ? {} : { invoice_number: nullable(o.invoice_number) }),
     ...(pages === undefined ? {} : { pages }),

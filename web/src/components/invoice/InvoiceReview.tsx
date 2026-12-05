@@ -101,7 +101,9 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
       <div ref={viewer} className="min-w-0">
         <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
       </div>
-      {manual && <ReviewFields invoice={invoice} />}
+      {(manual || (ready && invoice.extraction)) && <ReviewFields invoice={invoice} />}
+      {manual && !!invoice.reliability_issues?.length && <Card className="grid gap-2"><h2 className="text-title font-extrabold">Why review is needed</h2>{invoice.reliability_issues.map((issue, index) => <p key={index} className="break-words text-support text-muted">{issue.field_key.replaceAll("_", " ")}: {issue.reason.replaceAll("_", " ")}</p>)}</Card>}
+      {failed && invoice.processing_error && <Card><p className="break-words text-support text-muted">Processing error: {invoice.processing_error}</p></Card>}
       <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
         <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
         {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {

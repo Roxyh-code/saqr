@@ -6,16 +6,19 @@ import os
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.v1.router import router as v1_router
 from app.core.config import get_settings
 from app.core.errors import RESOURCE_NOT_FOUND, ApiError
 from app.db.session import get_session
-from app.main import app
+from app.main import app as production_app
+from app.main import lifespan, request_id_middleware
 from app.models.batch import Batch
 from app.models.client import Client
 from app.models.enums import FindingStatus, InvoiceStatus, ProcessingAttemptStatus, Severity
@@ -23,6 +26,24 @@ from app.models.finding import InvoiceFinding
 from app.models.invoice import Invoice, InvoicePage, ProcessingAttempt
 from app.services.processing import derive_batch_status, is_retryable_error
 from app.services.risk import FindingState, RiskInvoice, compute_vat_at_risk
+
+# Separate ASGI app: importing this module must not mutate the regular API or tests.
+app = FastAPI(
+    title="Saqr local live rehearsal",
+    lifespan=lifespan,
+    exception_handlers=production_app.exception_handlers,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.middleware("http")(request_id_middleware)
+app.include_router(v1_router, prefix="/api/v1")
 
 router = APIRouter(prefix="/api/v1", tags=["local-live-demo"])
 DB = Annotated[Session, Depends(get_session)]
