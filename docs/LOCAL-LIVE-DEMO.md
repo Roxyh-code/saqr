@@ -49,3 +49,7 @@ Open http://127.0.0.1:3000, Start scanning, create a synthetic client, upload ap
 ## Scope
 
 The local bridge is explicitly opted in, development and loopback only, with exact Host and Origin checks. Not authorization. Production server app remains unchanged. I.06 owner must replace this bridge with authenticated DTO/API and report implementation. Real provider and physical device verification are still required; CI alone does not prove live model performance.
+
+## Field evidence update (9.03)
+
+After pulling latest integration/live-demo, restart both servers and upload a new synthetic batch. Old persisted attempts do not rerun automatically. Exact recognized labels, uniquely aligned split OCR rows and five/six-column tables have wider coverage; an individually verified VAT discrepancy can be displayed and spoken even while another field needs review. Unsupported tables, ambiguous/conflicting amounts, unknown currency and unresolved warnings remain review-only; no model-only arithmetic verdict. The original user-uploaded layouts were not supplied for regression. Use the synthetic golden PNG first, then authorized redacted variations.

@@ -204,7 +204,11 @@ def _evaluate_partial(
         recomputed = recompute_invoice(facts.line_items)
     except ValueError:
         return RuleResult(R2, "NOT_EVALUABLE", reason="invalid_arithmetic_input")
-    if not recomputed.complete or recomputed.subtotal_fils is None or recomputed.vat_total_fils is None:
+    if (
+        not recomputed.complete
+        or recomputed.subtotal_fils is None
+        or recomputed.vat_total_fils is None
+    ):
         return RuleResult(R2, "NOT_EVALUABLE", reason="line_items_not_recomputable")
     subtotal, vat = recomputed.subtotal_fils, recomputed.vat_total_fils
     comparisons = (
@@ -239,5 +243,5 @@ def _evaluate_partial(
         ))
     return RuleResult(
         R2, "FINDING" if findings else "NOT_EVALUABLE", tuple(findings),
-        reason="partial_source_evidence",
+        reason="partial_source_evidence" if findings else "source_evidence_unreliable",
     )

@@ -197,6 +197,45 @@ def _explicit_aed(value: str) -> bool:
     ) and _money(value) is not None
 
 
+def _split_money_rows(
+    page: OCRPage, labels: set[str],
+) -> list[tuple[OCRPage, list[OCRWord], float, bool]]:
+    """Pair separately segmented label/amount only on a unique physical row."""
+    rows = _lines(page)
+    matches: list[tuple[OCRPage, list[OCRWord], float, bool]] = []
+    for label_row in rows:
+        label, currency = _money_label(_text(label_row))
+        if label not in labels:
+            continue
+        top = min(w.top for w in label_row)
+        bottom = max(w.top + w.height for w in label_row)
+        left = min(w.left for w in label_row)
+        right = max(w.left + w.width for w in label_row)
+        neighbors = []
+        for row in rows:
+            if row is label_row:
+                continue
+            row_top = min(w.top for w in row)
+            row_bottom = max(w.top + w.height for w in row)
+            overlap = min(bottom, row_bottom) - max(top, row_top)
+            if overlap >= 0.6 * min(bottom - top, row_bottom - row_top):
+                neighbors.append(row)
+        if len(neighbors) != 1:
+            continue
+        amount = neighbors[0]
+        amount_left = min(w.left for w in amount)
+        amount_right = max(w.left + w.width for w in amount)
+        if not (right <= amount_left or amount_right <= left):
+            continue
+        if _money(_text(amount)) is None:
+            continue
+        # Same original canonical page, all words must pass the existing threshold.
+        matches.append((
+            page, amount, min(w.confidence for w in [*label_row, *amount]), currency,
+        ))
+    return matches
+
+
 def observe_fields(
     candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
 ) -> tuple[FieldObservation, ...]:
@@ -221,9 +260,13 @@ def observe_fields(
         labels = {_label(label) for label in target.labels}
         occurrences: list[tuple[OCRPage, list[OCRWord], float, bool]] = []
         for page, row in lines:
-            for split in range(1, len(row)):
-                for label_words, value_words in ((row[:split], row[split:]),
-                                                  (row[split:], row[:split])):
+            # Longest exact label on each side wins (e.g. VAT total, VAT (AED)).
+            # A distinct matching row still makes the field ambiguous.
+            for reverse in (False, True):
+                for size in range(len(row) - 1, 0, -1):
+                    label_words, value_words = (
+                        (row[-size:], row[:-size]) if reverse else (row[:size], row[size:])
+                    )
                     raw_label = _text(label_words)
                     label, currency_in_label = (
                         _money_label(raw_label) if target.kind == "money"
@@ -233,6 +276,10 @@ def observe_fields(
                         occurrences.append((
                             page, value_words, min(w.confidence for w in row), currency_in_label,
                         ))
+                        break
+        if target.kind == "money":
+            for page in pages:
+                occurrences.extend(_split_money_rows(page, labels))
         if len(occurrences) > 1:
             result.append(FieldObservation(target.key, "ambiguous"))
             continue

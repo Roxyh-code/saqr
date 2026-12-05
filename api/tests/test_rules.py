@@ -745,3 +745,22 @@ def test_r2_engine_gate_blocks_conflicting_extraction_but_runs_other_rules() -> 
     assert not by_rule[R2].findings
     assert by_rule[R3].outcome == "PASS"
     assert by_rule[R4].outcome == "PASS"
+
+
+def test_partial_r2_vat_check_does_not_clear_entire_invoice() -> None:
+    extraction = extracted_invoice(vat=700)
+    source = reliability_ocr([
+        "Invoice No: INV-1",
+        "Description Quantity Unit price Taxable amount VAT rate VAT amount",
+        "Office supplies 2 75.00 150.00 5% 7.00",
+        "Subtotal: AED 150.00",
+        "VAT total: AED 7.00",
+    ])
+    assessment = assess_reliability(extraction, (source,), min_confidence=80)
+    assert not assessment.r2_ready
+    _, results = _engine_inputs(extraction, readiness=assessment, include_duplicate=False)
+    vat = next(result for result in results if result.rule_id == R2)
+    assert vat.outcome == "FINDING"
+    assert [item.field_key for item in vat.findings] == ["totals.total_vat_fils"]
+    assert vat.findings[0].evidence["partial_verified"] is True
+    assert vat.findings[0].evidence["recomputed_fils"] == 750

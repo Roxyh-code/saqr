@@ -119,6 +119,13 @@ def assess_reliability(
             observation = by_key[key]
             if observation.status != "corroborated" or observation.box is None:
                 continue
+            # A conflicting subtotal/VAT makes the compound grand-total claim
+            # unsafe; a separately corroborated VAT comparison remains independent.
+            if key == "grand_total_fils" and any(
+                by_key[k].status in ("conflict", "ambiguous", "low_confidence")
+                for k in ("subtotal_fils", "total_vat_fils")
+            ):
+                continue
             if observation.explicit_aed or (
                 grand.status == "corroborated" and grand.explicit_aed
                 and grand.box is not None and grand.box.page == observation.box.page

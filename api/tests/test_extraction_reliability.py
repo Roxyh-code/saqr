@@ -335,3 +335,45 @@ def test_shared_retry_refusal_does_not_consume_provider_admission() -> None:
         assert len(transport.requests) == 1
         assert not result.assessment.r2_ready
     asyncio.run(execute())
+
+
+def test_partial_vat_permission_with_unobserved_grand_total() -> None:
+    lines = rows()
+    lines.pop()
+    result = assess_reliability(candidate(), (observed(lines),), min_confidence=80)
+    assert not result.r2_ready
+    assert "total_vat_fils" in result.r2_verified_fields
+    assert "grand_total_fils" not in result.r2_verified_fields
+
+
+def test_partial_vat_requires_table_and_no_unresolved_warning() -> None:
+    lines = rows()
+    lines.pop()
+    lines[1] = "Unrecognized table"
+    assert not assess_reliability(
+        candidate(), (observed(lines),), min_confidence=80
+    ).r2_verified_fields
+    warned = candidate().model_copy(update={"extraction_warnings": ["unresolved"]})
+    assert not assess_reliability(
+        warned, (observed(),), min_confidence=80
+    ).r2_verified_fields
+
+
+def test_split_money_labels_and_explicit_currency_label() -> None:
+    page = OCRPage(0, 1000, 800, (
+        OCRWord("VAT", 1, 1, 1, 1, 50, 100, 50, 20, 95),
+        OCRWord("(5%)", 1, 1, 1, 2, 110, 100, 60, 20, 95),
+        OCRWord("(AED)", 1, 1, 1, 3, 180, 100, 70, 20, 95),
+        OCRWord("7.00", 2, 1, 1, 1, 700, 101, 50, 20, 95),
+    ))
+    result = assess_reliability(candidate(), (page,), min_confidence=80)
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "corroborated"
+    assert vat.explicit_aed
+    assert vat.box is not None and vat.box.x == pytest.approx(.7)
+    # A third fragment on that row removes the unique source association.
+    crowded = replace(page, words=(*page.words, OCRWord(
+        "8.00", 3, 1, 1, 1, 800, 101, 50, 20, 95,
+    )))
+    blocked = assess_reliability(candidate(), (crowded,), min_confidence=80)
+    assert not any(box.field_key == "total_vat_fils" for box in blocked.boxes)

@@ -25,3 +25,13 @@ describe("verified speech", () => {
     expect(spokenFinding(missing, missing.saqr!.line)).toBeNull();
   });
 });
+
+
+it("locates and speaks only explicitly verified partial review findings", () => {
+  const { detail } = makeDemoInvoice("partial", 2);
+  const review = { ...detail, status: "NEEDS_MANUAL_REVIEW" as const };
+  const line = detail.saqr!.line;
+  expect(spokenFinding(review, line)).toBeNull();
+  const verified = { ...review, findings: review.findings.map(f => ({ ...f, partial_verified: true })) };
+  expect(spokenFinding(verified, line)).toEqual({ id: detail.findings[0].id, page: 1 });
+});
