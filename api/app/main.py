@@ -15,15 +15,16 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
-from app.services.processing import queued_attempt_dispatcher
 from app.core.errors import (
     INTERNAL_ERROR,
     REQUEST_VALIDATION_FAILED,
     UPLOAD_TOO_LARGE,
     ApiError,
 )
+from app.services.processing import queued_attempt_dispatcher
 
 logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
