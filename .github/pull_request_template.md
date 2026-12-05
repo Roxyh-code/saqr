@@ -25,6 +25,15 @@ Scope and non-goals:
 - [ ] Documentation
 - [ ] CI / tooling
 
+## Collaboration preflight
+
+Canonical upstream SHA / feature head SHA:
+
+- [ ] Latest upstream main fetched and included; merge simulation passed.
+- [ ] Planned/changed file ownership and active upstream PR overlaps checked; shared changes coordinated.
+- [ ] Task-specific status updated without unrelated master-index edits.
+- [ ] Guard and product CI checked at current head; any missing evidence disclosed; human merge only.
+
 ## Product and architecture checks
 
 - [ ] The change follows the relevant `docs/` requirements and current repository structure (`api/` and `web/` at the root).
