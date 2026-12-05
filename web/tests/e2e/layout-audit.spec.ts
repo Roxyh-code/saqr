@@ -99,5 +99,9 @@ for (const width of AUDIT_WIDTHS) {
     await page.getByRole("button", { name: "Preview report" }).click();
     await expect(page.getByRole("heading", { name: "Ready to share." })).toBeVisible();
     expect(await auditLayout(page)).toEqual([]);
+    await page.getByRole("button", { name: "AR", exact: true }).click();
+    await page.getByRole("button", { name: "إعداد التقرير" }).click();
+    await expect(page.getByText(/مثال تجريبي فقط/)).toBeVisible();
+    expect(await auditLayout(page)).toEqual([]);
   });
 }

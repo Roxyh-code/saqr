@@ -1,4 +1,4 @@
-import type { Batch, Client, ClientReport, SupplierFollowUp } from "./api/contracts";
+import type { Batch, Client, ClientReport, Locale, SupplierFollowUp } from "./api/contracts";
 import { ContractError } from "./api/decode";
 
 export function canPrepareReport(batch: Batch): boolean {
@@ -12,10 +12,10 @@ export function reportClient(batch: Batch, clients: Client[]): Client {
   return matches[0];
 }
 
-export function projectReport(batch: Batch, client: Client, report: ClientReport) {
+export function projectReport(batch: Batch, client: Client, report: ClientReport, locale: Locale = "en") {
   if (!canPrepareReport(batch) || !batch.client_id || client.id !== batch.client_id
       || report.batch_id !== batch.id || report.client_id !== client.id
-      || report.language !== "en" || !report.id.trim() || !report.body.trim()) {
+      || report.language !== locale || !report.id.trim() || !report.body.trim()) {
     throw new ContractError("report scope");
   }
   const eligible = new Set(batch.invoices.filter(i => i.status === "READY" &&
@@ -44,4 +44,14 @@ export function projectReport(batch: Batch, client: Client, report: ClientReport
     groups.push({ ...f, key: note.supplier_key, body: note.body });
   }
   return { invoiceCount: invoices.size, supplierCount: suppliers.size, groups };
+}
+
+/** Structural scope parity only; backend A.05 owns semantic and numeric verification. */
+export function sameReportScope(en: ClientReport, ar: ClientReport): boolean {
+  if (en.language !== "en" || ar.language !== "ar" || en.batch_id !== ar.batch_id
+      || en.client_id !== ar.client_id || en.id === ar.id) return false;
+  const signature = (report: ClientReport) => JSON.stringify(report.supplier_notes.map(n => [
+    n.supplier_key, [...n.finding_ids].sort(), [...(n.follow_up?.invoice_ids ?? [])].sort(), n.follow_up?.severity,
+  ]).sort((a,b) => String(a[0]).localeCompare(String(b[0]))));
+  return signature(en) === signature(ar);
 }

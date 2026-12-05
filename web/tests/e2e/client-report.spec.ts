@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("demo client report groups only eligible synthetic findings and opens read-only preview", async ({ page }) => {
+test("demo client report groups only eligible synthetic findings and opens bilingual read-only preview", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try demo batch" }).click();
   await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
@@ -14,6 +14,12 @@ test("demo client report groups only eligible synthetic findings and opens read-
   await expect(groups).toContainText("VAT amount mismatch");
   await page.getByRole("button", { name: "Preview report" }).click();
   await expect(page.getByRole("heading", { name: "Ready to share." })).toBeVisible();
+  await expect(page.getByText(/Synthetic demo summary only. Do not send this report/)).toBeVisible();
+  await page.getByRole("button", { name: "AR", exact: true }).click();
+  await page.getByRole("button", { name: "إعداد التقرير" }).click();
+  await expect(page.getByText(/مثال تجريبي فقط/)).toBeVisible();
+  await expect(page.locator("section[lang='ar'][dir='rtl']:visible")).toHaveCount(1);
+  await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/Synthetic demo summary only. Do not send this report/)).toBeVisible();
   await page.getByRole("link", { name: "Back to client report" }).click();
   await expect(page.getByRole("heading", { name: "Report to client" })).toBeVisible();
