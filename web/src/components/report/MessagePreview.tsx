@@ -7,6 +7,8 @@ import { Button, buttonClassName } from "@/components/ui/Button";
 import { getBrowserApi } from "@/lib/api";
 import { queryKeys } from "@/lib/api/queries";
 import { reportDestinations, sharingEnabled } from "@/lib/report-sharing";
+import { demoWhatsAppMessage } from "@/lib/demo-whatsapp";
+import { DemoWhatsApp } from "./DemoWhatsApp";
 import type { Client, ClientReport, ReportEventType } from "@/lib/api/contracts";
 import type { projectReport } from "@/lib/client-report";
 
@@ -51,6 +53,7 @@ export function MessagePreview({ client, report, groups, demo }: {
   const allowed = sharingEnabled(report, client, process.env.NEXT_PUBLIC_API_MODE,
     process.env.NEXT_PUBLIC_REPORT_SHARING_ENABLED, demo);
   const { whatsapp, email } = reportDestinations(client, report);
+  const testMessage = demoWhatsAppMessage(report, client, process.env.NEXT_PUBLIC_API_MODE, demo);
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Attempt | null>(null);
@@ -134,11 +137,12 @@ export function MessagePreview({ client, report, groups, demo }: {
       </Card>)}
     </section>
     <div className="grid min-w-0 gap-3">
-      {allowed && whatsapp && !blocked
-        ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={handoff} data-single-line=""
-            className={buttonClassName({ variant: "whatsapp", size: "large", className: "w-full" })}>{labels.whatsapp}</a>
-        : <Button variant="whatsapp" size="large" disabled className="w-full">{labels.whatsapp}</Button>}
-      {!allowed && <p role="status" className="text-support text-muted">{report.is_demo === true || demo || process.env.NEXT_PUBLIC_API_MODE === "mock" ? labels.demo : labels.disabled}</p>}
+      {testMessage ? <DemoWhatsApp key={report.id} locale={report.language} message={testMessage}/>
+        : allowed && whatsapp && !blocked
+          ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={handoff} data-single-line=""
+              className={buttonClassName({ variant: "whatsapp", size: "large", className: "w-full" })}>{labels.whatsapp}</a>
+          : <Button variant="whatsapp" size="large" disabled className="w-full">{labels.whatsapp}</Button>}
+      {!allowed && !testMessage && <p role="status" className="text-support text-muted">{report.is_demo === true || demo || process.env.NEXT_PUBLIC_API_MODE === "mock" ? labels.demo : labels.disabled}</p>}
       {allowed && (!whatsapp || attempted) && <div className="grid gap-2">
         {!whatsapp ? <p className="text-support text-muted">{labels.noPhone}</p> : <p className="text-support text-muted">{labels.fallback}</p>}
         <Button variant="secondary" disabled={blocked} onClick={() => void copy(report.body, true)}>{labels.copyReport}</Button>
