@@ -68,6 +68,31 @@ class _Target:
     kind: Kind = "text"
 
 
+_SUBTOTAL_ALIASES = (
+    "subtotal", "sub total", "total before vat", "total excluding vat",
+    "total excl vat", "total excl. vat", "total without vat", "taxable amount",
+    "total taxable amount", "المجموع الفرعي", "الإجمالي قبل الضريبة",
+)
+_VAT_ALIASES = (
+    "vat total", "total vat", "vat amount", "total vat amount",
+    "value added tax", "vat", "vat 5%", "vat (5%)", "vat @ 5%",
+    "إجمالي الضريبة", "ضريبة القيمة المضافة",
+)
+_GRAND_ALIASES = (
+    "grand total", "total including vat", "total incl vat", "total incl. vat",
+    "total inclusive of vat", "total amount including vat", "total with vat",
+    "الإجمالي شامل الضريبة",
+)
+# VAT roles must be exact; an arbitrary numeric row or a generic 'Total' is not enough.
+_CURRENCY_SUFFIX = re.compile(r"\s*\((aed|د\.إ\.?)\)$", re.IGNORECASE)
+
+
+def _money_label(value: str) -> tuple[str, bool]:
+    label = _label(value)
+    match = _CURRENCY_SUFFIX.search(label)
+    return (label[:match.start()].strip(), True) if match else (label, False)
+
+
 def _targets(candidate: InvoiceExtraction) -> list[_Target]:
     result: list[_Target] = []
 
@@ -94,12 +119,11 @@ def _targets(candidate: InvoiceExtraction) -> list[_Target]:
         ("buyer trn", "customer trn", "buyer tax registration number", "الرقم الضريبي للمشتري"))
     if candidate.currency == "AED":
         add("subtotal_fils", candidate.subtotal_fils,
-            ("subtotal", "total before vat", "المجموع الفرعي"), "money")
+            _SUBTOTAL_ALIASES, "money")
         add("total_vat_fils", candidate.total_vat_fils,
-            ("vat total", "total vat", "vat amount", "إجمالي الضريبة"), "money")
+            _VAT_ALIASES, "money")
         add("grand_total_fils", candidate.grand_total_fils,
-            ("grand total", "total including vat", "total incl vat", "الإجمالي شامل الضريبة"),
-            "money")
+            _GRAND_ALIASES, "money")
     return result
 
 
@@ -173,6 +197,53 @@ def _explicit_aed(value: str) -> bool:
     ) and _money(value) is not None
 
 
+def _split_money_rows(
+    page: OCRPage, labels: set[str],
+) -> list[tuple[OCRPage, list[OCRWord], float, bool]]:
+    """Pair separately segmented label/amount only on a unique physical row."""
+    rows = _lines(page)
+    matches: list[tuple[OCRPage, list[OCRWord], float, bool]] = []
+    for label_row in rows:
+        label, currency = _money_label(_text(label_row))
+        if label not in labels:
+            continue
+        top = min(w.top for w in label_row)
+        bottom = max(w.top + w.height for w in label_row)
+        left = min(w.left for w in label_row)
+        right = max(w.left + w.width for w in label_row)
+        neighbors = []
+        for row in rows:
+            if row is label_row:
+                continue
+            row_top = min(w.top for w in row)
+            row_bottom = max(w.top + w.height for w in row)
+            overlap = min(bottom, row_bottom) - max(top, row_top)
+            if overlap >= 0.6 * min(bottom - top, row_bottom - row_top):
+                neighbors.append(row)
+        # An unresolved standalone label still counts as an occurrence. It must
+        # not disappear when another row happens to agree with the model.
+        unresolved: tuple[OCRPage, list[OCRWord], float, bool] = (
+            page, [], min(w.confidence for w in label_row), currency,
+        )
+        if len(neighbors) != 1:
+            matches.append(unresolved)
+            continue
+        amount = neighbors[0]
+        amount_left = min(w.left for w in amount)
+        amount_right = max(w.left + w.width for w in amount)
+        if not (right <= amount_left or amount_right <= left):
+            matches.append(unresolved)
+            continue
+        if _money(_text(amount)) is None:
+            matches.append(unresolved)
+            continue
+        # Same original canonical page, all words must pass the existing threshold.
+        matches.append((
+            page, amount, min(w.confidence for w in [*label_row, *amount]), currency,
+        ))
+    return matches
+
+
 def observe_fields(
     candidate: InvoiceExtraction, pages: tuple[OCRPage, ...], *, min_confidence: float,
 ) -> tuple[FieldObservation, ...]:
@@ -191,17 +262,36 @@ def observe_fields(
     # still count, including low-confidence and nonmatching values.
     lines = [
         (page, row) for page in pages for row in _lines(page)
-        if _label(_text(row)) not in _TABLE_HEADERS
+        if _header_groups(row) is None
     ]
     for target in _targets(candidate):
         labels = {_label(label) for label in target.labels}
-        occurrences: list[tuple[OCRPage, list[OCRWord], float]] = []
+        occurrences: list[tuple[OCRPage, list[OCRWord], float, bool]] = []
         for page, row in lines:
-            for split in range(1, len(row)):
-                for label_words, value_words in ((row[:split], row[split:]),
-                                                  (row[split:], row[:split])):
-                    if _label(_text(label_words)) in labels:
-                        occurrences.append((page, value_words, min(w.confidence for w in row)))
+            # A complete money label without its value belongs exclusively to
+            # the split-row matcher, not to the inline prefix/suffix matcher.
+            if target.kind == "money" and _money_label(_text(row))[0] in labels:
+                continue
+            # Longest exact label on each side wins (e.g. VAT total, VAT (AED)).
+            # A distinct matching row still makes the field ambiguous.
+            for reverse in (False, True):
+                for size in range(len(row) - 1, 0, -1):
+                    label_words, value_words = (
+                        (row[-size:], row[:-size]) if reverse else (row[:size], row[size:])
+                    )
+                    raw_label = _text(label_words)
+                    label, currency_in_label = (
+                        _money_label(raw_label) if target.kind == "money"
+                        else (_label(raw_label), False)
+                    )
+                    if label in labels:
+                        occurrences.append((
+                            page, value_words, min(w.confidence for w in row), currency_in_label,
+                        ))
+                        break
+        if target.kind == "money":
+            for page in pages:
+                occurrences.extend(_split_money_rows(page, labels))
         if len(occurrences) > 1:
             result.append(FieldObservation(target.key, "ambiguous"))
             continue
@@ -210,7 +300,7 @@ def observe_fields(
             status: FieldStatus = "missing" if missing else "not_observed"
             result.append(FieldObservation(target.key, status))
             continue
-        page, words, confidence = occurrences[0]
+        page, words, confidence, currency_in_label = occurrences[0]
         text = _text(words)
         if confidence < min_confidence:
             result.append(FieldObservation(target.key, "low_confidence"))
@@ -222,7 +312,7 @@ def observe_fields(
         else:
             result.append(FieldObservation(
                 target.key, "corroborated", _box(target, page, words, confidence),
-                explicit_aed=target.kind == "money" and _explicit_aed(text),
+                explicit_aed=target.kind == "money" and (currency_in_label or _explicit_aed(text)),
             ))
     return tuple(result)
 
@@ -236,11 +326,36 @@ def align_fields(
     )
 
 
-_TABLE_HEADERS = {
-    "description quantity unit price taxable amount vat rate vat amount",
-    "description qty unit price taxable amount vat rate vat amount",
-}
-_SUBTOTAL_LABELS = {"subtotal", "total before vat", "المجموع الفرعي"}
+_HEADER_ROLES = (
+    ("description", "item description", "item", "product"),
+    ("quantity", "qty"),
+    ("unit price", "unit price excl vat", "unit price excl. vat"),
+    ("taxable amount", "net taxable amount", "amount excl vat", "amount excl. vat"),
+    ("vat rate", "vat %", "vat rate %"),
+    ("vat amount", "tax amount"),
+)
+
+
+def _header_groups(row: list[OCRWord]) -> list[list[OCRWord]] | None:
+    # Only explicit role vocabulary, in the expected order; no inferred numeric columns.
+    groups: list[list[OCRWord]] = []
+    start = 0
+    for role in _HEADER_ROLES:
+        if start == len(row):
+            break
+        matches = [
+            end for end in range(start + 1, min(len(row), start + 5) + 1)
+            if _label(_text(row[start:end])) in role
+        ]
+        if not matches:
+            return None
+        end = max(matches)
+        groups.append(row[start:end])
+        start = end
+    if start != len(row) or len(groups) not in (5, 6):
+        return None
+    return groups
+_SUBTOTAL_LABELS = set(_SUBTOTAL_ALIASES)
 _DECIMAL = re.compile(r"[0-9]{1,18}(?:\.[0-9]{1,12})?")
 
 
@@ -259,11 +374,9 @@ def _left_to_right(row: list[OCRWord]) -> bool:
 
 
 def _header_boundaries(header: list[OCRWord]) -> tuple[float, ...] | None:
-    # Exact six-column header groups: description, quantity, unit price,
-    # taxable amount, VAT rate, VAT amount. No inferred column ordering.
-    if len(header) != 10:
+    groups = _header_groups(header)
+    if groups is None:
         return None
-    groups = [header[:1], header[1:2], header[2:4], header[4:6], header[6:8], header[8:]]
     centers = [
         (group[0].left + group[-1].left + group[-1].width) / 2
         for group in groups
@@ -274,13 +387,14 @@ def _header_boundaries(header: list[OCRWord]) -> tuple[float, ...] | None:
 
 
 def _cells_match_columns(row: list[OCRWord], boundaries: tuple[float, ...]) -> bool:
-    if len(row) < 6:
+    numeric_columns = len(boundaries)
+    if len(row) <= numeric_columns:
         return False
     # Require the entire description and each numeric word's center to be in
     # its corresponding independently labelled column. No fuzzy cell repair.
-    if row[-6].left + row[-6].width > boundaries[0]:
+    if row[-numeric_columns - 1].left + row[-numeric_columns - 1].width > boundaries[0]:
         return False
-    for index, word in enumerate(row[-5:]):
+    for index, word in enumerate(row[-numeric_columns:]):
         center = word.left + word.width / 2
         if center < boundaries[index]:
             return False
@@ -303,7 +417,7 @@ def observe_line_table(
         return TableObservation("unsupported")
     headers: list[tuple[OCRPage, list[OCRWord]]] = []
     for page in pages:
-        headers.extend((page, row) for row in _lines(page) if _label(_text(row)) in _TABLE_HEADERS)
+        headers.extend((page, row) for row in _lines(page) if _header_groups(row) is not None)
     if len(headers) != 1:
         return TableObservation("unsupported")
     page, header = headers[0]
@@ -318,7 +432,8 @@ def observe_line_table(
     for offset, row in enumerate(rows, 1):
         if row[0].line != start + offset:
             return TableObservation("unsupported")
-        if any(_label(_text(row[:i])) in _SUBTOTAL_LABELS for i in range(1, len(row))):
+        if any(_money_label(_text(row[:i]))[0] in _SUBTOTAL_LABELS
+               for i in range(1, len(row))):
             boundary = True
             break
         data.append(row)
@@ -331,12 +446,17 @@ def observe_line_table(
         return TableObservation("low_confidence")
     if len(data) != len(candidate.line_items):
         return TableObservation("conflict", can_reread=True)
+    numeric_columns = len(boundaries)
     for row, item in zip(data, candidate.line_items, strict=True):
-        if len(row) < 6:
+        if len(row) <= numeric_columns:
             return TableObservation("unsupported")
-        description = _normalize(_text(row[:-5])).casefold()
-        quantity, price, taxable, rate, vat = (word.text for word in row[-5:])
-        money = (_money(price), _money(taxable), _money(vat))
+        description = _normalize(_text(row[:-numeric_columns])).casefold()
+        values = [word.text for word in row[-numeric_columns:]]
+        quantity, price, taxable, rate = values[:4]
+        money = (_money(price), _money(taxable))
+        printed_vat = _money(values[4]) if numeric_columns == 5 else None
+        if numeric_columns == 5 and (printed_vat is None or printed_vat < 0):
+            return TableObservation("unsupported")
         numbers = (_decimal_value(quantity), _decimal_value(rate, percent=True))
         if any(value is None or value < 0 for value in (*money, *numbers)):
             return TableObservation("unsupported")
@@ -344,7 +464,8 @@ def observe_line_table(
             not item.description or description != _normalize(item.description).casefold()
             or item.quantity is None or numbers[0] != Decimal(str(item.quantity))
             or item.vat_rate is None or numbers[1] != Decimal(str(item.vat_rate))
-            or money != (item.unit_price_fils, item.taxable_amount_fils, item.vat_amount_fils)
+            or money != (item.unit_price_fils, item.taxable_amount_fils)
+            or printed_vat != item.vat_amount_fils
         ):
             return TableObservation("conflict", can_reread=True)
     return TableObservation("corroborated")

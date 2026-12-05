@@ -19,7 +19,7 @@ from app.services.field_alignment import (
 )
 from app.services.vision_ocr import read_invoice
 
-RELIABILITY_POLICY_VERSION = "r2-source-gate-v1"
+RELIABILITY_POLICY_VERSION = "r2-source-gate-v2-field-evidence"
 _TOTAL_FIELDS = ("subtotal_fils", "total_vat_fils", "grand_total_fils")
 RetryOutcome = Literal[
     "not_needed_or_unsupported", "budget_exhausted", "completed", "failed",
@@ -60,6 +60,8 @@ class ReliabilityAssessment:
     retry_fields: tuple[str, ...]
     can_reread: bool
     policy_version: str = RELIABILITY_POLICY_VERSION
+    # Separate comparison permissions; full readiness is intentionally unchanged.
+    r2_verified_fields: tuple[str, ...] = ()
 
 
 def assess_reliability(
@@ -103,9 +105,37 @@ def assess_reliability(
     if candidate.extraction_warnings:
         issue("extraction_warnings", "unresolved_model_warning")
 
+    # Individual comparisons need a complete corroborated line table and the target
+    # amount, with explicit currency evidence on that amount or on the confirmed grand
+    # total on the same canonical page. Never infer a VAT rate or source absence.
+    verified: list[str] = []
+    if (
+        candidate.currency == "AED" and table.status == "corroborated"
+        and not candidate.extraction_warnings
+        and not any(item.reason == "negative_amount_requires_review" for item in issues)
+    ):
+        grand = by_key["grand_total_fils"]
+        for key in _TOTAL_FIELDS:
+            observation = by_key[key]
+            if observation.status != "corroborated" or observation.box is None:
+                continue
+            # A conflicting subtotal/VAT makes the compound grand-total claim
+            # unsafe; a separately corroborated VAT comparison remains independent.
+            if key == "grand_total_fils" and any(
+                by_key[k].status in ("conflict", "ambiguous", "low_confidence")
+                for k in ("subtotal_fils", "total_vat_fils")
+            ):
+                continue
+            if observation.explicit_aed or (
+                grand.status == "corroborated" and grand.explicit_aed
+                and grand.box is not None and grand.box.page == observation.box.page
+            ):
+                verified.append(key)
+
     # A matched amount is not a business finding. No confirmed-absence semantics.
     return ReliabilityAssessment(
         r2_ready=not issues,
+        r2_verified_fields=tuple(verified),
         fields=fields,
         table=table,
         boxes=tuple(item.box for item in fields if item.box is not None),
@@ -130,7 +160,7 @@ class ReliableExtractionResult:
 
 def _expired(assessment: ReliabilityAssessment) -> ReliabilityAssessment:
     return replace(
-        assessment, r2_ready=False, can_reread=False,
+        assessment, r2_ready=False, can_reread=False, r2_verified_fields=(),
         issues=(*assessment.issues, ReliabilityIssue("stage", "deadline_exhausted")),
     )
 

@@ -93,6 +93,7 @@ function finding(v: unknown, pages?: InvoicePage[]): Finding {
   });
   return {
     id, rule_id: string(o.rule_id), severity: oneOf(o.severity, ["HIGH", "MEDIUM"]),
+    ...(o.partial_verified === true ? { partial_verified: true } : {}),
     status: oneOf(o.status, ["OPEN", "ACCEPTED"]), field_key, message: string(o.message), boxes,
     ...(evidence === undefined ? {} : { evidence }),
     ...(typeof o.source_ref === "string" ? { source_ref: o.source_ref } : {}),
@@ -115,6 +116,8 @@ export function decodeInvoice(v: unknown): InvoiceDetail {
   const s = o.saqr == null ? null : object(o.saqr);
   return {
     id, status: status(o.status), extraction: o.extraction === null ? null : object(o.extraction), findings,
+    ...(o.reliability_issues === undefined ? {} : { reliability_issues: array(o.reliability_issues, item => { const issue = object(item); return { field_key: nonblank(issue.field_key), reason: nonblank(issue.reason) }; }) }),
+    ...(o.processing_error === undefined ? {} : { processing_error: nullable(o.processing_error) }),
     ...(batchId === undefined ? {} : { batch_id: batchId }),
     ...(o.invoice_number === undefined ? {} : { invoice_number: nullable(o.invoice_number) }),
     ...(pages === undefined ? {} : { pages }),

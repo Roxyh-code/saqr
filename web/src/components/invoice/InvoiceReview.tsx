@@ -18,6 +18,7 @@ import { getBrowserApi } from "@/lib/api";
 import { invoiceQuery, isTerminal } from "@/lib/api/queries";
 import type { Finding, InvoiceDetail } from "@/lib/api/contracts";
 import { findingPage } from "@/lib/invoice-review";
+import { spokenFinding } from "@/lib/saqr-speech";
 import { ApiError } from "@/lib/api/http";
 import { formatMoney } from "@/lib/format-money";
 
@@ -83,6 +84,7 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
   const line = verifiedSaqrLine(invoice);
   const manual = invoice.status === "NEEDS_MANUAL_REVIEW";
   const failed = invoice.status === "FAILED";
+  const findings = ready ? invoice.findings : manual ? invoice.findings.filter(f => f.partial_verified === true) : [];
   const title = manual ? "Needs review" : failed ? "Processing failed" : ready ? "Invoice detail" : "Checking invoice";
   return (
     <section className="grid min-w-0 content-start gap-5" aria-labelledby="invoice-title">
@@ -93,14 +95,20 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
         {failed && <p className="text-support text-muted">This invoice could not be processed. Return to the batch for available recovery actions.</p>}
         {!isTerminal(invoice.status) && <p role="status" className="text-support text-muted">Checking in progress. Results will update when available.</p>}
       </div>
+      {line && <SaqrCallout key={invoice.id + ":" + line} mood={invoiceMood(invoice)} line={line} onSpeak={() => {
+        const target = spokenFinding(invoice, line);
+        if (target) { setPageIndex(target.page); setSelected(target.id); }
+      }}/>}
       <div ref={viewer} className="min-w-0">
         <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
       </div>
-      {manual && <ReviewFields invoice={invoice} />}
-      {line && <SaqrCallout mood={invoiceMood(invoice)} line={line} />}
+      {(manual || (ready && invoice.extraction)) && <ReviewFields invoice={invoice} />}
+      {manual && !!invoice.reliability_issues?.length && <Card className="grid gap-2"><h2 className="text-title font-extrabold">Why review is needed</h2>{invoice.reliability_issues.map((issue, index) => <p key={index} className="break-words text-support text-muted">{issue.field_key.replaceAll("_", " ")}: {issue.reason.replaceAll("_", " ")}</p>)}</Card>}
+      {failed && invoice.processing_error && <Card><p className="break-words text-support text-muted">Processing error: {invoice.processing_error}</p></Card>}
       <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
         <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
-        {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {
+        {manual && findings.length > 0 && <p className="text-support text-muted">Confirmed arithmetic discrepancies; other checks still need review.</p>}
+        {findings.length ? findings.map((finding, index) => {
           const target = findingPage(finding);
           const canLocate = target !== null && !!invoice.pages?.some(page => page.page_index === target) && finding.field_key !== null;
           return <FindingCard key={finding.id} finding={finding} index={index} canLocate={canLocate} locate={() => {

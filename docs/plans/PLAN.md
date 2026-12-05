@@ -2,6 +2,10 @@
 
 Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `5d53d25` (client setup #44 merged in fork): CI and CodeQL passed for that commit; browser/physical-device and live API acceptance remain open. Fork and upstream may differ; check both before integration. Business backend remains scaffolded at the inspected baseline. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
 
+### Demo vertical slice — Dec 5 reprioritization
+
+Deliver first: synthetic invoice or verified live input → actual/fixture-labelled finding → canonical field highlight → audible verified Saqr explanation → client report preview → explicit WhatsApp handoff to a team-controlled test destination. Rehearse on actual demo hardware and deploy. Never misrepresent mock fixtures as live OCR. Public demos must not expose real invoice data or send automatically. Keep narrow golden-case regression, authorization and safe live integration, basic responsive QA and reliable deployment; do not sacrifice correctness or privacy. Defer full upload chunking (use small bounded files for demo), CSV export, full trace/override UI, new artwork polish, external TTS provider, detailed lip sync, distributed progress tracking and broad evaluation/performance dashboards. Real production completeness remains tracked; no deletion of working functionality. Coordinate safe test-only WhatsApp handoff after report module #16; real export gate stays closed until backend authorization/provenance/verified generation are confirmed.
+
 ## Tracking convention
 
 Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agentic-workflow.md). The historical phase checklists below retain stable IDs and merged evidence; the active work-package index links detailed plans and PRs. A missing task-plan link means not yet planned, not implemented. Status vocabulary: Pending, Planning, In Progress, Validating, In Review, Merged, Blocked. Reconcile actual PR/check state on resume and after merge; never mark a feature complete from a design-only PR.
@@ -97,8 +101,8 @@ Roxy owns B.01–B.04 AI implementation; Ibrahim owns persisted state/job lifecy
 - [x] I.01 PostgreSQL foundation, Psycopg dependency/lockfile, settings-driven SQLAlchemy sessions and Alembic (P0; merged PR #12).
 - [x] I.02 SQLAlchemy data models, JSONB/enums, relationships, database constraints and migrations (P0; merged PR #12).
 - [x] I.03 Upload validation, private file storage, canonical invoice pages and atomic 20-invoice batch cap (P0; upstream PR #13 merged; live frontend integration pending).
-- [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0).
-- [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0).
+- [ ] I.04 Supplier normalization, integer-fils arithmetic, deterministic R1–R4 rules and VAT-at-risk aggregation (P0; implementation integrated into stacked I.05 PR #18; combined tests and PostgreSQL migration checks passed; legal approval and final PR merge remain open).
+- [ ] I.05 Processing attempts, retry/recovery, concurrency safeguards and idempotent eight-invoice demo seed (P0; implementation and PR-review fixes are on `feat/i05-processing-recovery-demo`; final-head CI and review verification pending).
 - [ ] I.06 API/DTO/error contracts, report events, frontend integration and end-to-end backend validation (P0).
 
 See the I.01–I.06 task plans below for sequencing, dependencies and acceptance criteria. Do not use the older task boundaries from the historical phase checklist.
@@ -179,8 +183,9 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 7.03 Four Base Moods & Transitions (P0)
 - [x] 7.04 Wave, Blink & Celebrate Animations (P0)
 - [x] 7.05 Verified Explanation & Speech Bubble (P0)
-- [ ] 7.06 ElevenLabs Voice Integration (P1)
-- [ ] 7.07 Talking Animation & Audio Sync (P1)
+- [ ] 7.06 Verified voice playback — device-local speech synthesis first (P0 demo; ElevenLabs deferred)
+- [ ] 7.07 Talking Animation & Audio Sync (P0 demo; event-driven mouth animation, phoneme sync deferred)
+  - [Work package](tasks/7.06-7.07-demo-voice.md)
 
 ### Phase 8 — Client Report
 - [ ] 8.01 Client Report Screen (P0)
@@ -225,8 +230,8 @@ The normative backend contract is [26 — Backend execution contract](../26-back
 | I.01 PostgreSQL foundation, sessions and Alembic | Ibrahim | P0 | Merged | — | [Task plan](tasks/I.01-postgresql-foundation.md) |
 | I.02 PostgreSQL models, JSONB, enums and constraints | Ibrahim | P0 | Merged | I.01 | [Task plan](tasks/I.02-postgresql-data-model.md) |
 | I.03 Upload validation, private storage and page metadata | Ibrahim | P0 | Merged | I.01–I.02 | [Task plan](tasks/I.03-upload-and-page-contract.md) |
-| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
-| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
+| I.04 Supplier normalization, R1–R4, arithmetic and risk | Ibrahim | P0 | Implemented; integrated into PR #18; legal review pending | I.02 | [Task plan](tasks/I.04-deterministic-vat-rules.md) |
+| I.05 Processing attempts, recovery and idempotent demo batch | Ibrahim | P0 | Implemented on PR #18; review fixes and final CI validation pending | I.01–I.04 | [Task plan](tasks/I.05-processing-recovery-and-demo.md) |
 | I.06 API/error/report contracts and integration | Ibrahim | P0 | Pending | I.02–I.05 + frontend DTO review | [Task plan](tasks/I.06-api-report-contract-and-integration.md) |
 
 Execution order: complete I.01 first; I.02 follows it. I.03 and I.04 may proceed in parallel after I.02 because I.04 rule functions are pure, but R3 integration consumes the I.02 CheckRecord model. I.05 integrates I.01–I.04. I.06 integrates the resulting backend contracts with the frontend DTO owner. A task plan being present does not mean implementation has started or passed validation. No implementation starts before the matching plan and cross-owner DTO/evidence dependencies are reviewed.
