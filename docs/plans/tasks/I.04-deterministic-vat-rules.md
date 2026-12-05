@@ -1,6 +1,6 @@
 # I.04 — Deterministic normalization, arithmetic and VAT rules
 
-**Owner:** Ibrahim · P0 · **Status:** Validating (local worktree; uncommitted) · **Dependencies:** I.02
+**Owner:** Ibrahim · P0 · **Status:** Implemented and committed on the I.04 base; full-suite, PostgreSQL, PR/CI and legal gates remain open · **Dependencies:** I.02
 **Read:** 26 Backend contract, 04 VAT rules, 05 Trust.
 
 Implement one shared supplier normalizer: TRN-first, conservative Arabic/English fallback, preserve legal suffixes, unknown identity never matches. R3 consumes persisted CheckRecord presence through a pure function. R4 searches same-client invoices across batches, excludes self/replays, records scored candidates. R2 uses integer fils, per-line ROUND_HALF_UP, one-fils provisional tolerance and preserves source values. Risk uses extracted input VAT; null remains unknown and increments the unquantified count. Every finding persists ruleset version/source.
@@ -18,14 +18,14 @@ Validation: normalizer/arithmetic/rule/risk tests, synthetic gold fixtures, Ruff
 - Added one extraction-to-rule-facts projection. It maps names/TRNs, invoice identity/date, lines and all extracted totals; quantity and VAT-rate floats pass through `Decimal(str(value))`; nulls remain null. It requires the service to supply persisted CheckRecord document kinds, so R3 does not infer attachment state.
 - Arithmetic rejects malformed/negative money and non-finite numeric inputs. Normalization covers Arabic combining marks and final Alef Maqsura before punctuation. The ruleset parser validates provisional status, rounding/tolerance, inclusive R3 configuration, duplicate scope/weights/threshold and severity values, then freezes nested maps.
 - R4 remains a pure same-client candidate scorer. The subject must explicitly set `extraction_complete=True`; omitted/false completeness returns `NOT_EVALUABLE`. Retained candidates are eligible only with explicit true completeness. The function still excludes same-resource replays while retaining same-batch sibling and cross-batch resources.
-- Risk continues to use extracted input VAT, with null counted as unquantified. `compute_vat_at_risk` expects one `RiskInvoice` per invoice identity, with all that invoice's findings grouped in its `findings` tuple; the future I.06 caller must group by invoice identity first.
+- Risk continues to use extracted input VAT, with null counted as unquantified. `compute_vat_at_risk` expects one `RiskInvoice` per invoice identity, with all that invoice's findings grouped in its `findings` tuple; I.05 now performs that grouping when it recomputes batch totals. I.06 still needs to expose those persisted totals in the batch DTO.
 - Persistence inspection confirmed `uq_invoice_findings_rule_field` is `(invoice_id, rule_id, field_key)`. The three R2 field keys therefore persist independently; `message_template_id` is text and accepts the stable `r2.*` IDs. No model or migration change was required.
 
-## I.05 caller contract
+## I.05 caller integration
 
-The future I.05 service must call `read_reliably(...)`, project the final candidate using `project_rule_facts(..., check_record_document_kinds=<document_kind values read from persisted CheckRecord rows>)`, then call `evaluate_invoice(..., r2_readiness=reliable_result.assessment)`. It must pass the final assessment, not the first assessment or a fabricated Boolean. When `assessment.r2_ready` is false, R2 is `NOT_EVALUABLE`; no R2 finding is created, while the other rules run on the facts available to them. Apply field-specific source evidence before using R1/R3/R4 inputs: null/unreadable/blank is not confirmed source absence; R1 extraction-gap findings request source verification, R3 needs a trusted grand total, and R4 needs normalized identity plus explicit complete-extraction status for the subject and retained candidates. R4's retained pool must include completed, non-deleted invoices for the same client across retained batches, including distinct resources in the current batch. The future I.06 risk caller must group findings by invoice identity and construct exactly one `RiskInvoice` per invoice.
+Implemented on `feat/i05-processing-recovery-demo`: the worker calls `read_reliably(...)`, reads persisted `CheckRecord.document_kind` values, projects the **final** candidate with `project_rule_facts(...)`, loads completed non-deleted invoices across all batches for the same client, and passes the final `reliable_result.assessment` to `evaluate_invoice(...)`. When `assessment.r2_ready` is false, R2 remains `NOT_EVALUABLE` while R1/R3/R4 still run against their available evidence. Subject and retained-candidate R4 completeness is explicit and stored with the extraction metadata. Each invoice's findings are grouped into one `RiskInvoice` for batch risk recomputation.
 
-Extraction reliability remains separate from arithmetic validity and invoice lifecycle state. I.05 processing/manual-review transitions and I.06 API/frontend wiring remain pending.
+Extraction reliability remains separate from arithmetic validity and invoice lifecycle state. Invoice and batch processing transitions, retry and stale-attempt handling are implemented in I.05. I.06 API/DTO/frontend exposure of `risk_level`, `vat_at_risk` and findings remains pending.
 
 ## Validation evidence
 
@@ -42,5 +42,5 @@ Extraction reliability remains separate from arithmetic validity and invoice lif
 ## Remaining gates
 
 - R1–R4 values, severity and source reference remain provisional engineering fixtures, not approved FTA policy. Legal/product review is still required.
-- I.05 must wire the typed readiness and CheckRecord projection inputs into its orchestration; no extraction-to-rules production caller exists yet.
+- I.05 orchestration now wires the typed readiness and persisted CheckRecord inputs into the rules caller. I.06 API/DTO/frontend exposure, full-suite/PostgreSQL validation, independent review and PR/CI evidence remain outstanding.
 - Full API pytest, PostgreSQL integration tests, independent review and PR/CI evidence remain outstanding. No commit, push, merge or PR was made under the task's Git restrictions.

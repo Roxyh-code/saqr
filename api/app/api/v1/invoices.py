@@ -5,18 +5,32 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
-from app.core.errors import INTERNAL_ERROR, RESOURCE_NOT_FOUND, ApiError
+from app.core.errors import (
+    INTERNAL_ERROR,
+    INVOICE_NOT_RETRYABLE,
+    RESOURCE_NOT_FOUND,
+    ApiError,
+)
 from app.db.session import get_session
-from app.models.invoice import CheckRecord, Invoice, InvoicePage
+from app.models.batch import Batch
+from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+from app.models.invoice import CheckRecord, Invoice, InvoicePage, ProcessingAttempt
+from app.schemas.processing import InvoiceRetryReceipt
 from app.schemas.uploads import CheckRecordReceipt
 from app.services.private_storage import PrivateFileStorage
+from app.services.processing import (
+    is_retryable_error,
+    process_invoice_attempt,
+    queue_invoice_attempt,
+    recover_stale_attempts,
+)
 from app.services.upload_files import PreparedCheckRecordUpload, prepare_check_record_upload
 
 router = APIRouter(tags=["invoices"])
@@ -132,3 +146,62 @@ async def upload_check_record(
         if prepared is not None:
             storage.remove_stage(prepared.staged_path)
         await file.close()
+
+
+@router.post(
+    "/{invoice_id}/retry",
+    response_model=InvoiceRetryReceipt,
+    status_code=202,
+)
+def retry_invoice(
+    invoice_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_session)],
+    background_tasks: BackgroundTasks,
+) -> InvoiceRetryReceipt:
+    """Retry only a technically FAILED invoice, retaining its identity and page resources."""
+    recover_stale_attempts(invoice_id=invoice_id)
+    with session.begin():
+        invoice = session.scalar(
+            select(Invoice).where(Invoice.id == invoice_id).with_for_update()
+        )
+        if invoice is None or invoice.deleted_at is not None:
+            raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice was not found.", 404)
+        if invoice.status is not InvoiceStatus.FAILED or invoice.current_attempt_id is None:
+            raise ApiError(
+                INVOICE_NOT_RETRYABLE,
+                "Only a failed invoice with a retryable processing error can be retried.",
+                409,
+            )
+        previous = session.scalar(
+            select(ProcessingAttempt)
+            .where(ProcessingAttempt.id == invoice.current_attempt_id)
+            .with_for_update()
+        )
+        if (
+            previous is None
+            or previous.invoice_id != invoice.id
+            or previous.status is not ProcessingAttemptStatus.FAILED
+            or not is_retryable_error(previous.error_code)
+        ):
+            raise ApiError(
+                INVOICE_NOT_RETRYABLE,
+                "The previous processing attempt is not eligible for retry.",
+                409,
+            )
+        previous.status = ProcessingAttemptStatus.SUPERSEDED
+        attempt = queue_invoice_attempt(session, invoice, retry_of=previous)
+        batch = session.scalar(
+            select(Batch).where(Batch.id == invoice.batch_id).with_for_update()
+        )
+        if batch is not None:
+            batch.status = BatchStatus.PROCESSING
+            batch.completed_at = None
+        receipt = InvoiceRetryReceipt(
+            id=invoice.id,
+            status=invoice.status,
+            attempt_id=attempt.id,
+            attempt_number=attempt.attempt_number,
+        )
+
+    background_tasks.add_task(process_invoice_attempt, invoice_id, attempt.id)
+    return receipt

@@ -785,3 +785,355 @@ def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
     assert payload["code"] == "UPLOAD_TOO_LARGE"
     assert payload["request_id"]
     assert response.headers["x-request-id"] == payload["request_id"]
+
+
+def test_stale_attempt_recovery_marks_only_current_attempt_retryable(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+    from app.services import processing
+
+    invoice = make_invoice(session, status=InvoiceStatus.EXTRACTING)
+    stale_at = datetime.now(UTC) - timedelta(minutes=5)
+    attempt = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.RUNNING,
+        started_at=stale_at,
+        heartbeat_at=stale_at,
+    )
+    session.add(attempt)
+    session.flush()
+    invoice.current_attempt_id = attempt.id
+    invoice.batch.status = BatchStatus.PROCESSING
+    session.commit()
+
+    maker = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+    monkeypatch.setattr(
+        processing,
+        "get_settings",
+        lambda: SimpleNamespace(processing_stale_after_seconds=60),
+    )
+
+    recovered = processing.recover_stale_attempts(
+        invoice_id=invoice.id, now=datetime.now(UTC)
+    )
+
+    session.expire_all()
+    assert recovered == 1
+    recovered_invoice = session.get(Invoice, invoice.id)
+    assert recovered_invoice is not None
+    assert recovered_invoice.status is InvoiceStatus.FAILED
+    stored_attempt = session.get(ProcessingAttempt, attempt.id)
+    assert stored_attempt is not None
+    assert stored_attempt.status is ProcessingAttemptStatus.FAILED
+    assert stored_attempt.error_code == "PROCESSING_STALE"
+    assert stored_attempt.finished_at is not None
+    assert processing.is_retryable_error(stored_attempt.error_code)
+    recovered_batch = session.get(Batch, invoice.batch_id)
+    assert recovered_batch is not None
+    assert recovered_batch.status is BatchStatus.FAILED
+
+
+def test_retry_queue_preserves_invoice_and_links_a_new_attempt(
+    session: Session,
+) -> None:
+    from app.models.enums import InvoiceStatus, ProcessingAttemptStatus
+    from app.services.processing import queue_invoice_attempt
+
+    invoice = make_invoice(session, status=InvoiceStatus.FAILED)
+    previous = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.SUPERSEDED,
+        error_code="PROCESSING_STALE",
+    )
+    session.add(previous)
+    session.flush()
+    invoice.current_attempt_id = previous.id
+
+    retry = queue_invoice_attempt(session, invoice, retry_of=previous)
+    session.flush()
+
+    assert retry.attempt_number == 2
+    assert retry.retry_of_id == previous.id
+    assert retry.status is ProcessingAttemptStatus.QUEUED
+    assert invoice.current_attempt_id == retry.id
+    assert invoice.status is InvoiceStatus.UPLOADED
+    assert session.scalars(select(Invoice)).all() == [invoice]
+
+
+def test_superseded_attempt_cannot_commit_late_provider_result(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typing import cast
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models.enums import InvoiceStatus, ProcessingAttemptStatus
+    from app.rules.ruleset import Ruleset
+    from app.services import processing
+    from app.services.extraction import ExtractionResult
+    from app.services.extraction_reliability import ReliabilityAssessment, RetryOutcome
+
+    invoice = make_invoice(session, status=InvoiceStatus.EXTRACTING)
+    old = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.SUPERSEDED,
+    )
+    session.add(old)
+    session.flush()
+    current = processing.queue_invoice_attempt(session, invoice)
+    session.commit()
+
+    maker = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+
+    accepted = processing._persist_success(
+        invoice_id=invoice.id,
+        attempt_id=old.id,
+        batch_id=invoice.batch_id,
+        extraction=cast(ExtractionResult, None),
+        assessment=cast(ReliabilityAssessment, None),
+        retry_outcome=cast(RetryOutcome, "not_needed_or_unsupported"),
+        ruleset=cast(Ruleset, None),
+        findings=[],
+        extraction_complete=True,
+    )
+
+    session.expire_all()
+    assert accepted is False
+    stored_invoice = session.get(Invoice, invoice.id)
+    assert stored_invoice is not None
+    assert stored_invoice.current_attempt_id == current.id
+    assert stored_invoice.extracted_data_json is None
+
+
+
+def test_retry_endpoint_reuses_invoice_and_links_next_attempt(
+    session: Session, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import sessionmaker
+
+    from app.core.config import get_settings
+    from app.db.session import get_session
+    from app.main import app
+    from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+    from app.services import processing
+
+    invoice = make_invoice(session, status=InvoiceStatus.FAILED)
+    previous = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.FAILED,
+        error_code="PROVIDER_TIMEOUT",
+    )
+    session.add(previous)
+    session.flush()
+    invoice.current_attempt_id = previous.id
+    invoice.batch.status = BatchStatus.FAILED
+    session.commit()
+    invoice_id = invoice.id
+    batch_id = invoice.batch_id
+
+    engine = session.get_bind()
+    maker = sessionmaker(bind=engine, expire_on_commit=False)
+    settings = get_settings()
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(processing, "get_settings", lambda: settings)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+
+    def override_session() -> Iterator[Session]:
+        with Session(engine) as request_session:
+            yield request_session
+
+    app.dependency_overrides[get_session] = override_session
+    try:
+        with TestClient(app) as http:
+            response = http.post(f"/api/v1/invoices/{invoice_id}/retry")
+        assert response.status_code == 202
+        payload = response.json()
+        assert payload["id"] == str(invoice_id)
+        assert payload["attempt_number"] == 2
+
+        session.expire_all()
+        stored_invoice = session.get(Invoice, invoice_id)
+        assert stored_invoice is not None
+        assert stored_invoice.batch_id == batch_id
+        assert str(stored_invoice.current_attempt_id) == payload["attempt_id"]
+        assert stored_invoice.status is InvoiceStatus.FAILED
+        attempts = list(
+            session.scalars(
+                select(ProcessingAttempt)
+                .where(ProcessingAttempt.invoice_id == invoice_id)
+                .order_by(ProcessingAttempt.attempt_number)
+            )
+        )
+        assert [item.status for item in attempts] == [
+            ProcessingAttemptStatus.SUPERSEDED,
+            ProcessingAttemptStatus.FAILED,
+        ]
+        assert attempts[1].retry_of_id == attempts[0].id
+        assert attempts[1].error_code == "SOURCE_FILE_UNAVAILABLE"
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+
+def test_demo_seed_runs_pipeline_once_and_replays_stable_invoice_ids(
+    session: Session, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import sessionmaker
+
+    from app.api.v1 import batches as batches_api
+    from app.core.config import get_settings
+    from app.db.session import get_session
+    from app.main import app
+    from app.models.enums import BatchStatus, ProcessingAttemptStatus
+    from app.services import processing
+
+    client_row = Client(display_name="Demo Client LLC")
+    batch = Batch(client=client_row)
+    session.add(batch)
+    session.commit()
+    batch_id = batch.id
+    engine = session.get_bind()
+    maker = sessionmaker(bind=engine, expire_on_commit=False)
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(
+        settings,
+        "ruleset_path",
+        str(Path(__file__).parents[1] / "app" / "rules" / "config.yaml"),
+    )
+    monkeypatch.setattr(processing, "get_settings", lambda: settings)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+    monkeypatch.setattr(batches_api, "get_settings", lambda: settings)
+
+    def override_session() -> Iterator[Session]:
+        with Session(engine) as request_session:
+            yield request_session
+
+    app.dependency_overrides[get_session] = override_session
+    try:
+        with TestClient(app) as http:
+            first = http.post(f"/api/v1/batches/{batch_id}/demo")
+            assert first.status_code == 202
+            first_payload = first.json()
+            assert first_payload["accepted"] == 8
+            assert first_payload["replayed"] is False
+            ids_before = {item["id"] for item in first_payload["invoices"]}
+
+            session.expire_all()
+            assert session.scalar(
+                select(func.count(Invoice.id)).where(Invoice.batch_id == batch_id)
+            ) == 8
+            assert session.scalar(
+                select(func.count(ProcessingAttempt.id)).join(
+                    Invoice, Invoice.id == ProcessingAttempt.invoice_id
+                ).where(Invoice.batch_id == batch_id)
+            ) == 8
+            attempts = list(session.scalars(
+                select(ProcessingAttempt).join(Invoice, Invoice.id == ProcessingAttempt.invoice_id)
+                .where(Invoice.batch_id == batch_id)
+            ))
+            assert all(item.status is ProcessingAttemptStatus.SUCCEEDED for item in attempts)
+            seeded_batch = session.get(Batch, batch_id)
+            assert seeded_batch is not None
+            assert seeded_batch.status is BatchStatus.COMPLETED_WITH_REVIEW
+            assert seeded_batch.vat_at_risk_fils == 145_500
+
+            replay = http.post(f"/api/v1/batches/{batch_id}/demo")
+            assert replay.status_code == 200
+            replay_payload = replay.json()
+            assert replay_payload["replayed"] is True
+            assert {item["id"] for item in replay_payload["invoices"]} == ids_before
+            session.expire_all()
+            assert session.scalar(
+                select(func.count(ProcessingAttempt.id)).join(
+                    Invoice, Invoice.id == ProcessingAttempt.invoice_id
+                ).where(Invoice.batch_id == batch_id)
+            ) == 8
+
+            nonempty_invoice = make_invoice(session)
+            nonempty_batch_id = nonempty_invoice.batch_id
+            session.commit()
+            conflict = http.post(f"/api/v1/batches/{nonempty_batch_id}/demo")
+            assert conflict.status_code == 409
+            assert conflict.json()["error"]["code"] == "DEMO_BATCH_NOT_EMPTY"
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+
+def test_stale_running_attempt_cannot_commit_even_before_recovery_sweep(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+    from typing import cast
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+    from app.rules.ruleset import Ruleset
+    from app.services import processing
+    from app.services.extraction import ExtractionResult
+    from app.services.extraction_reliability import ReliabilityAssessment, RetryOutcome
+
+    invoice = make_invoice(session, status=InvoiceStatus.CHECKING_RULES)
+    stale_at = datetime.now(UTC) - timedelta(minutes=5)
+    attempt = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.RUNNING,
+        started_at=stale_at,
+        heartbeat_at=stale_at,
+    )
+    session.add(attempt)
+    session.flush()
+    invoice.current_attempt_id = attempt.id
+    invoice.batch.status = BatchStatus.PROCESSING
+    session.commit()
+
+    maker = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+    monkeypatch.setattr(
+        processing,
+        "get_settings",
+        lambda: SimpleNamespace(processing_stale_after_seconds=60),
+    )
+
+    accepted = processing._persist_success(
+        invoice_id=invoice.id,
+        attempt_id=attempt.id,
+        batch_id=invoice.batch_id,
+        extraction=cast(ExtractionResult, None),
+        assessment=cast(ReliabilityAssessment, None),
+        retry_outcome=cast(RetryOutcome, "not_needed_or_unsupported"),
+        ruleset=cast(Ruleset, None),
+        findings=[],
+        extraction_complete=True,
+    )
+
+    session.expire_all()
+    assert accepted is False
+    stored_invoice = session.get(Invoice, invoice.id)
+    assert stored_invoice is not None
+    assert stored_invoice.status is InvoiceStatus.FAILED
+    assert stored_invoice.extracted_data_json is None
+    stored_attempt = session.get(ProcessingAttempt, attempt.id)
+    assert stored_attempt is not None
+    assert stored_attempt.status is ProcessingAttemptStatus.FAILED
+    assert stored_attempt.error_code == "PROCESSING_STALE"
+    stored_batch = session.get(Batch, invoice.batch_id)
+    assert stored_batch is not None
+    assert stored_batch.status is BatchStatus.FAILED
