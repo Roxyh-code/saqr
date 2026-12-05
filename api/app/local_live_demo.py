@@ -147,12 +147,18 @@ def current_success(row: Invoice, attempt: ProcessingAttempt | None) -> bool:
     )
 
 
+def projected_status(row: Invoice, success: bool) -> InvoiceStatus:
+    if row.status is InvoiceStatus.READY and not success:
+        return InvoiceStatus.NEEDS_MANUAL_REVIEW
+    return row.status
+
+
 def invoice_summary(row: Invoice, attempt: ProcessingAttempt | None) -> dict[str, object]:
     success = current_success(row, attempt)
     return {
         "id": str(row.id),
         "invoice_number": row.invoice_number if success else None,
-        "status": row.status,
+        "status": projected_status(row, success),
         "risk_level": row.risk_level if success and row.status is InvoiceStatus.READY else None,
         "input_vat_fils": row.input_vat_fils if success else None,
         "retryable": bool(
@@ -175,7 +181,7 @@ def get_batch(batch_id: UUID, session: DB) -> dict[str, object]:
             .order_by(Invoice.created_at, Invoice.id)
         ))
         summaries = [invoice_summary(row, current_attempt(session, row)) for row in rows]
-        states = [row.status for row in rows]
+        states = [InvoiceStatus(str(summary["status"])) for summary in summaries]
         # Reuse the server's risk function, masking superseded/non-READY results.
         rollup = compute_vat_at_risk(
             RiskInvoice(
@@ -264,7 +270,8 @@ def get_invoice(invoice_id: UUID, session: DB) -> dict[str, object]:
         ))
         issues = processing.get("reliability_issues", []) if isinstance(processing, dict) else []
         return {
-            "id": str(row.id), "batch_id": str(row.batch_id), "status": row.status,
+            "id": str(row.id), "batch_id": str(row.batch_id),
+            "status": projected_status(row, success),
             "invoice_number": row.invoice_number if success else None,
             "extraction": candidate if isinstance(candidate, dict) else None,
             "findings": [finding_payload(finding) for finding in findings],

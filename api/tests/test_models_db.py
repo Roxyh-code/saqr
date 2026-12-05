@@ -1286,3 +1286,90 @@ def test_client_processing_lock_serializes_r4_candidate_windows(session: Session
         second.result(timeout=5)
 
     assert second_locked.is_set()
+
+
+def test_local_live_bridge_upload_and_persisted_vat_finding(
+    session: Session, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Real upload/worker/DB/GET path, with deterministic test-only extraction/OCR."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.session import get_session
+    from app.integrations.llm_provider import LLMAdapter
+    from app.local_live_demo import app
+    from app.services import processing
+    from app.services.demo_fixtures import (
+        DemoExtractionTransport,
+        DemoOCRReader,
+        get_demo_fixtures,
+    )
+    from app.services.extraction import ExtractionService
+
+    settings = get_settings()
+    monkeypatch.setenv("SAQR_LOCAL_LIVE_DEMO", "1")
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(
+        settings, "ruleset_path",
+        str(Path(__file__).parents[1] / "app" / "rules" / "config.yaml"),
+    )
+    engine = session.get_bind()
+    maker = sessionmaker(bind=engine, expire_on_commit=False)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+
+    def adapters(*, is_demo: bool):
+        assert not is_demo  # exercise uploaded invoice path, not seed endpoint
+        return (
+            ExtractionService(LLMAdapter("test-fixture", "test", DemoExtractionTransport())),
+            DemoOCRReader(),
+        )
+
+    monkeypatch.setattr(processing, "_build_adapters", adapters)
+
+    def override_session() -> Iterator[Session]:
+        with Session(engine) as request_session:
+            yield request_session
+
+    app.dependency_overrides[get_session] = override_session
+    fixture = next(f for f in get_demo_fixtures() if f.fixture_id == "demo-004-vat-mismatch")
+    try:
+        with TestClient(
+            app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000)
+        ) as http:
+            assert http.get("/api/v1/health").status_code == 200
+            blocked = http.get("/api/v1/clients", headers={"Origin": "https://example.invalid"})
+            assert blocked.status_code == 403
+            created = http.post("/api/v1/clients", json={"display_name": "Synthetic test"})
+            assert created.status_code == 201
+            client_id = created.json()["id"]
+            batch = http.post("/api/v1/batches", json={"client_id": client_id})
+            assert batch.status_code == 201
+            batch_id = batch.json()["id"]
+            uploaded = http.post(
+                f"/api/v1/batches/{batch_id}/invoices",
+                files={"files": (fixture.filename, fixture.png_bytes, "image/png")},
+            )
+            assert uploaded.status_code == 202
+            invoice_id = uploaded.json()["invoices"][0]["id"]
+            summary = http.get(f"/api/v1/batches/{batch_id}")
+            assert summary.status_code == 200
+            assert summary.json()["progress"]["ready"] == 1
+            assert summary.json()["invoices"][0]["risk_level"] in ("HIGH", "MEDIUM")
+            detail = http.get(f"/api/v1/invoices/{invoice_id}")
+            assert detail.status_code == 200
+            payload = detail.json()
+            assert payload["status"] == "READY"
+            assert payload["extraction"]["total_vat_fils"] == fixture.extraction.total_vat_fils
+            vat = next(
+                item for item in payload["findings"]
+                if item["rule_id"] == "R2_VAT_ARITHMETIC"
+                and item["field_key"] == "total_vat_fils"
+            )
+            assert vat["boxes"]
+            assert payload["saqr"]["line"] == vat["message"]
+            assert payload["saqr"]["line_verified"] is True
+            assert http.get(f"/api/v1/invoices/{invoice_id}/pages/0").status_code == 200
+            assert http.get(f"/api/v1/batches/{batch_id}/report?language=en").status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_session, None)
