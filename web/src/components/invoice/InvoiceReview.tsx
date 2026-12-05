@@ -18,6 +18,7 @@ import { getBrowserApi } from "@/lib/api";
 import { invoiceQuery, isTerminal } from "@/lib/api/queries";
 import type { Finding, InvoiceDetail } from "@/lib/api/contracts";
 import { findingPage } from "@/lib/invoice-review";
+import { spokenFinding } from "@/lib/saqr-speech";
 import { ApiError } from "@/lib/api/http";
 import { formatMoney } from "@/lib/format-money";
 
@@ -93,11 +94,14 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
         {failed && <p className="text-support text-muted">This invoice could not be processed. Return to the batch for available recovery actions.</p>}
         {!isTerminal(invoice.status) && <p role="status" className="text-support text-muted">Checking in progress. Results will update when available.</p>}
       </div>
+      {line && <SaqrCallout key={invoice.id + ":" + line} mood={invoiceMood(invoice)} line={line} onSpeak={() => {
+        const target = spokenFinding(invoice, line);
+        if (target) { setPageIndex(target.page); setSelected(target.id); }
+      }}/>}
       <div ref={viewer} className="min-w-0">
         <CanonicalPageViewer invoice={invoice} pageIndex={effectivePage} selectedFinding={selected} onPage={index => { setPageIndex(index); setSelected(null); }} />
       </div>
       {manual && <ReviewFields invoice={invoice} />}
-      {line && <SaqrCallout mood={invoiceMood(invoice)} line={line} />}
       <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
         <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
         {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {

@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+test("verified Saqr speech requires a tap, highlights the matching field, preserves mood and stops on exit", async ({ page }) => {
+  await page.addInitScript(() => {
+    type FakeUtterance = { text: string; onstart?: (() => void) | null; onend?: (() => void) | null; onerror?: (() => void) | null };
+    let current: FakeUtterance | undefined;
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: class {
+      text: string;
+      constructor(text: string) { this.text = text; }
+    } });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => [{ lang: "en-US", localService: true, default: true }],
+      speak: (utterance: FakeUtterance) => {
+        current = utterance; document.documentElement.dataset.spoken = utterance.text;
+        utterance.onstart?.();
+      },
+      cancel: () => { current = undefined; document.documentElement.dataset.speechStopped = "yes"; },
+    } });
+    window.addEventListener("saqr-test-speech-end", () => { current?.onend?.(); current = undefined; });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try demo batch" }).click();
+  await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
+  await page.getByRole("link", { name: "Open DEMO-003" }).click();
+  await expect(page.getByRole("button", { name: "Listen to Saqr" })).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-spoken", /.+/);
+  await page.getByRole("button", { name: "Listen to Saqr" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-spoken", "Recorded VAT differs from the calculated amount.");
+  await expect(page.locator("[data-saqr-art][data-speaking=true]:visible")).toHaveAttribute("data-mood", "suspicious");
+  await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-canonical-page='1']:visible [data-field-overlay]")).toHaveClass(/ring-2/);
+  await page.evaluate(() => window.dispatchEvent(new Event("saqr-test-speech-end")));
+  await expect(page.getByRole("button", { name: "Listen to Saqr" })).toBeVisible();
+  await expect(page.locator("[data-saqr-art][data-speaking=true]:visible")).toHaveCount(0);
+  await page.getByRole("button", { name: "Listen to Saqr" }).click();
+  await page.getByRole("button", { name: "Stop Saqr" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-speech-stopped", "yes");
+  await page.evaluate(() => delete document.documentElement.dataset.speechStopped);
+  await page.getByRole("button", { name: "Listen to Saqr" }).click();
+  await page.getByRole("link", { name: "Back to batch", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-speech-stopped", "yes");
+  await page.getByRole("link", { name: "Open DEMO-006" }).click();
+  await expect(page.getByRole("heading", { name: "Needs review" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Listen to Saqr" })).toHaveCount(0);
+});
+
+test("missing local voice preserves transcript and does not invent speech", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => [] } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try demo batch" }).click();
+  await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
+  await page.getByRole("link", { name: "Open DEMO-003" }).click();
+  await page.getByRole("button", { name: "Listen to Saqr" }).click();
+  await expect(page.getByText("Voice unavailable on this device. Try again or read the explanation.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Listen to Saqr" })).toBeVisible();
+});
