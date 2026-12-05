@@ -25,6 +25,7 @@ from app.integrations.llm_provider import LLMAdapter, LLMError, VisionPage
 from app.integrations.ocr_tesseract import OCRReader, TesseractOCR
 from app.integrations.openai_responses import OpenAIResponsesTransport
 from app.models.batch import Batch
+from app.models.client import Client
 from app.models.enums import (
     BatchStatus,
     FindingStatus,
@@ -37,7 +38,7 @@ from app.models.invoice import CheckRecord, Invoice, InvoicePage, ProcessingAtte
 from app.rules.duplicate import InvoiceIdentity
 from app.rules.engine import collect_findings, evaluate_invoice
 from app.rules.ruleset import Ruleset, load_ruleset
-from app.rules.types import FindingCandidate
+from app.rules.types import FindingCandidate, InvoiceFacts
 from app.schemas.extraction import InvoiceExtraction
 from app.services.canonical_pages import PageLimits
 from app.services.demo_fixtures import (
@@ -126,6 +127,27 @@ def queue_invoice_attempt(
     session.flush()
     invoice.current_attempt_id = attempt.id
     invoice.status = InvoiceStatus.UPLOADED
+    return attempt
+
+
+def queue_invoice_reprocessing(session: Session, invoice: Invoice) -> ProcessingAttempt:
+    """Supersede the current result and queue a fresh pass after new supporting evidence."""
+    previous: ProcessingAttempt | None = None
+    if invoice.current_attempt_id is not None:
+        previous = session.scalar(
+            select(ProcessingAttempt)
+            .where(ProcessingAttempt.id == invoice.current_attempt_id)
+            .with_for_update()
+        )
+        if previous is not None and previous.status is not ProcessingAttemptStatus.SUPERSEDED:
+            previous.status = ProcessingAttemptStatus.SUPERSEDED
+            previous.finished_at = previous.finished_at or utcnow()
+
+    attempt = queue_invoice_attempt(session, invoice, retry_of=previous)
+    batch = session.scalar(select(Batch).where(Batch.id == invoice.batch_id).with_for_update())
+    if batch is not None:
+        batch.status = BatchStatus.PROCESSING
+        batch.completed_at = None
     return attempt
 
 
@@ -303,45 +325,54 @@ def _set_stage(invoice_id: UUID, attempt_id: UUID, status: InvoiceStatus) -> boo
         return True
 
 
+def _lock_client_processing(session: Session, client_id: UUID) -> None:
+    """Serialize the R4 candidate snapshot and commit window for one client."""
+    locked_id = session.scalar(
+        select(Client.id).where(Client.id == client_id).with_for_update()
+    )
+    if locked_id is None:
+        raise ValueError("CLIENT_NOT_FOUND")
+
+
 def _load_retained_invoices(
-    *, invoice_id: UUID, client_id: UUID
+    session: Session, *, invoice_id: UUID, client_id: UUID
 ) -> list[InvoiceIdentity]:
-    with get_sessionmaker()() as session:
-        rows = list(
-            session.scalars(
-                select(Invoice)
-                .join(Batch, Batch.id == Invoice.batch_id)
-                .where(
-                    Batch.client_id == client_id,
-                    Invoice.id != invoice_id,
-                    Invoice.deleted_at.is_(None),
-                    Invoice.status.in_((InvoiceStatus.READY, InvoiceStatus.NEEDS_MANUAL_REVIEW)),
-                )
+    """Load committed candidates inside the caller's client-locked transaction."""
+    rows = list(
+        session.scalars(
+            select(Invoice)
+            .join(Batch, Batch.id == Invoice.batch_id)
+            .where(
+                Batch.client_id == client_id,
+                Invoice.id != invoice_id,
+                Invoice.deleted_at.is_(None),
+                Invoice.status.in_((InvoiceStatus.READY, InvoiceStatus.NEEDS_MANUAL_REVIEW)),
             )
         )
-        result: list[InvoiceIdentity] = []
-        for row in rows:
-            stored = row.extracted_data_json or {}
-            processing = stored.get("processing", {})
-            if (
-                not isinstance(processing, dict)
-                or processing.get("extraction_complete") is not True
-            ):
-                continue
-            result.append(
-                InvoiceIdentity(
-                    invoice_id=str(row.id),
-                    client_id=str(client_id),
-                    supplier_key=row.supplier_key,
-                    invoice_number=row.invoice_number,
-                    invoice_date=row.invoice_date,
-                    grand_total_fils=row.grand_total_fils,
-                    extraction_complete=True,
-                    deleted=row.deleted_at is not None,
-                    batch_id=str(row.batch_id),
-                )
+    )
+    result: list[InvoiceIdentity] = []
+    for row in rows:
+        stored = row.extracted_data_json or {}
+        processing = stored.get("processing", {})
+        if (
+            not isinstance(processing, dict)
+            or processing.get("extraction_complete") is not True
+        ):
+            continue
+        result.append(
+            InvoiceIdentity(
+                invoice_id=str(row.id),
+                client_id=str(client_id),
+                supplier_key=row.supplier_key,
+                invoice_number=row.invoice_number,
+                invoice_date=row.invoice_date,
+                grand_total_fils=row.grand_total_fils,
+                extraction_complete=True,
+                deleted=row.deleted_at is not None,
+                batch_id=str(row.batch_id),
             )
-        return result
+        )
+    return result
 
 
 def _extraction_complete(candidate: InvoiceExtraction, supplier: str | None) -> bool:
@@ -378,7 +409,9 @@ def _persist_success(
     assessment: ReliabilityAssessment,
     retry_outcome: RetryOutcome,
     ruleset: Ruleset,
-    findings: list[FindingCandidate],
+    facts: InvoiceFacts,
+    subject: InvoiceIdentity,
+    client_id: UUID,
     extraction_complete: bool,
 ) -> bool:
     with get_sessionmaker()() as session, session.begin():
@@ -412,6 +445,22 @@ def _persist_success(
             invoice.status = InvoiceStatus.FAILED
             _recompute_batch_rollup(session, batch_id)
             return False
+
+        # Serialize the post-extraction R4 snapshot and commit per client. Provider/OCR
+        # calls have already completed, so this transaction remains short.
+        _lock_client_processing(session, client_id)
+        retained = _load_retained_invoices(
+            session, invoice_id=invoice_id, client_id=client_id
+        )
+        findings = collect_findings(
+            evaluate_invoice(
+                facts,
+                subject,
+                retained,
+                ruleset,
+                r2_readiness=assessment,
+            )
+        )
 
         candidate = extraction.candidate
         invoice.extracted_data_json = {
@@ -653,21 +702,10 @@ async def process_invoice_attempt(invoice_id: UUID, attempt_id: UUID) -> None:
             extraction_complete=complete,
             batch_id=str(batch_id),
         )
-        retained = await asyncio.to_thread(
-            _load_retained_invoices, invoice_id=invoice_id, client_id=client_id
-        )
         if not await asyncio.to_thread(
             _set_stage, invoice_id, attempt_id, InvoiceStatus.CHECKING_RULES
         ):
             return
-        rule_results = evaluate_invoice(
-            facts,
-            subject,
-            retained,
-            ruleset,
-            r2_readiness=reliability.assessment,
-        )
-        findings = collect_findings(rule_results)
         await asyncio.to_thread(
             _persist_success,
             invoice_id=invoice_id,
@@ -677,7 +715,9 @@ async def process_invoice_attempt(invoice_id: UUID, attempt_id: UUID) -> None:
             assessment=reliability.assessment,
             retry_outcome=reliability.retry_outcome,
             ruleset=ruleset,
-            findings=findings,
+            facts=facts,
+            subject=subject,
+            client_id=client_id,
             extraction_complete=complete,
         )
     except LLMError as exc:
@@ -712,6 +752,49 @@ async def process_invoice_attempt(invoice_id: UUID, attempt_id: UUID) -> None:
             await heartbeat_task
         except asyncio.CancelledError:
             pass
+
+
+def find_stale_queued_attempts(*, now: datetime | None = None) -> list[tuple[UUID, UUID]]:
+    """Return current QUEUED attempts old enough to have outlived their request task."""
+    settings = get_settings()
+    instant = now or utcnow()
+    cutoff = instant - timedelta(seconds=settings.processing_queue_grace_seconds)
+    with get_sessionmaker()() as session:
+        rows = session.execute(
+            select(ProcessingAttempt.invoice_id, ProcessingAttempt.id)
+            .join(Invoice, Invoice.id == ProcessingAttempt.invoice_id)
+            .where(
+                ProcessingAttempt.status == ProcessingAttemptStatus.QUEUED,
+                ProcessingAttempt.queued_at < cutoff,
+                Invoice.current_attempt_id == ProcessingAttempt.id,
+                Invoice.deleted_at.is_(None),
+            )
+            .order_by(ProcessingAttempt.queued_at, ProcessingAttempt.invoice_id)
+        )
+        return [(invoice_id, attempt_id) for invoice_id, attempt_id in rows]
+
+
+async def queued_attempt_dispatcher() -> None:
+    """Redispatch old QUEUED rows after restarts or a lost in-process BackgroundTask."""
+    in_flight: set[asyncio.Task[None]] = set()
+    try:
+        while True:
+            try:
+                queued = await asyncio.to_thread(find_stale_queued_attempts)
+                for invoice_id, attempt_id in queued:
+                    task = asyncio.create_task(process_invoice_attempt(invoice_id, attempt_id))
+                    in_flight.add(task)
+                    task.add_done_callback(in_flight.discard)
+            except Exception as exc:
+                logger.warning(
+                    "queued_attempt_dispatch_failed error_type=%s", type(exc).__name__
+                )
+            await asyncio.sleep(10)
+    finally:
+        for task in in_flight:
+            task.cancel()
+        if in_flight:
+            await asyncio.gather(*in_flight, return_exceptions=True)
 
 
 def recover_stale_attempts(*, invoice_id: UUID | None = None, now: datetime | None = None) -> int:
