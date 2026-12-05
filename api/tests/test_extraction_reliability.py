@@ -335,3 +335,40 @@ def test_shared_retry_refusal_does_not_consume_provider_admission() -> None:
         assert len(transport.requests) == 1
         assert not result.assessment.r2_ready
     asyncio.run(execute())
+
+def test_split_money_labels_and_explicit_currency_label() -> None:
+    page = OCRPage(0, 1000, 800, (
+        OCRWord("VAT", 1, 1, 1, 1, 50, 100, 50, 20, 95),
+        OCRWord("(5%)", 1, 1, 1, 2, 110, 100, 60, 20, 95),
+        OCRWord("(AED)", 1, 1, 1, 3, 180, 100, 70, 20, 95),
+        OCRWord("7.00", 2, 1, 1, 1, 700, 101, 50, 20, 95),
+    ))
+    result = assess_reliability(candidate(), (page,), min_confidence=80)
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "corroborated"
+    assert vat.explicit_aed
+    assert vat.box is not None and vat.box.x == pytest.approx(.7)
+    # A third fragment on that row removes the unique source association.
+    crowded = replace(page, words=(*page.words, OCRWord(
+        "8.00", 3, 1, 1, 1, 800, 101, 50, 20, 95,
+    )))
+    blocked = assess_reliability(candidate(), (crowded,), min_confidence=80)
+    assert not any(box.field_key == "total_vat_fils" for box in blocked.boxes)
+
+
+def test_unresolved_split_label_cannot_be_hidden_by_matching_inline_amount() -> None:
+    page = OCRPage(0, 1000, 800, (
+        OCRWord("VAT", 1, 1, 1, 1, 50, 100, 50, 20, 95),
+        OCRWord("(5%)", 1, 1, 1, 2, 110, 100, 60, 20, 95),
+        OCRWord("(AED)", 1, 1, 1, 3, 180, 100, 70, 20, 95),
+        OCRWord("7.00", 2, 1, 1, 1, 700, 101, 50, 20, 95),
+        OCRWord("8.00", 3, 1, 1, 1, 800, 101, 50, 20, 95),
+        OCRWord("VAT", 4, 1, 1, 1, 50, 200, 50, 20, 95),
+        OCRWord("total:", 4, 1, 1, 2, 110, 200, 60, 20, 95),
+        OCRWord("AED", 4, 1, 1, 3, 180, 200, 50, 20, 95),
+        OCRWord("7.00", 4, 1, 1, 4, 240, 200, 60, 20, 95),
+    ))
+    result = assess_reliability(candidate(), (page,), min_confidence=80)
+    vat = next(field for field in result.fields if field.field_key == "total_vat_fils")
+    assert vat.status == "ambiguous"
+    assert vat.box is None
