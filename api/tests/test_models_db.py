@@ -880,8 +880,8 @@ def test_superseded_attempt_cannot_commit_late_provider_result(
 
     from app.models.enums import InvoiceStatus, ProcessingAttemptStatus
     from app.rules.duplicate import InvoiceIdentity
-    from app.rules.types import InvoiceFacts
     from app.rules.ruleset import Ruleset
+    from app.rules.types import InvoiceFacts
     from app.services import processing
     from app.services.extraction import ExtractionResult
     from app.services.extraction_reliability import ReliabilityAssessment, RetryOutcome
@@ -1091,8 +1091,8 @@ def test_stale_running_attempt_cannot_commit_even_before_recovery_sweep(
 
     from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
     from app.rules.duplicate import InvoiceIdentity
-    from app.rules.types import InvoiceFacts
     from app.rules.ruleset import Ruleset
+    from app.rules.types import InvoiceFacts
     from app.services import processing
     from app.services.extraction import ExtractionResult
     from app.services.extraction_reliability import ReliabilityAssessment, RetryOutcome
