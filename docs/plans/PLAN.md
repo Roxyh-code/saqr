@@ -2,10 +2,6 @@
 
 Updated 2026-12-03. Deadline: Dec 7 (confirm official time/timezone). Baseline inspected at `5d53d25` (client setup #44 merged in fork): CI and CodeQL passed for that commit; browser/physical-device and live API acceptance remain open. Fork and upstream may differ; check both before integration. Business backend remains scaffolded at the inspected baseline. Historical PR numbers refer to [Roxyh-code/saqr](https://github.com/Roxyh-code/saqr), not upstream. P0 = core, P1 = stretch, P2 = optional. One independently reviewable logical change per PR; no automatic merge. Current ownership is user-approved working allocation; confirm Ibrahim's acceptance and shared contracts.
 
-### Demo vertical slice — Dec 5 reprioritization
-
-Deliver first: synthetic invoice or verified live input → actual/fixture-labelled finding → canonical field highlight → audible verified Saqr explanation → client report preview → explicit WhatsApp handoff to a team-controlled test destination. Rehearse on actual demo hardware and deploy. Never misrepresent mock fixtures as live OCR. Public demos must not expose real invoice data or send automatically. Keep narrow golden-case regression, authorization and safe live integration, basic responsive QA and reliable deployment; do not sacrifice correctness or privacy. Defer full upload chunking (use small bounded files for demo), CSV export, full trace/override UI, new artwork polish, external TTS provider, detailed lip sync, distributed progress tracking and broad evaluation/performance dashboards. Real production completeness remains tracked; no deletion of working functionality. Coordinate safe test-only WhatsApp handoff after report module #16; real export gate stays closed until backend authorization/provenance/verified generation are confirmed.
-
 ## Tracking convention
 
 Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agentic-workflow.md). The historical phase checklists below retain stable IDs and merged evidence; the active work-package index links detailed plans and PRs. A missing task-plan link means not yet planned, not implemented. Status vocabulary: Pending, Planning, In Progress, Validating, In Review, Merged, Blocked. Reconcile actual PR/check state on resume and after merge; never mark a feature complete from a design-only PR.
@@ -183,9 +179,8 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 - [x] 7.03 Four Base Moods & Transitions (P0)
 - [x] 7.04 Wave, Blink & Celebrate Animations (P0)
 - [x] 7.05 Verified Explanation & Speech Bubble (P0)
-- [ ] 7.06 Verified voice playback — device-local speech synthesis first (P0 demo; ElevenLabs deferred)
-- [ ] 7.07 Talking Animation & Audio Sync (P0 demo; event-driven mouth animation, phoneme sync deferred)
-  - [Work package](tasks/7.06-7.07-demo-voice.md)
+- [ ] 7.06 ElevenLabs Voice Integration (P1)
+- [ ] 7.07 Talking Animation & Audio Sync (P1)
 
 ### Phase 8 — Client Report
 - [ ] 8.01 Client Report Screen (P0)
