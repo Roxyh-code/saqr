@@ -44,5 +44,5 @@ Extraction reliability remains separate from arithmetic validity and invoice lif
 
 - R1–R4 values, severity and source reference remain provisional engineering fixtures, not approved FTA policy. Legal/product review is still required.
 - I.05 orchestration now wires the typed readiness and persisted CheckRecord inputs into the rules caller. I.06 API/DTO/frontend exposure remains pending.
-- The current combined backend suite and PostgreSQL migration checks passed as recorded above. PR #18 is open for I.05; its GitHub Actions checks have not run because the repository workflows currently trigger pull_request only when the base is main, while PR #18 targets feat/i04-vat-rules-clean. Independent PR review and CI evidence remain open.
+- The combined backend suite and PostgreSQL migration checks passed on the original I.05 implementation before the PR review fixes. PR #18 targets `feat/i04-vat-rules-clean`; workflow filters have since been updated to run on that stacked base. The review-fix commits add regression tests for CheckRecord-triggered R3 reprocessing, same-client R4 serialization and stale QUEUED dispatch. Their final-head CI result and independent review remain required before merge.
 - R1–R4 values, severities and source references remain provisional engineering fixtures pending product/FTA/legal review.
