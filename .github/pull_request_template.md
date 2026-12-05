@@ -27,10 +27,15 @@ Scope and non-goals:
 
 ## Collaboration preflight
 
+Review stage: fork validation / approved upstream handoff
+
 Canonical upstream SHA / feature head SHA:
 
+Fork PR / dependency links (if applicable):
+
 - [ ] Latest upstream main fetched and included; merge simulation passed.
-- [ ] Planned/changed file ownership and active upstream PR overlaps checked; shared changes coordinated.
+- [ ] Planned/changed file ownership and active fork + upstream PR overlaps checked; shared changes coordinated.
+- [ ] For upstream handoff: user approval, linked fork validation evidence, current-head guard/CI; fork main remains mirror.
 - [ ] Task-specific status updated without unrelated master-index edits.
 - [ ] Guard and product CI checked at current head; any missing evidence disclosed; human merge only.
 
