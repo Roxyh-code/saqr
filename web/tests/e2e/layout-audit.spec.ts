@@ -82,3 +82,26 @@ for (const width of AUDIT_WIDTHS) {
     expect(await auditLayout(page)).toEqual([]);
   });
 }
+
+for (const width of AUDIT_WIDTHS) {
+  test(`layout audit client report at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try demo batch" }).click();
+    await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("link", { name: "Report to client" }).click();
+    await page.getByRole("button", { name: "Prepare report" }).click();
+    await expect(page.getByRole("list", { name: "Supplier follow-ups" }).locator(":scope > li")).toHaveCount(2);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await auditLayout(page)).toEqual([]);
+    await page.getByRole("button", { name: "Preview report" }).click();
+    await expect(page.getByRole("heading", { name: "Ready to share." })).toBeVisible();
+    expect(await auditLayout(page)).toEqual([]);
+    await page.getByRole("button", { name: "AR", exact: true }).click();
+    await page.getByRole("button", { name: "إعداد التقرير" }).click();
+    await expect(page.getByText(/مثال تجريبي فقط/)).toBeVisible();
+    expect(await auditLayout(page)).toEqual([]);
+  });
+}

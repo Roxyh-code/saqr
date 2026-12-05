@@ -1,4 +1,4 @@
-import { pageMimeTypes, batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoicePage, type InvoiceStatus, type InvoiceSummary, type UploadReceipt } from "./contracts";
+import { pageMimeTypes, batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoicePage, type InvoiceStatus, type InvoiceSummary, type UploadReceipt, type ReportEvent } from "./contracts";
 
 export class ContractError extends Error {
   constructor(field: string) { super("Invalid API response: " + field); this.name = "ContractError"; }
@@ -8,6 +8,11 @@ function object(v: unknown): Record<string, unknown> {
   return v as Record<string, unknown>;
 }
 function string(v: unknown): string { if (typeof v !== "string") throw new ContractError("string"); return v; }
+function nonblank(v: unknown): string {
+  const value = string(v);
+  if (!value.trim()) throw new ContractError("blank report field");
+  return value;
+}
 function nullable(v: unknown): string | null { return v === null ? null : string(v); }
 function optional(v: unknown): string | null | undefined { return v === undefined ? undefined : nullable(v); }
 function integer(v: unknown): number { if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new ContractError("nonnegative integer"); return v; }
@@ -60,7 +65,7 @@ export function decodeBatch(v: unknown): Batch {
   const flaggedUnknown = invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM") && i.input_vat_fils === null).length;
   if (unknown !== undefined && unknown !== flaggedUnknown) throw new ContractError("unquantified invoice count");
   return {
-    id, status: batchStatus, currency: oneOf(o.currency, ["AED"]), progress,
+    id, ...(o.client_id === undefined ? {} : { client_id: nonblank(o.client_id) }), status: batchStatus, currency: oneOf(o.currency, ["AED"]), progress,
     vat_at_risk_fils: integer(o.vat_at_risk_fils), invoices,
     ...(unknown === undefined ? {} : { vat_at_risk_unquantified_invoice_count: unknown }),
   };
@@ -122,5 +127,34 @@ export function decodeUpload(v: unknown): UploadReceipt {
 }
 export function decodeReport(v: unknown): ClientReport {
   const o = object(v);
-  return { id: string(o.id), batch_id: string(o.batch_id), language: oneOf(o.language, ["en", "ar"]), body: string(o.body), status: oneOf(o.status, ["DRAFT", "OPENED", "COPIED"]), supplier_notes: array(o.supplier_notes, v => { const n = object(v); return { id: string(n.id), supplier_key: string(n.supplier_key), finding_ids: array(n.finding_ids, string), body: string(n.body) }; }) };
+  if (o.is_demo !== undefined && typeof o.is_demo !== "boolean") throw new ContractError("report provenance");
+  return {
+    id: nonblank(o.id), batch_id: nonblank(o.batch_id),
+    ...(typeof o.is_demo === "boolean" ? { is_demo: o.is_demo } : {}),
+    ...(o.client_id === undefined ? {} : { client_id: nonblank(o.client_id) }),
+    language: oneOf(o.language, ["en", "ar"]), body: nonblank(o.body),
+    status: oneOf(o.status, ["DRAFT", "OPENED", "COPIED"]),
+    supplier_notes: array(o.supplier_notes, v => {
+      const n = object(v);
+      const f = n.follow_up === undefined ? undefined : object(n.follow_up);
+      return {
+        id: nonblank(n.id), supplier_key: nonblank(n.supplier_key),
+        finding_ids: array(n.finding_ids, nonblank), body: nonblank(n.body),
+        ...(f === undefined ? {} : { follow_up: {
+          supplier_name: nonblank(f.supplier_name), invoice_ids: array(f.invoice_ids, nonblank),
+          severity: oneOf(f.severity, ["HIGH", "MEDIUM"]), issues: array(f.issues, nonblank),
+        } }),
+      };
+    }),
+  };
+}
+
+export function decodeReportEvent(v: unknown): ReportEvent {
+  const o = object(v);
+  const event_type = oneOf(o.event_type, ["OPENED", "COPIED"]);
+  const status = oneOf(o.status, ["OPENED", "COPIED"]);
+  const recorded_at = nonblank(o.recorded_at);
+  if (typeof o.replayed !== "boolean" || !Number.isFinite(Date.parse(recorded_at))
+      || (event_type === "COPIED" && status !== "COPIED")) throw new ContractError("report event");
+  return { report_id: nonblank(o.report_id), event_id: nonblank(o.event_id), event_type, status, recorded_at, replayed: o.replayed };
 }
