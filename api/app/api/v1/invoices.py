@@ -29,6 +29,7 @@ from app.services.processing import (
     is_retryable_error,
     process_invoice_attempt,
     queue_invoice_attempt,
+    queue_invoice_reprocessing,
     recover_stale_attempts,
 )
 from app.services.upload_files import PreparedCheckRecordUpload, prepare_check_record_upload
@@ -86,6 +87,7 @@ async def upload_check_record(
     file: Annotated[UploadFile, File(description="Supporting R3 check-record document")],
     document_kind: Annotated[str, Form(min_length=1, max_length=128)],
     session: Annotated[Session, Depends(get_session)],
+    background_tasks: BackgroundTasks,
 ) -> CheckRecordReceipt:
     """Attach a separately uploaded supporting document; R3 later derives accepted-kind presence."""
     kind = document_kind.strip()
@@ -97,6 +99,7 @@ async def upload_check_record(
     storage = PrivateFileStorage(settings.upload_dir)
     prepared: PreparedCheckRecordUpload | None = None
     promoted = False
+    queued_attempt_id: uuid.UUID | None = None
     try:
         prepared_upload = await prepare_check_record_upload(
             file,
@@ -107,12 +110,12 @@ async def upload_check_record(
         prepared = prepared_upload
 
         def persist_check_record() -> CheckRecordReceipt:
-            nonlocal promoted
+            nonlocal promoted, queued_attempt_id
             with session.begin():
                 invoice = session.scalar(
                     select(Invoice).where(Invoice.id == invoice_id).with_for_update()
                 )
-                if invoice is None:
+                if invoice is None or invoice.deleted_at is not None:
                     raise ApiError(
                         RESOURCE_NOT_FOUND, "The requested invoice was not found.", 404
                     )
@@ -130,10 +133,15 @@ async def upload_check_record(
                 promoted = True
                 # Keep refresh/serialization inside the transaction. If either fails,
                 # the DB row rolls back and the promoted file is removed by the caller.
+                queued_attempt = queue_invoice_reprocessing(session, invoice)
+                queued_attempt_id = queued_attempt.id
                 session.refresh(record)
                 return CheckRecordReceipt.model_validate(record)
 
-        return await run_in_threadpool(persist_check_record)
+        receipt = await run_in_threadpool(persist_check_record)
+        if queued_attempt_id is not None:
+            background_tasks.add_task(process_invoice_attempt, invoice_id, queued_attempt_id)
+        return receipt
     except ApiError:
         if promoted and prepared is not None:
             storage.remove_key(prepared.file_key)
