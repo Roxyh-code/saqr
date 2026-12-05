@@ -222,7 +222,9 @@ def _split_money_rows(
                 neighbors.append(row)
         # An unresolved standalone label still counts as an occurrence. It must
         # not disappear when another row happens to agree with the model.
-        unresolved = (page, [], min(w.confidence for w in label_row), currency)
+        unresolved: tuple[OCRPage, list[OCRWord], float, bool] = (
+            page, [], min(w.confidence for w in label_row), currency,
+        )
         if len(neighbors) != 1:
             matches.append(unresolved)
             continue
