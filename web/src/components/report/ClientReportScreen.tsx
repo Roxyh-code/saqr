@@ -143,7 +143,7 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
           </ul>
         </section>
       </>}
-      {preview && client && view && report.data && <MessagePreview client={client} report={report.data} groups={view.groups}/>}
+      {preview && client && view && report.data && <MessagePreview key={report.data.id} client={client} report={report.data} groups={view.groups} demo={demo}/>}
 
     </section>
   </AppShell>;
