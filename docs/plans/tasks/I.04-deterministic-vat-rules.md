@@ -1,6 +1,6 @@
 # I.04 — Deterministic normalization, arithmetic and VAT rules
 
-**Owner:** Ibrahim · P0 · **Status:** Pending · **Dependencies:** I.02
+**Owner:** Ibrahim · P0 · **Status:** Validating (local worktree; uncommitted) · **Dependencies:** I.02
 **Read:** 26 Backend contract, 04 VAT rules, 05 Trust.
 
 Implement one shared supplier normalizer: TRN-first, conservative Arabic/English fallback, preserve legal suffixes, unknown identity never matches. R3 consumes persisted CheckRecord presence through a pure function. R4 searches same-client invoices across batches, excludes self/replays, records scored candidates. R2 uses integer fils, per-line ROUND_HALF_UP, one-fils provisional tolerance and preserves source values. Risk uses extracted input VAT; null remains unknown and increments the unquantified count. Every finding persists ruleset version/source.
@@ -10,3 +10,37 @@ Legal gate: config.yaml is engineering fixture only. Replace fields, threshold, 
 Acceptance: positive/negative R1–R4 fixtures; Arabic digits, suffixes, same-client cross-batch, client isolation and reruns; faithful wrong arithmetic vs unreliable extraction; null never becomes zero/recomputed; no LLM decides rules/severity.
 
 Validation: normalizer/arithmetic/rule/risk tests, synthetic gold fixtures, Ruff, mypy and full API tests.
+
+## Implemented in this worktree
+
+- R2 now requires an explicit A.03 readiness object at both the pure rule and engine boundary. An unavailable or false gate returns `NOT_EVALUABLE`; R1, R3 and R4 still run. R2 evidence retains the reliability-policy version and the three total mismatches use distinct stable field keys/templates.
+- R1 treats a null or blank configured field as an extraction gap for human review. Its message says the field is unavailable in extracted data and asks for source verification; evidence explicitly records that source-document absence is unconfirmed and the severity policy is provisional. A.03 conflict/not-observed states do not become source-absence claims.
+- Added one extraction-to-rule-facts projection. It maps names/TRNs, invoice identity/date, lines and all extracted totals; quantity and VAT-rate floats pass through `Decimal(str(value))`; nulls remain null. It requires the service to supply persisted CheckRecord document kinds, so R3 does not infer attachment state.
+- Arithmetic rejects malformed/negative money and non-finite numeric inputs. Normalization covers Arabic combining marks and final Alef Maqsura before punctuation. The ruleset parser validates provisional status, rounding/tolerance, inclusive R3 configuration, duplicate scope/weights/threshold and severity values, then freezes nested maps.
+- R4 remains a pure same-client candidate scorer. The subject must explicitly set `extraction_complete=True`; omitted/false completeness returns `NOT_EVALUABLE`. Retained candidates are eligible only with explicit true completeness. The function still excludes same-resource replays while retaining same-batch sibling and cross-batch resources.
+- Risk continues to use extracted input VAT, with null counted as unquantified. `compute_vat_at_risk` expects one `RiskInvoice` per invoice identity, with all that invoice's findings grouped in its `findings` tuple; the future I.06 caller must group by invoice identity first.
+- Persistence inspection confirmed `uq_invoice_findings_rule_field` is `(invoice_id, rule_id, field_key)`. The three R2 field keys therefore persist independently; `message_template_id` is text and accepts the stable `r2.*` IDs. No model or migration change was required.
+
+## I.05 caller contract
+
+The future I.05 service must call `read_reliably(...)`, project the final candidate using `project_rule_facts(..., check_record_document_kinds=<document_kind values read from persisted CheckRecord rows>)`, then call `evaluate_invoice(..., r2_readiness=reliable_result.assessment)`. It must pass the final assessment, not the first assessment or a fabricated Boolean. When `assessment.r2_ready` is false, R2 is `NOT_EVALUABLE`; no R2 finding is created, while the other rules run on the facts available to them. Apply field-specific source evidence before using R1/R3/R4 inputs: null/unreadable/blank is not confirmed source absence; R1 extraction-gap findings request source verification, R3 needs a trusted grand total, and R4 needs normalized identity plus explicit complete-extraction status for the subject and retained candidates. R4's retained pool must include completed, non-deleted invoices for the same client across retained batches, including distinct resources in the current batch. The future I.06 risk caller must group findings by invoice identity and construct exactly one `RiskInvoice` per invoice.
+
+Extraction reliability remains separate from arithmetic validity and invoice lifecycle state. I.05 processing/manual-review transitions and I.06 API/frontend wiring remain pending.
+
+## Validation evidence
+
+- `UV_CACHE_DIR=/tmp/saqr-i04-uv-cache uv lock --check` — passed (84 packages resolved).
+- `UV_CACHE_DIR=/tmp/saqr-i04-uv-cache uv sync --locked` — passed (80 packages checked); the existing `types-PyYAML` development dependency remains locked.
+- `UV_CACHE_DIR=/tmp/saqr-i04-uv-cache uv run ruff format app/rules/required_details.py app/rules/types.py app/rules/duplicate.py app/services/risk.py tests/test_rules.py` — passed; final run left all five files unchanged.
+- `uv run ruff check .` — passed.
+- `uv run mypy app` — passed, 71 source files.
+- Focused I.04 suite (`test_arithmetic.py`, `test_normalization.py`, `test_risk.py`, `test_rules.py`) — 95 passed in 0.41s, including the R1 uncertainty and R4 completeness cases.
+- `git diff --check` — passed.
+- Full API pytest did not complete locally. The final bounded rerun, `UV_CACHE_DIR=/tmp/saqr-i04-uv-cache timeout 25s uv run pytest -q -rs -o faulthandler_timeout=10`, stopped at 26% in `tests/test_health.py::test_health_endpoint` (exit 124). The faulthandler stack ends at `starlette.testclient.TestClient.__enter__` waiting through AnyIO `run_sync_from_thread`; the portal's asyncio thread is idle in `selectors.select`. The isolated test shows the same stack. There is no repository `conftest.py`, `app.main` has no custom lifespan or startup/shutdown hooks, and direct ASGI startup/shutdown and `/api/v1/health` request checks completed successfully. A bare FastAPI `TestClient`, a bare AnyIO blocking portal, and `asyncio.call_soon_threadsafe` in both system Python 3.12.3 and project Python 3.12.16 reproduce the thread-wakeup hang under this WSL2 host, so the evidence points to the local runtime's cross-thread event-loop wakeup rather than I.04 or application startup. The full run did not reach the PostgreSQL integration tests; they are configured to skip if PostgreSQL is unreachable, but no database integration pass is claimed. No full-suite pass is claimed.
+- Refreshed canonical collaboration preflight passed: branch base equals `main`, merge simulation clean, no open-PR path overlap. Shared service/test paths still need the normal co-review before PR.
+
+## Remaining gates
+
+- R1–R4 values, severity and source reference remain provisional engineering fixtures, not approved FTA policy. Legal/product review is still required.
+- I.05 must wire the typed readiness and CheckRecord projection inputs into its orchestration; no extraction-to-rules production caller exists yet.
+- Full API pytest, PostgreSQL integration tests, independent review and PR/CI evidence remain outstanding. No commit, push, merge or PR was made under the task's Git restrictions.
