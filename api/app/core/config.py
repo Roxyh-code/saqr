@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     processing_min_ocr_confidence: float = Field(default=75.0, gt=0, le=100)
     processing_heartbeat_seconds: float = Field(default=10.0, gt=0, le=60)
     processing_stale_after_seconds: int = Field(default=180, gt=0, le=3600)
+    processing_queue_grace_seconds: int = Field(default=30, gt=0, le=600)
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
