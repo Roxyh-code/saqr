@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/format-money";
 import { MAX_BATCH_INVOICES, type InvoiceSummary } from "@/lib/api/contracts";
 import { batchFilters, batchPresentation, selectInvoices, type BatchFilter } from "@/lib/batch-results";
 import { createRetryController, RetryError } from "@/lib/processing-retry";
+import { canPrepareReport } from "@/lib/client-report";
 
 const browserBatch = { getBatch: (id: string, signal?: AbortSignal) => getBrowserApi().getBatch(id, signal) };
 
@@ -124,8 +125,11 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
 
   const canAdd = !isDemo && batch && !query.isError && !retrying && locked.length === 0
     && (view?.terminal || batch.progress.total === 0) && batch.progress.total < MAX_BATCH_INVOICES;
+  const canReport = batch && !query.isError && !retrying && locked.length === 0 && canPrepareReport(batch);
+  const batchPath = "/batches/" + encodeURIComponent(batchId);
   const footer = missing ? <PrimaryCTALink href="/">Back to home</PrimaryCTALink>
-    : canAdd ? <PrimaryCTALink href={"/batches/" + encodeURIComponent(batchId) + "/scan"}>Add invoices</PrimaryCTALink>
+    : canReport ? <PrimaryCTALink href={batchPath + "/report" + (isDemo ? "?demo=1" : "")}>Report to client</PrimaryCTALink>
+    : canAdd ? <PrimaryCTALink href={batchPath + "/scan"}>Add invoices</PrimaryCTALink>
     : undefined;
 
   return (
@@ -175,6 +179,7 @@ function BatchPage({ batchId, isDemo }: { batchId: string; isDemo: boolean }) {
                 <Button variant="secondary" disabled={query.isFetching || retrying !== null} onClick={() => void query.refetch()}>Refresh batch</Button>
               </Card>
             )}
+            {canReport && canAdd && <Link href={batchPath + "/scan"} className="min-h-11 content-center text-center font-bold underline underline-offset-4">Add invoices</Link>}
             <section aria-labelledby="invoice-list-title" className="grid min-w-0 gap-3">
               <h2 id="invoice-list-title" className="text-title font-extrabold">Invoices</h2>
               {batch.invoices.length > 0 && (

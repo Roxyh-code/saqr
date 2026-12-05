@@ -9,7 +9,7 @@ export type RiskLevel = "HIGH" | "MEDIUM" | "CLEAR";
 export type ClientInput = { display_name: string; contact_name?: string | null; contact_whatsapp?: string | null; contact_email?: string | null };
 export type Client = ClientInput & { id: string };
 export type InvoiceSummary = { id: string; invoice_number: string | null; status: InvoiceStatus; risk_level: RiskLevel | null; input_vat_fils: number | null; retryable?: boolean };
-export type Batch = { id: string; status: BatchStatus; currency: "AED"; progress: { total: number; ready: number; manual_review: number; failed: number }; vat_at_risk_fils: number; vat_at_risk_unquantified_invoice_count?: number; invoices: InvoiceSummary[] };
+export type Batch = { id: string; client_id?: string; status: BatchStatus; currency: "AED"; progress: { total: number; ready: number; manual_review: number; failed: number }; vat_at_risk_fils: number; vat_at_risk_unquantified_invoice_count?: number; invoices: InvoiceSummary[] };
 export const pageMimeTypes = ["image/png", "image/jpeg", "image/webp"] as const;
 export type PageMime = typeof pageMimeTypes[number];
 export type InvoicePage = { page_index: number; width_px: number; height_px: number; mime_type: PageMime };
@@ -17,8 +17,10 @@ export type FieldBox = { field_key?: string; page: number; x: number; y: number;
 export type Finding = { id: string; rule_id: string; severity: "HIGH" | "MEDIUM"; status: "OPEN" | "ACCEPTED"; field_key: string | null; message: string; boxes: FieldBox[]; evidence?: { label: string; value: string }[]; source_ref?: string; ruleset_version?: string };
 export type InvoiceDetail = { id: string; batch_id?: string; invoice_number?: string | null; pages?: InvoicePage[]; status: InvoiceStatus; extraction: Record<string, unknown> | null; findings: Finding[]; saqr: { mood: "calm" | "thinking" | "suspicious" | "alarmed"; line: string; line_verified: true } | null };
 export type UploadReceipt = { batch_id: string; accepted: number; invoices: { id: string; status: InvoiceStatus }[] };
-export type SupplierNote = { id: string; supplier_key: string; finding_ids: string[]; body: string };
-export type ClientReport = { id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
+// Provisional server-owned follow-up presentation; agree live shape with backend owner.
+export type SupplierFollowUp = { supplier_name: string; invoice_ids: string[]; severity: "HIGH" | "MEDIUM"; issues: string[] };
+export type SupplierNote = { follow_up?: SupplierFollowUp; id: string; supplier_key: string; finding_ids: string[]; body: string };
+export type ClientReport = { client_id?: string; id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
 export interface SaqrApi {
   listClients(signal?: AbortSignal): Promise<Client[]>;
   createClient(input: ClientInput, signal?: AbortSignal): Promise<Client>;

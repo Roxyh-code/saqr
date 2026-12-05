@@ -1,6 +1,6 @@
 import { MAX_BATCH_INVOICES, pageMimeTypes, type InvoicePage, type Batch, type Client, type ClientReport, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
 import { ApiError } from "./http";
-import { demoCases, demoPageBlob, makeDemoInvoice } from "./fixtures";
+import { demoCases, demoPageBlob, makeDemoInvoice, demoSupplierName } from "./fixtures";
 
 type RecordItem = { summary: InvoiceSummary; detail: InvoiceDetail; readyAt: number; demoIndex?: number; file?: File };
 // Only already-prepared raster uploads may be previewed in the mock session.
@@ -52,7 +52,7 @@ export function createMockApi(now = Date.now): SaqrApi {
     const ready = invoices.filter(i => i.status === "READY").length;
     const manual_review = invoices.filter(i => i.status === "NEEDS_MANUAL_REVIEW").length;
     const failed = invoices.filter(i => i.status === "FAILED").length;
-    return { id, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed < invoices.length ? "PROCESSING" : failed === invoices.length ? "FAILED" : ready === invoices.length ? "COMPLETED" : "COMPLETED_WITH_REVIEW", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), vat_at_risk_unquantified_invoice_count: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM") && i.input_vat_fils === null).length, invoices };
+    return { id, client_id: b.clientId, status: invoices.length === 0 ? "CREATED" : ready + manual_review + failed < invoices.length ? "PROCESSING" : failed === invoices.length ? "FAILED" : ready === invoices.length ? "COMPLETED" : "COMPLETED_WITH_REVIEW", currency: "AED", progress: { total: invoices.length, ready, manual_review, failed }, vat_at_risk_fils: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM")).reduce((sum, i) => sum + (i.input_vat_fils ?? 0), 0), vat_at_risk_unquantified_invoice_count: invoices.filter(i => i.status === "READY" && (i.risk_level === "HIGH" || i.risk_level === "MEDIUM") && i.input_vat_fils === null).length, invoices };
   };
   return {
     async listClients(signal) { check(signal); return [...clients.values()].reverse().map(client => ({ ...client })); },
@@ -120,8 +120,26 @@ export function createMockApi(now = Date.now): SaqrApi {
       check(signal); const b = get(id);
       const state = summary(id);
       if ((state.status !== "COMPLETED" && state.status !== "COMPLETED_WITH_REVIEW") || state.progress.ready === 0) throw new ApiError("BATCH_NOT_COMPLETE", 409);
-      const notes = b.items.flatMap(item => item.detail.findings.filter(f => f.rule_id === "R1_REQUIRED_DETAILS").map(f => ({ id: f.id + "-note", supplier_key: "synthetic-supplier", finding_ids: [f.id], body: locale === "ar" ? "مثال تجريبي: يرجى مراجعة بيانات المورد." : "Synthetic example: please review supplier details." })));
-      const report: ClientReport = { id: next("report"), batch_id: id, language: locale, status: "DRAFT", body: locale === "ar" ? "ملخص تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.", supplier_notes: notes };
+      // Only fixed synthetic fixture outcomes are eligible; user uploads never produce notes.
+      const notes: ClientReport["supplier_notes"] = b.items.flatMap(item => {
+        if ((item.demoIndex !== 1 && item.demoIndex !== 2) || visible(item).status !== "READY") return [];
+        const f = item.detail.findings.find(finding => finding.status === "OPEN");
+        if (!f) return [];
+        const name = demoSupplierName(item.demoIndex);
+        const issue = item.demoIndex === 1
+          ? (locale === "ar" ? "رقم التسجيل الضريبي للمورد مفقود" : "Missing supplier TRN")
+          : (locale === "ar" ? "اختلاف مبلغ ضريبة القيمة المضافة" : "VAT amount mismatch");
+        const request = item.demoIndex === 1
+          ? (locale === "ar" ? "يرجى تقديم فاتورة مصححة تتضمن بيانات المورد." : "Please provide a corrected invoice with supplier details.")
+          : (locale === "ar" ? "يرجى تقديم فاتورة مصححة لمبلغ الضريبة." : "Please provide a corrected invoice for the VAT discrepancy.");
+        return [{ id: f.id + "-note", supplier_key: "synthetic-" + item.demoIndex,
+          finding_ids: [f.id], body: item.summary.invoice_number + ": " + request,
+          follow_up: { supplier_name: name, invoice_ids: [item.summary.id], severity: f.severity, issues: [issue] } }];
+      });
+      const warning = locale === "ar" ? "مثال تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.";
+      const report: ClientReport = { id: next("report"), batch_id: id, client_id: b.clientId,
+        language: locale, status: "DRAFT",
+        body: [warning, ...notes.map(n => n.follow_up?.supplier_name + ": " + n.body)].join("\n\n"), supplier_notes: notes };
       b.reports.set(locale, report); return structuredClone(report);
     },
   };

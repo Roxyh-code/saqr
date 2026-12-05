@@ -59,7 +59,10 @@ describe("mock API", () => {
     const ar = await api.generateReport(id, "ar");
     expect(en.body).toContain("Do not send");
     expect(ar.language).toBe("ar");
-    expect(en.supplier_notes).toHaveLength(1);
+    expect(en.supplier_notes).toHaveLength(2);
+    expect(en.client_id).toBe((await api.getBatch(id)).client_id);
+    expect(en.supplier_notes.every(note => note.follow_up?.invoice_ids.length === 1)).toBe(true);
+    expect(new Set(en.supplier_notes.map(note => note.supplier_key)).size).toBe(2);
     expect(await api.getReport(id, "en")).toEqual(en);
     expect(await api.getReport(id, "ar")).toEqual(ar);
     await api.upload(id, [image()]);
