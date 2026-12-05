@@ -12,7 +12,7 @@ import { PrimaryCTA } from "@/components/ui/PrimaryCTA";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getBrowserApi } from "@/lib/api";
 import type { Client, Locale } from "@/lib/api/contracts";
-import { ApiError } from "@/lib/api/http";
+import { isDefinitivePreparationFailure, isReportMissing } from "@/lib/report-preparation";
 import { batchQuery, clientsQuery, queryKeys } from "@/lib/api/queries";
 import { canPrepareReport, projectReport, reportClient, sameReportScope } from "@/lib/client-report";
 import { MessagePreview, previewLabels } from "./MessagePreview";
@@ -46,11 +46,13 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
   const cache = useQueryClient();
   const [preparing, setPreparing] = useState(false);
   const [uncertainLocales, setUncertainLocales] = useState<Locale[]>([]);
+  const [rejectedLocales, setRejectedLocales] = useState<Locale[]>([]);
   const [selectedLocale, setSelectedLocale] = useState<Locale>("en");
   const [preview, setPreview] = useState(false);
   const locked = useRef(false);
   const locale = preview ? selectedLocale : "en";
   const uncertain = uncertainLocales.includes(locale);
+  const rejected = rejectedLocales.includes(locale);
   const labels = previewLabels[locale];
   const batch = useQuery({ ...batchQuery(browserBatch, batchId), refetchOnMount: "always" });
   const eligible = !!batch.data && !batch.isError && !batch.isFetching && canPrepareReport(batch.data);
@@ -62,12 +64,12 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
   const english = useQuery({
     queryKey: queryKeys.report(batchId, "en"),
     queryFn: ({ signal }) => getBrowserApi().getReport(batchId, "en", signal),
-    enabled: !!client, retry: false, refetchOnMount: "always",
+    enabled: !!client, retry: false, refetchOnMount: "always", refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const arabic = useQuery({
     queryKey: queryKeys.report(batchId, "ar"),
     queryFn: ({ signal }) => getBrowserApi().getReport(batchId, "ar", signal),
-    enabled: !!client && preview && locale === "ar", retry: false, refetchOnMount: "always",
+    enabled: !!client && preview && locale === "ar", retry: false, refetchOnMount: "always", refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const report = locale === "ar" ? arabic : english;
   let view: ReturnType<typeof projectReport> | undefined;
@@ -80,28 +82,44 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
       view = projectReport(batch.data, client, report.data, locale);
     } catch { /* Never display malformed or unscoped report. */ }
   }
-  const missing = report.error instanceof ApiError && report.error.code === "REPORT_NOT_FOUND" && report.error.status === 404;
+  const missing = !report.isFetching && isReportMissing(report.error);
   const batchPath = "/batches/" + encodeURIComponent(batchId) + (demo ? "?demo=1" : "");
+
+  async function refreshReport() {
+    // A read that started before the write settled is not reconciliation evidence.
+    await cache.cancelQueries({ queryKey: queryKeys.report(batchId, locale), exact: true });
+    const result = await report.refetch({ throwOnError: false });
+    if (result.isSuccess || (result.isError && isReportMissing(result.error))) {
+      setUncertainLocales(previous => previous.filter(value => value !== locale));
+    }
+  }
 
   async function prepare() {
     if (locked.current || uncertain || !client || !missing || !eligible) return;
     locked.current = true;
     setPreparing(true);
+    setRejectedLocales(previous => previous.filter(value => value !== locale));
+    let writeStarted = false;
     try {
       const api = getBrowserApi();
       const fresh = await api.getBatch(batchId);
       if (fresh.id !== batchId || !canPrepareReport(fresh)) throw new Error("Batch changed");
       const recipient = reportClient(fresh, await api.listClients());
       if (recipient.id !== client.id) throw new Error("Recipient changed");
+      writeStarted = true;
       const generated = await api.generateReport(batchId, locale);
       projectReport(fresh, recipient, generated, locale);
       if (locale === "ar" && (!english.data || !sameReportScope(english.data, generated))) throw new Error("Report locale mismatch");
       cache.setQueryData(queryKeys.batch(batchId), fresh);
       cache.setQueryData(queryKeys.report(batchId, locale), generated);
-    } catch {
-      // A lost response may hide a successful write. Do not automatically replay.
-      setUncertainLocales(previous => previous.includes(locale) ? previous : [...previous, locale]);
-      await report.refetch();
+    } catch (error) {
+      if (isDefinitivePreparationFailure(error, writeStarted)) {
+        setRejectedLocales(previous => previous.includes(locale) ? previous : [...previous, locale]);
+      } else {
+        // A lost response may hide a successful write. Never automatically replay.
+        setUncertainLocales(previous => previous.includes(locale) ? previous : [...previous, locale]);
+      }
+      await refreshReport();
     } finally {
       locked.current = false;
       setPreparing(false);
@@ -111,7 +129,7 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
   const footer = view && !preview ? <PrimaryCTA onClick={() => { setSelectedLocale("en"); setPreview(true); }}>Preview report</PrimaryCTA>
     : client && missing && !uncertain ? <PrimaryCTA disabled={preparing} onClick={() => void prepare()}>{preparing ? labels.preparing : labels.prepare}</PrimaryCTA> : undefined;
 
-  return <AppShell header={<><SkipLink label="Skip to main content" /><div className="flex min-w-0 items-center gap-2"><div className="min-w-0 flex-1"><BackHeader href={batchPath} backLabel={preview ? "Back to client report" : "Back to batch results"} title={preview ? labels.header : "Client report"} eyebrow={preview ? "Client report" : "Batch results"} onBack={preview ? event => { event.preventDefault(); setPreview(false); } : undefined}/></div>{preview ? <div role="group" aria-label="Report language" className="flex shrink-0 gap-1 rounded-pill bg-surface p-1" dir="ltr">
+  return <AppShell header={<><SkipLink label="Skip to main content" /><div className="flex min-w-0 items-center gap-2"><div className="min-w-0 flex-1"><BackHeader href={batchPath} backLabel={preview ? "Back to client report" : "Back to batch results"} title={preview ? labels.header : "Client report"} eyebrow={preview ? "Client report" : "Batch results"} onBack={preview ? event => { event.preventDefault(); if (!preparing) setPreview(false); } : undefined}/></div>{preview ? <div role="group" aria-label="Report language" className="flex shrink-0 gap-1 rounded-pill bg-surface p-1" dir="ltr">
       {(["en", "ar"] as const).map(lang => <button key={lang} type="button" aria-pressed={locale === lang} disabled={preparing} onClick={() => setSelectedLocale(lang)} className={`min-h-11 min-w-11 rounded-pill px-2 text-label font-extrabold focus-visible:outline-2 focus-visible:outline-focus ${locale === lang ? "bg-foreground text-primary-foreground" : "text-foreground"}`}>{lang.toUpperCase()}</button>)}
     </div> : <span className="shrink-0 text-wordmark font-extrabold">Saqr.</span>}</div></>} footer={footer}>
     <section className="grid min-w-0 content-start gap-5" aria-labelledby="report-title" lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
@@ -121,9 +139,9 @@ function ReportPage({ batchId, demo }: { batchId: string; demo: boolean }) {
       {!pending && !batch.isError && !eligible && <Card><p className="text-support">{labels.ineligible}</p></Card>}
       {!pending && eligible && !client && <Card role="alert" className="grid gap-3"><p>{labels.clientError}</p><Button variant="secondary" onClick={() => void Promise.all([batch.refetch(), clients.refetch()])}>{labels.refresh}</Button></Card>}
       {client && !preview && <Recipient client={client}/>}
-      {client && !pending && !view && uncertain && <Card role="alert" className="grid gap-3"><p>{labels.uncertain}</p><Button variant="secondary" onClick={() => void report.refetch()}>{labels.refreshReport}</Button></Card>}
-      {client && !pending && !view && !uncertain && !missing && <Card role="alert" className="grid gap-3"><p>{labels.reportError}</p><Button variant="secondary" onClick={() => void report.refetch()}>{labels.refreshReport}</Button></Card>}
-      {client && !pending && !view && !uncertain && missing && <Card><p className="text-support text-muted">{labels.prepareHint}</p></Card>}
+      {client && !pending && !preparing && !view && uncertain && <Card role="alert" className="grid gap-3"><p>{labels.uncertain}</p><Button variant="secondary" onClick={() => void refreshReport()}>{labels.refreshReport}</Button></Card>}
+      {client && !pending && !preparing && !view && !uncertain && !missing && <Card role="alert" className="grid gap-3"><p>{rejected ? labels.prepareRejected : labels.reportError}</p><Button variant="secondary" onClick={() => void refreshReport()}>{labels.refreshReport}</Button></Card>}
+      {client && !pending && !preparing && !view && !uncertain && missing && <Card role={rejected ? "alert" : undefined}><p className="text-support text-muted">{rejected ? labels.prepareRejected : labels.prepareHint}</p></Card>}
       {view && !preview && <>
         <section aria-label="Action required" className="grid gap-3 rounded-tile bg-foreground p-5 text-primary-foreground">
           <p className="text-support font-bold text-accent-soft">Action required</p>
