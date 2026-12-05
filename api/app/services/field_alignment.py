@@ -220,14 +220,20 @@ def _split_money_rows(
             overlap = min(bottom, row_bottom) - max(top, row_top)
             if overlap >= 0.6 * min(bottom - top, row_bottom - row_top):
                 neighbors.append(row)
+        # An unresolved standalone label still counts as an occurrence. It must
+        # not disappear when another row happens to agree with the model.
+        unresolved = (page, [], min(w.confidence for w in label_row), currency)
         if len(neighbors) != 1:
+            matches.append(unresolved)
             continue
         amount = neighbors[0]
         amount_left = min(w.left for w in amount)
         amount_right = max(w.left + w.width for w in amount)
         if not (right <= amount_left or amount_right <= left):
+            matches.append(unresolved)
             continue
         if _money(_text(amount)) is None:
+            matches.append(unresolved)
             continue
         # Same original canonical page, all words must pass the existing threshold.
         matches.append((
@@ -260,6 +266,10 @@ def observe_fields(
         labels = {_label(label) for label in target.labels}
         occurrences: list[tuple[OCRPage, list[OCRWord], float, bool]] = []
         for page, row in lines:
+            # A complete money label without its value belongs exclusively to
+            # the split-row matcher, not to the inline prefix/suffix matcher.
+            if target.kind == "money" and _money_label(_text(row))[0] in labels:
+                continue
             # Longest exact label on each side wins (e.g. VAT total, VAT (AED)).
             # A distinct matching row still makes the field ambiguous.
             for reverse in (False, True):
