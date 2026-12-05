@@ -7,9 +7,9 @@ locally run `docker compose up -d db` from the repository root first.
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
 from datetime import date
 from pathlib import Path
+from threading import Event
 
 import pytest
 from sqlalchemy import create_engine, func, select, text
