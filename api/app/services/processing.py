@@ -38,7 +38,7 @@ from app.models.invoice import CheckRecord, Invoice, InvoicePage, ProcessingAtte
 from app.rules.duplicate import InvoiceIdentity
 from app.rules.engine import collect_findings, evaluate_invoice
 from app.rules.ruleset import Ruleset, load_ruleset
-from app.rules.types import FindingCandidate, InvoiceFacts
+from app.rules.types import InvoiceFacts
 from app.schemas.extraction import InvoiceExtraction
 from app.services.canonical_pages import PageLimits
 from app.services.demo_fixtures import (
