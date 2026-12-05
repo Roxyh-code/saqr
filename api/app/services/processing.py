@@ -187,6 +187,9 @@ def _build_adapters(*, is_demo: bool) -> tuple[ExtractionService, OCRReader]:
 
 def _begin_attempt(invoice_id: UUID, attempt_id: UUID) -> tuple[UUID, str | None] | None:
     with get_sessionmaker()() as session, session.begin():
+        # Take the client serialization lock before locking the attempt rows. A worker
+        # waiting behind another same-client commit can therefore keep receiving heartbeats.
+        _lock_client_processing(session, client_id)
         invoice = session.scalar(
             select(Invoice).where(Invoice.id == invoice_id).with_for_update()
         )
@@ -448,7 +451,6 @@ def _persist_success(
 
         # Serialize the post-extraction R4 snapshot and commit per client. Provider/OCR
         # calls have already completed, so this transaction remains short.
-        _lock_client_processing(session, client_id)
         retained = _load_retained_invoices(
             session, invoice_id=invoice_id, client_id=client_id
         )
