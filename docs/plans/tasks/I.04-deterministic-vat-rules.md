@@ -1,6 +1,6 @@
 # I.04 — Deterministic normalization, arithmetic and VAT rules
 
-**Owner:** Ibrahim · P0 · **Status:** Implemented and committed on the I.04 base; full-suite, PostgreSQL, PR/CI and legal gates remain open · **Dependencies:** I.02
+**Owner:** Ibrahim · P0 · **Status:** Implemented on the I.04 base; I.05 integration is included in PR #18 · **Dependencies:** I.02
 **Read:** 26 Backend contract, 04 VAT rules, 05 Trust.
 
 Implement one shared supplier normalizer: TRN-first, conservative Arabic/English fallback, preserve legal suffixes, unknown identity never matches. R3 consumes persisted CheckRecord presence through a pure function. R4 searches same-client invoices across batches, excludes self/replays, records scored candidates. R2 uses integer fils, per-line ROUND_HALF_UP, one-fils provisional tolerance and preserves source values. Risk uses extracted input VAT; null remains unknown and increments the unquantified count. Every finding persists ruleset version/source.
@@ -42,5 +42,6 @@ Extraction reliability remains separate from arithmetic validity and invoice lif
 ## Remaining gates
 
 - R1–R4 values, severity and source reference remain provisional engineering fixtures, not approved FTA policy. Legal/product review is still required.
-- I.05 orchestration now wires the typed readiness and persisted CheckRecord inputs into the rules caller. I.06 API/DTO/frontend exposure, full-suite/PostgreSQL validation, independent review and PR/CI evidence remain outstanding.
-- Full API pytest, PostgreSQL integration tests, independent review and PR/CI evidence remain outstanding. No commit, push, merge or PR was made under the task's Git restrictions.
+- I.05 orchestration now wires the typed readiness and persisted CheckRecord inputs into the rules caller. I.06 API/DTO/frontend exposure remains pending.
+- The current combined backend suite and PostgreSQL migration checks passed as recorded above. PR #18 is open for I.05; its GitHub Actions checks have not run because the repository workflows currently trigger pull_request only when the base is main, while PR #18 targets feat/i04-vat-rules-clean. Independent PR review and CI evidence remain open.
+- R1–R4 values, severities and source references remain provisional engineering fixtures pending product/FTA/legal review.
