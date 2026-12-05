@@ -1,4 +1,4 @@
-import { MAX_BATCH_INVOICES, pageMimeTypes, type InvoicePage, type Batch, type Client, type ClientReport, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
+import { MAX_BATCH_INVOICES, pageMimeTypes, type InvoicePage, type Batch, type Client, type ClientReport, type ReportEvent, type InvoiceDetail, type InvoiceSummary, type Locale, type SaqrApi } from "./contracts";
 import { ApiError } from "./http";
 import { demoCases, demoPageBlob, makeDemoInvoice, demoSupplierName } from "./fixtures";
 
@@ -41,6 +41,7 @@ export function createMockApi(now = Date.now): SaqrApi {
     ["mock-seed-1", { id: "mock-seed-1", display_name: "Example Al Noor Trading" }],
   ]);
   const batches = new Map<string, MockBatch>();
+  const reportEvents = new Map<string, ReportEvent>();
   let sequence = 0;
   const next = (kind: string) => "mock-" + kind + "-" + ++sequence;
   const get = (id: string) => { const b = batches.get(id); if (!b) throw new ApiError("BATCH_NOT_FOUND", 404); return b; };
@@ -137,10 +138,29 @@ export function createMockApi(now = Date.now): SaqrApi {
           follow_up: { supplier_name: name, invoice_ids: [item.summary.id], severity: f.severity, issues: [issue] } }];
       });
       const warning = locale === "ar" ? "مثال تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.";
-      const report: ClientReport = { id: next("report"), batch_id: id, client_id: b.clientId,
+      const report: ClientReport = { id: next("report"), batch_id: id, client_id: b.clientId, is_demo: true,
         language: locale, status: "DRAFT",
         body: [warning, ...notes.map(n => n.follow_up?.supplier_name + ": " + n.body)].join("\n\n"), supplier_notes: notes };
+      const existing = b.reports.get(locale);
+      if (existing) return structuredClone(existing);
       b.reports.set(locale, report); return structuredClone(report);
+    },
+    async recordReportEvent(id, type, key, signal) {
+      check(signal);
+      const report = [...batches.values()].flatMap(b => [...b.reports.values()]).find(r => r.id === id);
+      if (!report) throw new ApiError("REPORT_NOT_FOUND", 404);
+      if (!key.trim()) throw new ApiError("IDEMPOTENCY_KEY_REQUIRED", 400);
+      const scope = JSON.stringify([id, key]);
+      const existing = reportEvents.get(scope);
+      if (existing) {
+        if (existing.event_type !== type) throw new ApiError("IDEMPOTENCY_KEY_REUSED", 409);
+        return { ...existing, status: report.status === "COPIED" ? "COPIED" : "OPENED", replayed: true };
+      }
+      report.status = report.status === "COPIED" || type === "COPIED" ? "COPIED" : "OPENED";
+      const event: ReportEvent = { report_id: id, event_id: next("event"), event_type: type, status: report.status,
+        recorded_at: new Date(now()).toISOString(), replayed: false };
+      reportEvents.set(scope, event);
+      return { ...event };
     },
   };
 }

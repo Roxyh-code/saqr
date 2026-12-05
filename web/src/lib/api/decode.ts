@@ -1,4 +1,4 @@
-import { pageMimeTypes, batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoicePage, type InvoiceStatus, type InvoiceSummary, type UploadReceipt } from "./contracts";
+import { pageMimeTypes, batchStatuses, invoiceStatuses, MAX_BATCH_INVOICES, type Batch, type Client, type ClientReport, type FieldBox, type Finding, type InvoiceDetail, type InvoicePage, type InvoiceStatus, type InvoiceSummary, type UploadReceipt, type ReportEvent } from "./contracts";
 
 export class ContractError extends Error {
   constructor(field: string) { super("Invalid API response: " + field); this.name = "ContractError"; }
@@ -127,8 +127,10 @@ export function decodeUpload(v: unknown): UploadReceipt {
 }
 export function decodeReport(v: unknown): ClientReport {
   const o = object(v);
+  if (o.is_demo !== undefined && typeof o.is_demo !== "boolean") throw new ContractError("report provenance");
   return {
     id: nonblank(o.id), batch_id: nonblank(o.batch_id),
+    ...(typeof o.is_demo === "boolean" ? { is_demo: o.is_demo } : {}),
     ...(o.client_id === undefined ? {} : { client_id: nonblank(o.client_id) }),
     language: oneOf(o.language, ["en", "ar"]), body: nonblank(o.body),
     status: oneOf(o.status, ["DRAFT", "OPENED", "COPIED"]),
@@ -145,4 +147,14 @@ export function decodeReport(v: unknown): ClientReport {
       };
     }),
   };
+}
+
+export function decodeReportEvent(v: unknown): ReportEvent {
+  const o = object(v);
+  const event_type = oneOf(o.event_type, ["OPENED", "COPIED"]);
+  const status = oneOf(o.status, ["OPENED", "COPIED"]);
+  const recorded_at = nonblank(o.recorded_at);
+  if (typeof o.replayed !== "boolean" || !Number.isFinite(Date.parse(recorded_at))
+      || (event_type === "COPIED" && status !== "COPIED")) throw new ContractError("report event");
+  return { report_id: nonblank(o.report_id), event_id: nonblank(o.event_id), event_type, status, recorded_at, replayed: o.replayed };
 }

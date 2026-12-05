@@ -20,7 +20,9 @@ export type UploadReceipt = { batch_id: string; accepted: number; invoices: { id
 // Provisional server-owned follow-up presentation; agree live shape with backend owner.
 export type SupplierFollowUp = { supplier_name: string; invoice_ids: string[]; severity: "HIGH" | "MEDIUM"; issues: string[] };
 export type SupplierNote = { follow_up?: SupplierFollowUp; id: string; supplier_key: string; finding_ids: string[]; body: string };
-export type ClientReport = { client_id?: string; id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
+export type ClientReport = { is_demo?: boolean; client_id?: string; id: string; batch_id: string; language: Locale; body: string; status: "DRAFT" | "OPENED" | "COPIED"; supplier_notes: SupplierNote[] };
+export type ReportEventType = "OPENED" | "COPIED";
+export type ReportEvent = { report_id: string; event_id: string; event_type: ReportEventType; status: ReportEventType; recorded_at: string; replayed: boolean };
 export interface SaqrApi {
   listClients(signal?: AbortSignal): Promise<Client[]>;
   createClient(input: ClientInput, signal?: AbortSignal): Promise<Client>;
@@ -33,4 +35,5 @@ export interface SaqrApi {
   getInvoice(invoiceId: string, signal?: AbortSignal): Promise<InvoiceDetail>;
   getReport(batchId: string, locale: Locale, signal?: AbortSignal): Promise<ClientReport>;
   generateReport(batchId: string, locale: Locale, signal?: AbortSignal): Promise<ClientReport>;
+  recordReportEvent(reportId: string, type: ReportEventType, key: string, signal?: AbortSignal): Promise<ReportEvent>;
 }
