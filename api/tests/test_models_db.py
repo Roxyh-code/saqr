@@ -6,6 +6,8 @@ locally run `docker compose up -d db` from the repository root first.
 
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from datetime import date
 from pathlib import Path
 
@@ -1137,3 +1139,142 @@ def test_stale_running_attempt_cannot_commit_even_before_recovery_sweep(
     stored_batch = session.get(Batch, invoice.batch_id)
     assert stored_batch is not None
     assert stored_batch.status is BatchStatus.FAILED
+
+
+def test_check_record_reprocessing_supersedes_current_attempt_and_queues_next(
+    session: Session,
+) -> None:
+    from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+    from app.services.processing import queue_invoice_reprocessing
+
+    invoice = make_invoice(session, status=InvoiceStatus.READY)
+    previous = ProcessingAttempt(
+        invoice_id=invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.SUCCEEDED,
+    )
+    session.add(previous)
+    session.flush()
+    invoice.current_attempt_id = previous.id
+    session.commit()
+
+    attempt = queue_invoice_reprocessing(session, invoice)
+    session.commit()
+    session.expire_all()
+
+    stored_invoice = session.get(Invoice, invoice.id)
+    assert stored_invoice is not None
+    assert stored_invoice.current_attempt_id == attempt.id
+    assert stored_invoice.status is InvoiceStatus.UPLOADED
+    stored_previous = session.get(ProcessingAttempt, previous.id)
+    assert stored_previous is not None
+    assert stored_previous.status is ProcessingAttemptStatus.SUPERSEDED
+    stored_attempt = session.get(ProcessingAttempt, attempt.id)
+    assert stored_attempt is not None
+    assert stored_attempt.status is ProcessingAttemptStatus.QUEUED
+    assert stored_attempt.retry_of_id == previous.id
+    assert stored_attempt.queued_at is not None
+    stored_batch = session.get(Batch, invoice.batch_id)
+    assert stored_batch is not None
+    assert stored_batch.status is BatchStatus.PROCESSING
+
+
+def test_stale_queued_attempt_discovery_selects_only_current_old_attempts(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models.enums import ProcessingAttemptStatus
+    from app.services import processing
+
+    now = datetime.now(UTC)
+    old_invoice = make_invoice(session)
+    old_attempt = ProcessingAttempt(
+        invoice_id=old_invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.QUEUED,
+        queued_at=now - timedelta(minutes=2),
+    )
+    session.add(old_attempt)
+    session.flush()
+    old_invoice.current_attempt_id = old_attempt.id
+
+    fresh_invoice = make_invoice(session)
+    fresh_attempt = ProcessingAttempt(
+        invoice_id=fresh_invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.QUEUED,
+        queued_at=now - timedelta(seconds=5),
+    )
+    session.add(fresh_attempt)
+    session.flush()
+    fresh_invoice.current_attempt_id = fresh_attempt.id
+
+    superseded_invoice = make_invoice(session)
+    superseded_attempt = ProcessingAttempt(
+        invoice_id=superseded_invoice.id,
+        attempt_number=1,
+        status=ProcessingAttemptStatus.SUPERSEDED,
+        queued_at=now - timedelta(minutes=2),
+    )
+    session.add(superseded_attempt)
+    session.flush()
+    superseded_invoice.current_attempt_id = superseded_attempt.id
+    session.commit()
+
+    maker = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    monkeypatch.setattr(processing, "get_sessionmaker", lambda: maker)
+    monkeypatch.setattr(
+        processing,
+        "get_settings",
+        lambda: SimpleNamespace(processing_queue_grace_seconds=30),
+    )
+
+    found = processing.find_stale_queued_attempts(now=now)
+    assert found == [(old_invoice.id, old_attempt.id)]
+
+
+def test_client_processing_lock_serializes_r4_candidate_windows(session: Session) -> None:
+    from sqlalchemy.orm import sessionmaker
+
+    from app.services.processing import _lock_client_processing
+
+    invoice = make_invoice(session)
+    client_id = invoice.batch.client_id
+    session.commit()
+    maker = sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+
+    first_locked = Event()
+    release_first = Event()
+    second_started = Event()
+    second_locked = Event()
+
+    def first_worker() -> None:
+        with maker() as local, local.begin():
+            _lock_client_processing(local, client_id)
+            first_locked.set()
+            if not release_first.wait(timeout=5):
+                raise TimeoutError("test did not release the first client lock")
+
+    def second_worker() -> None:
+        if not first_locked.wait(timeout=5):
+            raise TimeoutError("first worker did not acquire the client lock")
+        second_started.set()
+        with maker() as local, local.begin():
+            _lock_client_processing(local, client_id)
+            second_locked.set()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(first_worker)
+        assert first_locked.wait(timeout=5)
+        second = executor.submit(second_worker)
+        assert second_started.wait(timeout=5)
+        assert not second_locked.wait(timeout=0.2)
+        release_first.set()
+        first.result(timeout=5)
+        second.result(timeout=5)
+
+    assert second_locked.is_set()
