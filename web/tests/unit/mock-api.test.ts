@@ -60,6 +60,16 @@ describe("mock API", () => {
     expect(en.body).toContain("Do not send");
     expect(ar.language).toBe("ar");
     expect(en.supplier_notes).toHaveLength(2);
+    expect(ar.supplier_notes).toHaveLength(2);
+    expect(en.body).toContain("2 invoices from 2 suppliers need follow-up.");
+    expect(ar.body).toContain("عدد الفواتير التي تتطلب متابعة: 2. عدد الموردين: 2.");
+    for (const report of [en, ar]) {
+      for (const note of report.supplier_notes) {
+        expect(report.body).not.toContain(note.body);
+        expect(report.body).not.toContain(note.follow_up!.supplier_name);
+        expect(note.body).toMatch(/DEMO-00[23]/);
+      }
+    }
     expect(en.client_id).toBe((await api.getBatch(id)).client_id);
     expect(en.supplier_notes.every(note => note.follow_up?.invoice_ids.length === 1)).toBe(true);
     expect(new Set(en.supplier_notes.map(note => note.supplier_key)).size).toBe(2);

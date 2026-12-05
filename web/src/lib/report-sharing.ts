@@ -1,8 +1,9 @@
 import type { Client, ClientReport } from "./api/contracts";
 
-/** Live handoff is opt-in until backend authorization, provenance and verified report templates are integrated. */
+/** Release gate: keep false until server-side ownership, authorization and provenance checks pass integration tests. An env flag is not a security boundary. */
+const LIVE_REPORT_HANDOFF_READY: boolean = false;
 export function sharingEnabled(report: ClientReport, client: Client, mode: string | undefined, enabled: string | undefined, demo: boolean): boolean {
-  return enabled === "true" && mode === "live" && !demo && report.is_demo === false
+  return LIVE_REPORT_HANDOFF_READY && enabled === "true" && mode === "live" && !demo && report.is_demo === false
     && !!report.client_id && report.client_id === client.id;
 }
 

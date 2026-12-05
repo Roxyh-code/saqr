@@ -24,7 +24,9 @@ test("synthetic rehearsal requires a confirmed test recipient; never opens exter
   expect(href.hostname).toBe("wa.me");
   expect(href.pathname).toBe("/12025550123");
   expect(href.searchParams.get("text")).toContain("SAQR DEMO");
-  expect(href.searchParams.get("text")).toContain("DEMO-003");
+  expect(href.searchParams.get("text")).toContain("2 invoices from 2 suppliers need follow-up.");
+  expect(href.searchParams.get("text")).not.toContain("Example Gulf Office Trading");
+  expect(href.searchParams.get("text")).not.toContain("Please provide a corrected invoice");
   expect(await auditLayout(page)).toEqual([]);
   await number.fill("+12025550124");
   await expect(confirmation).not.toBeChecked();
