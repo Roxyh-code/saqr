@@ -879,6 +879,8 @@ def test_superseded_attempt_cannot_commit_late_provider_result(
     from sqlalchemy.orm import sessionmaker
 
     from app.models.enums import InvoiceStatus, ProcessingAttemptStatus
+    from app.rules.duplicate import InvoiceIdentity
+    from app.rules.types import InvoiceFacts
     from app.rules.ruleset import Ruleset
     from app.services import processing
     from app.services.extraction import ExtractionResult
@@ -906,7 +908,9 @@ def test_superseded_attempt_cannot_commit_late_provider_result(
         assessment=cast(ReliabilityAssessment, None),
         retry_outcome=cast(RetryOutcome, "not_needed_or_unsupported"),
         ruleset=cast(Ruleset, None),
-        findings=[],
+        facts=cast(InvoiceFacts, None),
+        subject=cast(InvoiceIdentity, None),
+        client_id=invoice.batch.client_id,
         extraction_complete=True,
     )
 
@@ -1086,6 +1090,8 @@ def test_stale_running_attempt_cannot_commit_even_before_recovery_sweep(
     from sqlalchemy.orm import sessionmaker
 
     from app.models.enums import BatchStatus, InvoiceStatus, ProcessingAttemptStatus
+    from app.rules.duplicate import InvoiceIdentity
+    from app.rules.types import InvoiceFacts
     from app.rules.ruleset import Ruleset
     from app.services import processing
     from app.services.extraction import ExtractionResult
@@ -1122,7 +1128,9 @@ def test_stale_running_attempt_cannot_commit_even_before_recovery_sweep(
         assessment=cast(ReliabilityAssessment, None),
         retry_outcome=cast(RetryOutcome, "not_needed_or_unsupported"),
         ruleset=cast(Ruleset, None),
-        findings=[],
+        facts=cast(InvoiceFacts, None),
+        subject=cast(InvoiceIdentity, None),
+        client_id=invoice.batch.client_id,
         extraction_complete=True,
     )
 
