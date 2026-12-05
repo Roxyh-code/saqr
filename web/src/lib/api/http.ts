@@ -1,5 +1,5 @@
 import { pageMimeTypes, type SaqrApi } from "./contracts";
-import { decodeBatch, decodeClient, decodeClientList, decodeId, decodeInvoice, decodeReport, decodeUpload, ContractError } from "./decode";
+import { decodeBatch, decodeClient, decodeClientList, decodeId, decodeInvoice, decodeReport, decodeReportEvent, decodeUpload, ContractError } from "./decode";
 
 export class ApiError extends Error {
   constructor(public readonly code: string, public readonly status: number, public readonly requestId?: string) {
@@ -79,5 +79,14 @@ export function createHttpApi(baseUrl: string, fetcher: typeof fetch = fetch): S
     getInvoice: (id, signal) => request("/invoices/" + encodeURIComponent(id), decodeInvoice, { signal }),
     getReport: (id, locale, signal) => request(batch(id) + "/report?language=" + encodeURIComponent(locale), decodeReport, { signal }),
     generateReport: (id, locale, signal) => request(batch(id) + "/report/generate", decodeReport, post({ language: locale }, signal)),
+    async recordReportEvent(id, type, key, signal) {
+      if (!id.trim() || !key.trim()) throw new ContractError("report event identity");
+      const event = await request("/reports/" + encodeURIComponent(id) + "/events", decodeReportEvent, {
+        ...post({ event_type: type }, signal),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+      });
+      if (event.report_id !== id || event.event_type !== type) throw new ContractError("report event scope");
+      return event;
+    },
   };
 }
