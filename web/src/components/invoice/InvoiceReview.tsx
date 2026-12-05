@@ -84,6 +84,7 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
   const line = verifiedSaqrLine(invoice);
   const manual = invoice.status === "NEEDS_MANUAL_REVIEW";
   const failed = invoice.status === "FAILED";
+  const findings = ready ? invoice.findings : manual ? invoice.findings.filter(f => f.partial_verified === true) : [];
   const title = manual ? "Needs review" : failed ? "Processing failed" : ready ? "Invoice detail" : "Checking invoice";
   return (
     <section className="grid min-w-0 content-start gap-5" aria-labelledby="invoice-title">
@@ -106,7 +107,8 @@ function ReviewContent({ invoice }: { invoice: InvoiceDetail }) {
       {failed && invoice.processing_error && <Card><p className="break-words text-support text-muted">Processing error: {invoice.processing_error}</p></Card>}
       <section aria-labelledby="findings-title" className="grid min-w-0 gap-3">
         <h2 id="findings-title" className="text-title font-extrabold">Findings</h2>
-        {ready && invoice.findings.length ? invoice.findings.map((finding, index) => {
+        {manual && findings.length > 0 && <p className="text-support text-muted">Confirmed arithmetic discrepancies; other checks still need review.</p>}
+        {findings.length ? findings.map((finding, index) => {
           const target = findingPage(finding);
           const canLocate = target !== null && !!invoice.pages?.some(page => page.page_index === target) && finding.field_key !== null;
           return <FindingCard key={finding.id} finding={finding} index={index} canLocate={canLocate} locate={() => {

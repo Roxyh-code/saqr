@@ -23,12 +23,7 @@ def evaluate_vat_arithmetic(
     if type(ready) is not bool or not isinstance(policy_version, str) or not policy_version:
         return RuleResult(R2, "NOT_EVALUABLE", reason="source_evidence_gate_unavailable")
     if not ready:
-        return RuleResult(
-            R2,
-            "NOT_EVALUABLE",
-            facts={"source_reliability_policy_version": policy_version},
-            reason="source_evidence_unreliable",
-        )
+        return _evaluate_partial(facts, ruleset, readiness, policy_version)
 
     missing_fields = [
         field_key
@@ -194,4 +189,55 @@ def evaluate_vat_arithmetic(
         "FINDING",
         findings=tuple(findings),
         facts=result_facts,
+    )
+
+
+
+def _evaluate_partial(
+    facts: InvoiceFacts, ruleset: Ruleset, readiness: R2Readiness, policy_version: str
+) -> RuleResult:
+    """Check only individually admitted comparisons; never return invoice clearance."""
+    fields = getattr(readiness, "r2_verified_fields", ())
+    if not isinstance(fields, tuple) or not fields:
+        return RuleResult(R2, "NOT_EVALUABLE", reason="source_evidence_unreliable")
+    try:
+        recomputed = recompute_invoice(facts.line_items)
+    except ValueError:
+        return RuleResult(R2, "NOT_EVALUABLE", reason="invalid_arithmetic_input")
+    if not recomputed.complete or recomputed.subtotal_fils is None or recomputed.vat_total_fils is None:
+        return RuleResult(R2, "NOT_EVALUABLE", reason="line_items_not_recomputable")
+    subtotal, vat = recomputed.subtotal_fils, recomputed.vat_total_fils
+    comparisons = (
+        ("subtotal_fils", facts.subtotal_fils, subtotal, "r2.subtotal_mismatch",
+         "The subtotal does not match the recomputed line taxable amounts."),
+        ("total_vat_fils", facts.total_vat_fils, vat, "r2.vat_total_mismatch",
+         "The VAT total does not match the VAT recomputed from the line items."),
+        ("grand_total_fils", facts.grand_total_fils, subtotal + vat, "r2.grand_total_mismatch",
+         "The grand total does not match the recomputed subtotal plus VAT."),
+    )
+    cfg = ruleset.vat_arithmetic
+    findings = []
+    for key, recorded, expected, template, message in comparisons:
+        if key not in fields or recorded is None:
+            continue
+        try:
+            if within_tolerance(recorded, expected, cfg.tolerance_fils):
+                continue
+        except ValueError:
+            continue
+        findings.append(FindingCandidate(
+            rule_id=R2, severity=ruleset.severity_map["vat_total_mismatch"],
+            field_key="totals." + key, message=message, message_template_id=template,
+            evidence={
+                "partial_verified": True,
+                "source_reliability_policy_version": policy_version,
+                "mismatch_field": "totals." + key,
+                "extracted_fils": recorded, "recomputed_fils": expected,
+                "difference_fils": recorded - expected, "tolerance_fils": cfg.tolerance_fils,
+            },
+            source_ref=cfg.source_ref, ruleset_version=ruleset.version,
+        ))
+    return RuleResult(
+        R2, "FINDING" if findings else "NOT_EVALUABLE", tuple(findings),
+        reason="partial_source_evidence",
     )

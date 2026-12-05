@@ -16,14 +16,18 @@ export function batchMood(batch: Batch): SaqrMood {
 
 export function invoiceMood(invoice: InvoiceDetail): SaqrMood {
   if (!isTerminal(invoice.status)) return "thinking";
-  if (invoice.status !== "READY") return "calm";
-  const open = invoice.findings.filter(finding => finding.status === "OPEN");
+  if (invoice.status !== "READY" && invoice.status !== "NEEDS_MANUAL_REVIEW") return "calm";
+  const open = invoice.findings.filter(finding => finding.status === "OPEN"
+    && (invoice.status === "READY" || finding.partial_verified === true));
   if (open.some(finding => finding.severity === "HIGH")) return "alarmed";
   if (open.some(finding => finding.severity === "MEDIUM")) return "suspicious";
   return "calm";
 }
 
 export function verifiedSaqrLine(invoice: InvoiceDetail): string | null {
-  if (invoice.status !== "READY" || invoice.saqr?.line_verified !== true) return null;
-  return invoice.saqr.line.trim() || null;
+  if (invoice.saqr?.line_verified !== true) return null;
+  const line = invoice.saqr.line.trim();
+  if (invoice.status === "READY") return line || null;
+  if (invoice.status === "NEEDS_MANUAL_REVIEW" && invoice.findings.some(f => f.partial_verified === true && f.status === "OPEN" && f.message.trim() === line)) return line || null;
+  return null;
 }

@@ -93,6 +93,7 @@ function finding(v: unknown, pages?: InvoicePage[]): Finding {
   });
   return {
     id, rule_id: string(o.rule_id), severity: oneOf(o.severity, ["HIGH", "MEDIUM"]),
+    ...(o.partial_verified === true ? { partial_verified: true } : {}),
     status: oneOf(o.status, ["OPEN", "ACCEPTED"]), field_key, message: string(o.message), boxes,
     ...(evidence === undefined ? {} : { evidence }),
     ...(typeof o.source_ref === "string" ? { source_ref: o.source_ref } : {}),

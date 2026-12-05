@@ -472,6 +472,7 @@ def _persist_success(
                 "attempt_number": attempt.attempt_number,
                 "reliability_policy_version": assessment.policy_version,
                 "r2_ready": assessment.r2_ready,
+                "r2_verified_fields": list(assessment.r2_verified_fields),
                 "reliability_issues": [
                     {"field_key": issue.field_key, "reason": issue.reason}
                     for issue in assessment.issues

@@ -31,11 +31,12 @@ from app.services.risk import FindingState, RiskInvoice, compute_vat_at_risk
 app = FastAPI(
     title="Saqr local live rehearsal",
     lifespan=lifespan,
-    exception_handlers=production_app.exception_handlers,
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
 )
+for exception_type, handler in production_app.exception_handlers.items():
+    app.add_exception_handler(exception_type, handler)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -208,6 +209,16 @@ def get_batch(batch_id: UUID, session: DB) -> dict[str, object]:
         }
 
 
+def is_partial_verified(row: InvoiceFinding) -> bool:
+    return (
+        row.rule_id == "R2_VAT_ARITHMETIC"
+        and row.evidence_json.get("partial_verified") is True
+        and row.evidence_json.get("source_reliability_policy_version")
+        == "r2-source-gate-v2-field-evidence"
+        and bool(row.boxes_json)
+    )
+
+
 def finding_payload(row: InvoiceFinding) -> dict[str, object]:
     key = ALIASES.get(row.field_key, row.field_key)
     boxes = []
@@ -226,6 +237,7 @@ def finding_payload(row: InvoiceFinding) -> dict[str, object]:
             whole, fraction = divmod(abs(amount), 100)
             evidence.append({"label": label, "value": f"AED {sign}{whole}.{fraction:02d}"})
     return {
+        "partial_verified": is_partial_verified(row),
         "id": str(row.id), "rule_id": row.rule_id, "field_key": key,
         "severity": row.severity, "status": row.status, "message": row.message,
         "boxes": boxes, "evidence": evidence,
@@ -265,7 +277,9 @@ def get_invoice(invoice_id: UUID, session: DB) -> dict[str, object]:
         findings = list(session.scalars(
             select(InvoiceFinding).where(InvoiceFinding.invoice_id == row.id)
             .order_by(InvoiceFinding.created_at, InvoiceFinding.id)
-        )) if success and row.status is InvoiceStatus.READY else []
+        )) if success else []
+        if row.status is not InvoiceStatus.READY:
+            findings = [finding for finding in findings if is_partial_verified(finding)]
         pages = list(session.scalars(
             select(InvoicePage).where(InvoicePage.invoice_id == row.id)
             .order_by(InvoicePage.page_index)
