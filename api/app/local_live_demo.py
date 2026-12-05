@@ -186,7 +186,9 @@ def get_batch(batch_id: UUID, session: DB) -> dict[str, object]:
         rollup = compute_vat_at_risk(
             RiskInvoice(
                 status=str(summary["status"]),
-                input_vat_fils=row.input_vat_fils if summary["input_vat_fils"] is not None else None,
+                input_vat_fils=(
+                    row.input_vat_fils if summary["input_vat_fils"] is not None else None
+                ),
                 findings=(FindingState(str(summary["risk_level"]), "OPEN"),)
                 if summary["risk_level"] is not None else (),
             )
