@@ -167,6 +167,7 @@ class ProcessingAttempt(Base):
         ),
         UniqueConstraint("invoice_id", "id", name="uq_processing_attempts_invoice_id_id"),
         CheckConstraint("attempt_number >= 1", name="attempt_number_positive"),
+        Index("ix_processing_attempts_status_queued_at", "status", "queued_at"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
