@@ -53,7 +53,8 @@ test("synthetic vertical slice: VAT evidence, Saqr voice, report, test WhatsApp 
   expect(url.origin).toBe("https://wa.me");
   expect(url.pathname).toBe("/12025550123");
   expect(url.searchParams.get("text")).toContain("SAQR DEMO");
-  expect(url.searchParams.get("text")).toContain("DEMO-003");
-  expect(url.searchParams.get("text")).toContain("VAT discrepancy");
+  expect(url.searchParams.get("text")).toContain("2 invoices from 2 suppliers need follow-up.");
+  expect(url.searchParams.get("text")).not.toContain("Example Gulf Office Trading");
+  expect(url.searchParams.get("text")).not.toContain("Please provide a corrected invoice");
   // No external navigation or message transmission in the test.
 });

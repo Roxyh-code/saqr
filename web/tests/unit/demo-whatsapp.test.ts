@@ -18,7 +18,14 @@ describe("synthetic WhatsApp rehearsal", () => {
     const { client, en, ar } = await fixture();
     const message = demoWhatsAppMessage(en, client, "mock", true)!;
     expect(message).toContain("SAQR DEMO");
-    expect(message).toContain("DEMO-003");
+    expect(message).toContain("2 invoices from 2 suppliers need follow-up.");
+    for (const report of [en, ar]) {
+      const payload = demoWhatsAppMessage(report, client, "mock", true)!;
+      for (const note of report.supplier_notes) {
+        expect(payload).not.toContain(note.body);
+        expect(payload).not.toContain(note.follow_up!.supplier_name);
+      }
+    }
     expect(message).not.toContain(client.display_name);
     expect(demoWhatsAppMessage(ar, client, "mock", true)).toContain("تجربة صقر");
     expect(demoWhatsAppMessage(en, client, "live", true)).toBeNull();

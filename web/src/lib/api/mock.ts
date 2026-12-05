@@ -138,9 +138,14 @@ export function createMockApi(now = Date.now): SaqrApi {
           follow_up: { supplier_name: name, invoice_ids: [item.summary.id], severity: f.severity, issues: [issue] } }];
       });
       const warning = locale === "ar" ? "مثال تجريبي فقط. لا ترسل هذا التقرير." : "Synthetic demo summary only. Do not send this report.";
+      const invoiceCount = new Set(notes.flatMap(note => note.follow_up?.invoice_ids ?? [])).size;
+      const supplierCount = new Set(notes.map(note => note.supplier_key)).size;
+      const clientSummary = locale === "ar"
+        ? `عدد الفواتير التي تتطلب متابعة: ${invoiceCount}. عدد الموردين: ${supplierCount}. يرجى مراجعة نتائج الفحص.`
+        : `${invoiceCount} ${invoiceCount === 1 ? "invoice" : "invoices"} from ${supplierCount} ${supplierCount === 1 ? "supplier" : "suppliers"} need follow-up. Please review the check results.`;
       const report: ClientReport = { id: next("report"), batch_id: id, client_id: b.clientId, is_demo: true,
         language: locale, status: "DRAFT",
-        body: [warning, ...notes.map(n => n.follow_up?.supplier_name + ": " + n.body)].join("\n\n"), supplier_notes: notes };
+        body: [warning, clientSummary].join("\n\n"), supplier_notes: notes };
       const existing = b.reports.get(locale);
       if (existing) return structuredClone(existing);
       b.reports.set(locale, report); return structuredClone(report);
