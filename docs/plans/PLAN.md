@@ -16,6 +16,9 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 3.02–3.03, 3.05 Client setup | Roxy | P0 | Merged | [Task plan](tasks/3.02-3.03-3.05-client-setup.md) | [#44](https://github.com/Roxyh-code/saqr/pull/44) |
 | 3.04 Demo entry | Roxy | P0 | Merged | [Task plan](tasks/3.04-demo-batch-entry.md) | [#46](https://github.com/Roxyh-code/saqr/pull/46) |
 | 0.21 Browser regression and CI | Roxy | P0 | Merged | [Task plan](tasks/0.21-browser-regression-ci.md) | [#47](https://github.com/Roxyh-code/saqr/pull/47) |
+| 0.22–0.24 Collaboration protocol, sync guard and overlap detection | Roxy + Ibrahim review | P0 | Validating | [Task plan](tasks/0.22-0.24-collaboration-guard.md) | — |
+| 0.25 Distributed progress tracking | Shared | P1 | Pending | — | — |
+| 0.26 API contract drift detection | Shared | P0 | Pending | I.06 / live integration | — |
 | 4.01–4.03 Camera | Roxy | P0 | Merged | [Task plan](tasks/4.01-4.03-live-camera.md) | [#48](https://github.com/Roxyh-code/saqr/pull/48) |
 | 4.04–4.06 Upload | Roxy | P0 | Merged | [Task plan](tasks/4.04-4.06-upload-pipeline.md) | [#49](https://github.com/Roxyh-code/saqr/pull/49) |
 | A.01 LLM adapter and extraction schema | Roxy | P0 | Merged | [Task plan](tasks/A.01-extraction-foundation.md) | [#50](https://github.com/Roxyh-code/saqr/pull/50) |
@@ -61,6 +64,11 @@ Use [task-plan template](tasks/TEMPLATE.md) and [execution workflow](../13-agent
 | 0.19 | Camera feasibility research / acceptance | P0 | research complete; standalone PoC superseded by 4.08 and 9.03 |
 | 0.20 | Task-level Persistent Planning | P0 | merged #39; docs only |
 | 0.21 | Browser regression and CI integration | P0 | merged #47; both browser jobs passed |
+| 0.22 | Multi-agent Collaboration Protocol | P0 | validating; see 27 |
+| 0.23 | Upstream Sync and Merge Conflict Checker | P0 | validating |
+| 0.24 | File Ownership and Cross-PR Overlap Detection | P0 | validating |
+| 0.25 | Distributed Task Tracking and Progress Sync | P1 | pending |
+| 0.26 | API Contract Drift Detection | P0 | pending; align with I.06 |
 
 ## Cross-workstream AI and backend acceptance
 
@@ -201,7 +209,7 @@ Foundation merged in #26–28; tests #31 and lockfile repair #33. Checked means 
 
 ## Upstream integration checkpoint (Dec 4)
 
-Frontend/AI PRs #50–#57 are merged in the fork; backend I.01–I.03 are merged upstream. The independent integration branch combines both histories without rewriting either main. Combined CI, actual API contract reconciliation, shared canonical-page/worker integration and live-device acceptance are still pending. Prioritize integration before Phase 8; do not treat standalone mock/browser or backend unit tests as live end-to-end evidence. PR numbers for I.01–I.03 refer to Ibrahim’s upstream; frontend PR numbers refer to the fork.
+Frontend/AI PRs #50–#57 are merged in the fork; backend I.01–I.03 are merged upstream. Upstream PR #14 merged; the fork main was fast-forwarded to the same canonical commit 3c4a254. Use the canonical upstream as the common baseline from now on. Combined CI, actual API contract reconciliation, shared canonical-page/worker integration and live-device acceptance are still pending. Prioritize integration before Phase 8; do not treat standalone mock/browser or backend unit tests as live end-to-end evidence. PR numbers for I.01–I.03 refer to Ibrahim’s upstream; frontend PR numbers refer to the fork.
 
 ## Critical path and acceptance
 - Camera feasibility is established by browser documentation; no separate PoC route. Phase 4.01–4.03 implements the scanner; retain real HTTPS iPhone Safari and Android Chrome acceptance (4.08/9.03): permissions, rear camera preference, inline preview, readable repeated captures, denied permission/file fallback, and track release. Do not claim device compatibility until tested. See ADR 0001.

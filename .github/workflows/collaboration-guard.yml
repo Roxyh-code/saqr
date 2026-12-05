@@ -1,0 +1,35 @@
+name: Collaboration Guard
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  preflight:
+    name: Upstream freshness and merge simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Offline checker tests
+        run: python -m unittest discover -s scripts/tests -v
+      - name: Canonical upstream preflight
+        env:
+          CURRENT_PR: ${{ github.repository == 'ibrahimMohamed124/saqr' && github.event.pull_request.number || '' }}
+          GITHUB_TOKEN: ${{ github.repository == 'ibrahimMohamed124/saqr' && github.token || '' }}
+        run: |
+          if [ -n "$CURRENT_PR" ]; then
+            python scripts/check_collaboration.py --pr-number "$CURRENT_PR"
+          else
+            python scripts/check_collaboration.py
+          fi

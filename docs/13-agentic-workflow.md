@@ -2,6 +2,7 @@
 
 One logical change, one branch, one PR. Group related small tasks only when independently reviewable. Human owns scope, architecture/legal decisions and merge. Agent owns bounded implementation and evidence.
 
+0. Follow [27 — Collaboration protocol](27-collaboration-protocol.md): fetch canonical main, check ancestry and simulate merge, inspect ownership and active PR overlap for planned files before implementation. Stop stale/conflicted work; coordinate shared paths and dependencies. Repeat before PR and merge.
 1. Read task ID, acceptance criteria, actual main and relevant routed docs. Identify open decisions, dependency versions and smallest scope. Do not guess legal rules.
 2. Create or refresh the active task plan on the feature branch using `plans/tasks/TEMPLATE.md`; commit the plan before functional edits. Define failure/success cases. For deterministic behavior write a failing test first where feasible and verify the expected failure. Do not weaken existing tests to pass.
 3. Implement minimum change; keep secrets/real invoices out. Run targeted checks then applicable full checks from web/ or api/. Record commands and actual outputs.

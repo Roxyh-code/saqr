@@ -1,0 +1,84 @@
+{
+  "rules": [
+    {
+      "pattern": "docs/plans/tasks/I.*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/models/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/db/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/api/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/rules/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/core/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/migrations/*",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/services/upload_files.py",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/services/private_storage.py",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "api/app/services/batch_capacity.py",
+      "owner": "Ibrahim"
+    },
+    {
+      "pattern": "web/src/lib/api/*",
+      "owner": "Shared"
+    },
+    {
+      "pattern": "web/*",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "docs/plans/tasks/A.*",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/agent/*",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/integrations/*",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/services/extraction*.py",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/services/canonical_pages.py",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/services/vision_ocr.py",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "api/app/services/field_alignment.py",
+      "owner": "Roxy"
+    },
+    {
+      "pattern": "*",
+      "owner": "Shared"
+    }
+  ]
+}
