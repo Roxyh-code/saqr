@@ -1,7 +1,7 @@
 name: Collaboration Guard
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/i04-vat-rules-clean]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
