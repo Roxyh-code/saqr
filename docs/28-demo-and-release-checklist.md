@@ -4,25 +4,9 @@ Preparation snapshot, 6 December 2026. This is a rehearsal and release evidence 
 
 ## Choose the demo mode
 
-- **Synthetic public/demo candidate:** explicit mock API, fixed sample data, no paid provider or live upload endpoint. Clearly label synthetic sample results in narration and video. The temporary integrated mock branch (#61) predates some review fixes; refresh and rehearse the exact release candidate before filming.
+- **Synthetic public/demo candidate:** explicit mock API, fixed sample data, no paid provider or live upload endpoint. Clearly label synthetic sample results during demonstrations. The temporary integrated mock branch (#61) predates some review fixes; refresh and rehearse the exact release candidate before demonstration.
 - **Controlled local live candidate:** #62 is a development-only loopback bridge for synthetic test invoices. Never publish, tunnel or deploy it; replace it with the approved production API after I.06. The current feature branch predates later PR fixes and must be reconciled.
 - **Production live:** only when the formal API, auth, tenant isolation, current-attempt and report authorization gates pass. No real invoice/customer data in public demo. No automatic messages. Keep live sharing disabled until separately approved and validated.
-
-## Suggested 2:40 video storyboard
-
-Timing is a draft; cut to the actual competition limit and confirm official submission rules. Record actual app screens, not mockups masquerading as runtime.
-
-| Time | Visual | Narration / evidence |
-|---|---|---|
-| 0:00–0:20 | Welcome and existing Saqr eagle | Small business finance teams need to review invoices without manually cross-checking each field. Saqr brings the evidence and next steps together. |
-| 0:20–0:45 | Select client, camera or upload | Show an actual capture/upload on approved demo hardware. If mock, explain synthetic demo data; do not imply live OCR. |
-| 0:45–1:10 | Batch progress and results | Inspect review statuses and supported risk amount. Explain source reliability, not a legal verdict. |
-| 1:10–1:40 | DEMO-003 finding and page 2 highlight | Point out the confirmed source amount, expected amount and difference. Play verified speech if the release includes #19 and device acceptance passes. |
-| 1:40–2:00 | Architecture and evidence | Structured vision + independent OCR; deterministic rules; bounded Investigator with role/number guards; manual review when unsupported. Identify pending wiring if not integrated. |
-| 2:00–2:25 | Client report preview and test composer | Show aggregate client summary, separate supplier notes, explicit test recipient authorization, wa.me handoff only if #20 is merged and physically rehearsed. Do not send. |
-| 2:25–2:40 | Evaluation and closing | Show only measured results with mode and coverage. Explain remaining limitations and the human-controlled review boundary. |
-
-Fallback: if physical speech is unavailable, use on-screen transcript. If WhatsApp handoff fails, show report preview and state sharing is pending. If live detection is not integrated, demonstrate the labelled synthetic flow; never edit the video to imply live results.
 
 ## Physical-device rehearsal (P0)
 
@@ -63,7 +47,7 @@ Capture after final integration:
 - Client report / review: preview only, no recipient/phone/account information.
 - Evaluation summary: actual measured output with coverage and limitations.
 
-Do not invent screenshots or replace existing art. No public URL, metrics, voice/WhatsApp rehearsal or video supplied yet.
+Do not invent screenshots or replace existing art. No public URL, metrics, or voice/WhatsApp rehearsal supplied yet.
 
 ## Release sign-off record
 
@@ -75,6 +59,6 @@ Do not invent screenshots or replace existing art. No public URL, metrics, voice
 | Live end-to-end and auth | Actual synthetic workflow and isolation tests | Pending |
 | Evaluation | Versioned actual results and failure counts | Pending |
 | Public URL | Verified deployed mode and smoke | Pending |
-| Screenshots/video/submission | Actual files and official deadline/requirements | Pending |
+| Screenshots/submission | Actual files and official deadline/requirements | Pending |
 
 Keep #61/#62 as validation branches only; do not merge them wholesale. Final integration and release approval remain human-owned.
