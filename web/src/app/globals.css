@@ -392,3 +392,9 @@ body {
   @keyframes saqr-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
   @keyframes saqr-dot { 50% { opacity: .35; } }
 }
+
+/* Speech event-driven talking pose; decorative only, no invented timing/phoneme claim. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-speaking="true"] .saqr-mouth { transform-box: fill-box; transform-origin: center top; animation: saqr-talk-mouth 280ms ease-in-out infinite alternate; }
+  @keyframes saqr-talk-mouth { from { transform: scaleY(.25); } to { transform: scaleY(1.6); } }
+}

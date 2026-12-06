@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import { auditLayout } from "./support/layout-audit";
+
+test("synthetic rehearsal requires a confirmed test recipient; never opens external URL in tests", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try demo batch" }).click();
+  await expect(page.getByRole("heading", { name: "Batch results" })).toBeVisible({ timeout: 15000 });
+  await page.getByRole("link", { name: "Report to client" }).click();
+  await page.getByRole("button", { name: "Prepare report" }).click();
+  await page.getByRole("button", { name: "Preview report" }).click();
+  await page.getByRole("button", { name: "Open test WhatsApp" }).click();
+  const number = page.getByLabel("International WhatsApp number");
+  const confirmation = page.getByRole("checkbox", { name: /I control this number/ });
+  await expect(page.getByRole("button", { name: "Open WhatsApp composer" })).toBeDisabled();
+  await number.fill("123");
+  await expect(confirmation).toBeDisabled();
+  await number.fill("+1 (202) 555-0123");
+  await expect(page.getByRole("button", { name: "Open WhatsApp composer" })).toBeDisabled();
+  await confirmation.check();
+  const link = page.getByRole("link", { name: "Open WhatsApp composer" });
+  await expect(link).toBeVisible();
+  const href = new URL((await link.getAttribute("href"))!);
+  expect(href.hostname).toBe("wa.me");
+  expect(href.pathname).toBe("/12025550123");
+  expect(href.searchParams.get("text")).toContain("SAQR DEMO");
+  expect(href.searchParams.get("text")).toContain("2 invoices from 2 suppliers need follow-up.");
+  expect(href.searchParams.get("text")).not.toContain("Example Gulf Office Trading");
+  expect(href.searchParams.get("text")).not.toContain("Please provide a corrected invoice");
+  expect(await auditLayout(page)).toEqual([]);
+  await number.fill("+12025550124");
+  await expect(confirmation).not.toBeChecked();
+  await expect(link).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Open test WhatsApp" }).click();
+  await expect(number).toHaveValue("");
+  await expect(confirmation).not.toBeChecked();
+});
