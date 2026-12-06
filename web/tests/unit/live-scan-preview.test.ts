@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containRect, decodePreview, frameMoved } from "@/lib/live-scan-preview";
+import { containRect, decodePreview, frameMoved, livePreviewEnabled } from "@/lib/live-scan-preview";
 
 describe("live preview coordinate and movement guards", () => {
   it("maps landscape camera into a portrait viewfinder without stretching", () => {
@@ -23,5 +23,17 @@ describe("live preview coordinate and movement guards", () => {
     expect(()=>decodePreview({status:"no_hint",boxes:[box]})).toThrow();
     expect(()=>decodePreview({status:"possible_mismatch",boxes:[{...box,x:.9}]})).toThrow();
     expect(()=>decodePreview({status:"possible_mismatch",boxes:[{...box,field:"supplier.trn"}]})).toThrow();
+  });
+});
+
+
+describe("live preview explicit feature gate", () => {
+  it("defaults off and requires live API plus an explicit flag", () => {
+    expect(livePreviewEnabled("live", undefined)).toBe(false);
+    expect(livePreviewEnabled("live", "false")).toBe(false);
+    expect(livePreviewEnabled("mock", "true")).toBe(false);
+    expect(livePreviewEnabled("invalid", "true")).toBe(false);
+    expect(livePreviewEnabled("live", "true")).toBe(true);
+    expect(livePreviewEnabled(undefined, "true")).toBe(true);
   });
 });
