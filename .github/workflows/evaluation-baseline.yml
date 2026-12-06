@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - test/evaluation-baseline
-  pull_request:
-    branches: [main]
-    paths:
-      - .github/workflows/evaluation-baseline.yml
 
 permissions:
   contents: read
@@ -62,6 +58,61 @@ jobs:
           assert all("r2_ready" in r for r in rows), "Unmeasured cases: inspect full JSON"
           assert report["summary"]["measured"] == 11
           print("All 11 cases measured; benchmark pass/fail is recorded separately from workflow success.")
+          PY
+      - name: Diagnose confidence sensitivity without changing policy
+        run: |
+          uv run python - <<'PY'
+          import asyncio
+          import json
+          from pathlib import Path
+          from app.integrations.ocr_tesseract import TesseractOCR
+          from app.services.evaluation_dataset import CASES, render
+          from app.services.evaluation_harness import score_extraction, summarize
+          from app.services.extraction_reliability import assess_reliability
+
+          async def main():
+              font = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+              thresholds = (80, 75, 70, 60)
+              scores = {threshold: [] for threshold in thresholds}
+              money_rows = []
+              for case in CASES:
+                  rendered = render(case, font)
+                  reader = TesseractOCR("eng+ara" if case.layout == "arabic" else "eng")
+                  pages = tuple([await reader.read(page, timeout_seconds=20) for page in rendered.pages])
+                  for threshold in thresholds:
+                      assessment = assess_reliability(case.oracle(), pages, min_confidence=threshold)
+                      scores[threshold].append(score_extraction(
+                          case, rendered, case.oracle(), assessment, mode="ocr_oracle",
+                      ))
+                  # Diagnostic only: source words in known synthetic totals area,
+                  # not a new matching algorithm or production confidence policy.
+                  for page in pages:
+                      for region in rendered.regions:
+                          if region.page != page.index:
+                              continue
+                          y = region.y * page.height_px
+                          bottom = (region.y + region.height) * page.height_px
+                          words = [
+                              {"text": word.text, "confidence": round(word.confidence, 2),
+                               "center_x": round((word.left + word.width / 2) / page.width_px, 4)}
+                              for word in page.words
+                              if word.top < bottom and word.top + word.height > y
+                          ]
+                          money_rows.append({"case": case.id, "field": region.field_key,
+                                             "page": page.index, "words": words})
+              output = {
+                  "mode": "diagnostic_only_not_policy_change",
+                  "sweep": [{"threshold": t, "summary": summarize(scores[t]),
+                             "cases": [{"case": r["case"], "passed": r["passed"],
+                                        "r2_ready": r["r2_ready"], "issues": r["issues"]}
+                                       for r in scores[t]]}
+                            for t in thresholds],
+                  "synthetic_totals_words": money_rows,
+              }
+              Path("data/eval-baseline/diagnostics.json").write_text(json.dumps(output, indent=2))
+              print(json.dumps(output, indent=2))
+
+          asyncio.run(main())
           PY
       - name: Retain synthetic evaluation evidence
         if: ${{ !cancelled() }}
