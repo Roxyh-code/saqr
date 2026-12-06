@@ -156,4 +156,5 @@ def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str) -> None
         assert result.status == "possible_mismatch"
         assert result.boxes[0].field == expected
         assert result.boxes[0].x > 0.65
-        assert result.boxes[0].y == pytest.approx((390 if expected == "total_vat_fils" else 510) / 850, abs=0.03)
+        expected_y = 390 if expected == "total_vat_fils" else 510
+        assert result.boxes[0].y == pytest.approx(expected_y / 850, abs=0.03)
