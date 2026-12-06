@@ -5,7 +5,7 @@ from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from app.integrations.llm_provider import VisionPage
 from app.integrations.ocr_tesseract import OCRPage, OCRWord, TesseractOCR
@@ -124,12 +124,13 @@ def test_split_columns_and_suffix_currency() -> None:
 
 
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="real OCR binary required")
+@pytest.mark.parametrize("scale", [1.0, 0.7])
 @pytest.mark.parametrize(("vat", "total", "expected"), [
     ("7.50", "157.50", "no_hint"),
     ("7.00", "157.50", "total_vat_fils"),
     ("7.50", "157.00", "grand_total_fils"),
 ])
-def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str) -> None:
+def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str, scale: float) -> None:
     # Actual raster, not mocked OCR. Large, separated columns like a camera frame.
     try:
         font = ImageFont.truetype("DejaVuSans.ttf", 44)
@@ -145,9 +146,12 @@ def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str) -> None
     ):
         draw.text((80, y), label, font=font, fill="black")
         draw.text((1000, y), value, font=font, fill="black")
+    if scale < 1:
+        image = image.resize((int(image.width * scale), int(image.height * scale)))
+        image = image.filter(ImageFilter.GaussianBlur(0.5))
     stream = BytesIO()
-    image.save(stream, format="JPEG", quality=90)
-    source = VisionPage(0, "image/jpeg", stream.getvalue(), 1400, 850)
+    image.save(stream, format="JPEG", quality=85)
+    source = VisionPage(0, "image/jpeg", stream.getvalue(), image.width, image.height)
     observed = asyncio.run(TesseractOCR("eng").read(source, timeout_seconds=10))
     result = inspect_frame(observed)
     if expected == "no_hint":
