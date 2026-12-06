@@ -27,7 +27,7 @@ Scope and non-goals:
 
 ## Collaboration preflight
 
-Review stage: fork validation / approved upstream handoff
+Review stage: <!-- Choose: fork validation / approved upstream handoff -->
 
 Canonical upstream SHA / feature head SHA:
 

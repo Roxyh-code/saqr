@@ -11,10 +11,14 @@ export function localSpeechVoice(voices: readonly SpeechSynthesisVoice[], langua
   return matching.find(voice => voice.default) ?? matching[0];
 }
 
-/** Only focus a confirmed field whose finding text matches the verified explanation. */
+/** Explicit server finding ID preferred; legacy DTOs require a unique exact text match. */
 export function spokenFinding(invoice: InvoiceDetail, line: string): { id: string; page: number } | null {
   if (verifiedSaqrLine(invoice) !== line) return null;
-  const matching = invoice.findings.filter(finding => finding.status === "OPEN" && finding.message.trim() === line);
+  const reference = invoice.saqr?.finding_id;
+  if (reference === null || reference === "") return null;
+  const matching = invoice.findings.filter(finding => finding.status === "OPEN"
+    && finding.message.trim() === line && (reference === undefined || finding.id === reference));
+  // A supplied but stale/invalid ID must not fall back to a different finding.
   if (matching.length !== 1) return null;
   const id = matching[0].id;
   for (const page of invoice.pages ?? []) {

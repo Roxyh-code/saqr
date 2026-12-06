@@ -7,17 +7,20 @@ import { Saqr } from "./Saqr";
 import type { SaqrMood } from "@/lib/saqr-mood";
 import { localSpeechVoice, speechLocale } from "@/lib/saqr-speech";
 
-type Playback = "idle" | "starting" | "speaking" | "unavailable";
+type Playback = "idle" | "loading" | "starting" | "speaking" | "unavailable";
+const VOICE_LOAD_TIMEOUT_MS = 3000;
 
 export function SaqrCallout({ mood, line, onSpeak }: { mood: SaqrMood; line: string; onSpeak?: () => void }) {
   const [playback, setPlayback] = useState<Playback>("idle");
   const active = useRef<SpeechSynthesisUtterance | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pending = useRef<(() => void) | null>(null);
   const pathname = usePathname();
   const speaking = playback === "speaking";
-  const playing = speaking || playback === "starting";
+  const playing = speaking || playback === "starting" || playback === "loading";
 
   function stop() {
+    pending.current?.();
     const previous = active.current;
     active.current = null;
     clearTimeout(timeout.current);
@@ -30,14 +33,16 @@ export function SaqrCallout({ mood, line, onSpeak }: { mood: SaqrMood; line: str
 
   useEffect(() => {
     function cancel() {
+      const waiting = pending.current !== null;
+      pending.current?.();
       const previous = active.current;
       active.current = null;
       clearTimeout(timeout.current);
       if (previous) {
         previous.onstart = previous.onend = previous.onerror = null;
         window.speechSynthesis?.cancel();
-        setPlayback("idle");
       }
+      if (previous || waiting) setPlayback("idle");
     }
     function hidden() { if (document.hidden) cancel(); }
     document.addEventListener("visibilitychange", hidden);
@@ -49,13 +54,8 @@ export function SaqrCallout({ mood, line, onSpeak }: { mood: SaqrMood; line: str
     };
   }, [line, pathname]);
 
-  function play() {
-    if (active.current) { stop(); return; }
-    const engine = window.speechSynthesis;
-    if (!engine || typeof SpeechSynthesisUtterance === "undefined") { setPlayback("unavailable"); return; }
+  function startVoice(engine: SpeechSynthesis, voice: SpeechSynthesisVoice) {
     try {
-      const voice = localSpeechVoice(engine.getVoices(), speechLocale(line));
-      if (!voice) { setPlayback("unavailable"); return; }
       const utterance = new SpeechSynthesisUtterance(line);
       utterance.voice = voice;
       utterance.lang = voice.lang;
@@ -88,6 +88,51 @@ export function SaqrCallout({ mood, line, onSpeak }: { mood: SaqrMood; line: str
     }
   }
 
+  function play() {
+    if (active.current || pending.current) { stop(); return; }
+    const engine = window.speechSynthesis;
+    if (!engine || typeof SpeechSynthesisUtterance === "undefined") { setPlayback("unavailable"); return; }
+    try {
+      const language = speechLocale(line);
+      const voice = localSpeechVoice(engine.getVoices(), language);
+      if (voice) { startVoice(engine, voice); return; }
+      setPlayback("loading");
+      // Some browsers populate local voices only after the first getVoices().
+      // Register once per explicit tap; bound the wait and clean up on every exit.
+      function cleanup() {
+        if (pending.current !== cleanup) return;
+        pending.current = null;
+        clearTimeout(timeout.current);
+        engine.removeEventListener("voiceschanged", changed);
+      }
+      function changed() {
+        if (pending.current !== cleanup) return;
+        try {
+          const loaded = localSpeechVoice(engine.getVoices(), language);
+          if (!loaded) return;
+          cleanup();
+          if (!document.hidden) startVoice(engine, loaded);
+          else setPlayback("idle");
+        } catch {
+          cleanup();
+          setPlayback("unavailable");
+        }
+      }
+      pending.current = cleanup;
+      engine.addEventListener("voiceschanged", changed);
+      timeout.current = setTimeout(() => {
+        if (pending.current !== cleanup) return;
+        cleanup();
+        setPlayback("unavailable");
+      }, VOICE_LOAD_TIMEOUT_MS);
+      // Cover a voice arriving between initial lookup and listener registration.
+      changed();
+    } catch {
+      stop();
+      setPlayback("unavailable");
+    }
+  }
+
   return (
     <Card tone="accent" className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-3 !rounded-tile">
       <Saqr mood={mood} size={72} speaking={speaking} />
@@ -102,6 +147,7 @@ export function SaqrCallout({ mood, line, onSpeak }: { mood: SaqrMood; line: str
         </div>
         <p className="break-words text-body font-semibold">{line}</p>
         {playback === "unavailable" && <p role="status" className="text-support text-muted">Voice unavailable on this device. Try again or read the explanation.</p>}
+        {playback === "loading" && <p role="status" className="text-support text-muted">Loading device voices…</p>}
         {playback === "starting" && <p role="status" className="text-support text-muted">Starting voice…</p>}
       </div>
     </Card>

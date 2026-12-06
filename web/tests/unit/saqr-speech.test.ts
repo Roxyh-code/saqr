@@ -25,3 +25,16 @@ describe("verified speech", () => {
     expect(spokenFinding(missing, missing.saqr!.line)).toBeNull();
   });
 });
+
+
+it("prefers the explicit finding ID and rejects invalid or ambiguous legacy associations", () => {
+  const { detail } = makeDemoInvoice("vat", 2);
+  const line = detail.saqr!.line;
+  const duplicate = { ...detail.findings[0], id: "other" };
+  const invoice = { ...detail, findings: [...detail.findings, duplicate] };
+  expect(spokenFinding(invoice, line)?.id).toBe(detail.findings[0].id);
+  expect(spokenFinding({ ...invoice, saqr: { ...detail.saqr!, finding_id: "unknown" } }, line)).toBeNull();
+  expect(spokenFinding({ ...invoice, saqr: { ...detail.saqr!, finding_id: undefined } }, line)).toBeNull();
+  expect(spokenFinding({ ...invoice, saqr: { ...detail.saqr!, finding_id: null } }, line)).toBeNull();
+  expect(spokenFinding({ ...detail, saqr: { ...detail.saqr!, finding_id: undefined } }, line)?.id).toBe(detail.findings[0].id);
+});
