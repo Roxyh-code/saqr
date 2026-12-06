@@ -1,0 +1,10 @@
+# A.08–A.09 — Synthetic invoice evaluation dataset and harness
+
+Owner: Roxy. Status: In progress. Base: canonical main 08f65b2, same fork main. Planned paths independent of active fork PRs #58–63 and Ibrahim I.04/I.05 as checked before edits. No production worker, API, rules, DB, CI or shared master-plan changes.
+
+## Acceptance
+- Generate fixed synthetic invoice documents, explicit printed-field oracle, expected provisional rule/field pairs, known amount regions and contextual prerequisites. Cover clear, VAT/subtotal/grand errors, missing TRN, duplicate, large purchase missing record, degraded input, layout, Arabic, multiple pages. Duplicate requires separate same-client prior upload; large purchase requires absence of accepted attached record. Not tax advice or approved legal rules.
+- Provide generate-only, real OCR with known-answer candidate (not AI), opt-in real provider mode using existing extraction/reliability, and offline scoring of actual application observations once formal API lands. No arbitrary image input or credentials in output. Real extraction measures exact field fidelity, readiness and geometry; rule metrics only from supplied observed app results, never from oracle. Missing/failed cases visible; no fabricated success. Unknown usage/cost stays unknown. Use bounded calls, no auto sending, no actual customer data.
+- Arabic fixture requires a suitable local Arabic font/shaping; multi-page canonical image evaluation is not proof of PDF upload path. Document unsupported layout/Arabic/manual review transparently.
+- Unit tests for fixture truth, arithmetic, context, geometry, scoring, missing/extra findings, unavailable metrics, error handling. CI must pass before handoff. Live run and formal upload integration remain separate.
+- Provisional rules pinned to Ibrahim I.04/I.05 ruleset demo-provisional-2026-12-03: tolerance 1 fils, threshold 1000000 fils inclusive, R1 extraction gap (not verified absence), R4 same-client possible duplicate, not fraud. Reconcile with final approved contract before actual app scoring.
