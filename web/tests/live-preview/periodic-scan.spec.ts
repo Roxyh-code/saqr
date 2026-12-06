@@ -74,3 +74,42 @@ test("a delayed mismatch holds the exact submitted image and resumes explicitly"
   await expect(held).toHaveCount(0);
   await expect(shutter).toBeEnabled();
 });
+
+
+test("confirmed scan stages one invoice and uses the ordinary batch upload", async ({ page }) => {
+  await installCameraFixture(page, "live");
+  let uploads = 0;
+  await page.route("**/test-api/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/scan-preview")) {
+      await route.fulfill({ json: { status: "no_hint", boxes: [] } });
+    } else if (path.endsWith("/batches/test-batch/invoices")) {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().headers()["content-type"]).toContain("multipart/form-data");
+      expect(route.request().postDataBuffer()?.toString("latin1")).toContain('name="files"; filename="scan-');
+      uploads++;
+      await route.fulfill({ json: { batch_id: "test-batch", accepted: 1, invoices: [{ id: "invoice-1", status: "UPLOADED" }] } });
+    } else if (path.endsWith("/batches/test-batch")) {
+      await route.fulfill({ json: {
+        id: "test-batch", client_id: "test-client", status: uploads ? "PROCESSING" : "CREATED",
+        currency: "AED", progress: { total: uploads ? 1 : 0, ready: 0, manual_review: 0, failed: 0 },
+        vat_at_risk_fils: 0, invoices: uploads ? [{ id: "invoice-1", invoice_number: null, status: "UPLOADED", risk_level: null, input_vat_fils: null }] : [],
+      } });
+    } else {
+      await route.fulfill({ status: 404, json: {} });
+    }
+  });
+  await page.goto("/batches/test-batch/scan");
+  await waitForLiveCamera(page);
+  await page.getByRole("button", { name: "Enable live VAT preview" }).click();
+  await expect(page.getByRole("heading", { name: "Saqr says" })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("I read the totals and found no arithmetic hint. Add this invoice for a full check.")).toBeVisible();
+  expect(uploads).toBe(0);
+  await page.getByRole("button", { name: "Add to batch" }).click();
+  await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
+  expect(uploads).toBe(0);
+  await page.getByRole("button", { name: "Stop live preview" }).click();
+  await page.getByRole("button", { name: "Start checking" }).click();
+  await expect(page).toHaveURL(/\/batches\/test-batch$/);
+  expect(uploads).toBe(1);
+});
