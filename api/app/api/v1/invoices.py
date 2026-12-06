@@ -279,7 +279,11 @@ def get_invoice_page(
     page = session.scalar(
         select(InvoicePage)
         .join(Invoice, Invoice.id == InvoicePage.invoice_id)
-        .where(Invoice.id == invoice_id, InvoicePage.page_index == page_index)
+        .where(
+            Invoice.id == invoice_id,
+            Invoice.deleted_at.is_(None),
+            InvoicePage.page_index == page_index,
+        )
     )
     if page is None:
         raise ApiError(RESOURCE_NOT_FOUND, "The requested invoice page was not found.", 404)

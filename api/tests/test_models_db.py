@@ -339,6 +339,7 @@ def test_agent_run_attempt_set_null_survives_composite_ownership_fk(
 def test_invoice_upload_stores_canonical_private_page_and_check_record(
     session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from datetime import UTC, datetime
     from io import BytesIO
 
     from fastapi.testclient import TestClient
@@ -411,6 +412,14 @@ def test_invoice_upload_stores_canonical_private_page_and_check_record(
             assert record["page_count"] == 1
             assert "file_key" not in record
             assert "file_path" not in record
+
+            stored_invoice = session.get(Invoice, uuid.UUID(invoice_id))
+            assert stored_invoice is not None
+            stored_invoice.deleted_at = datetime.now(UTC)
+            session.commit()
+            deleted_page = http.get(f"/api/v1/invoices/{invoice_id}/pages/0")
+            assert deleted_page.status_code == 404
+            assert deleted_page.json()["error"]["code"] == "RESOURCE_NOT_FOUND"
     finally:
         app.dependency_overrides.pop(get_session, None)
 
@@ -852,7 +861,7 @@ def test_total_upload_body_limit_returns_stable_error_envelope() -> None:
     assert response.headers["x-request-id"] == payload["request_id"]
 
 
-def test_stale_attempt_recovery_marks_only_current_attempt_retryable(
+def test_dispatcher_recovery_sweep_marks_only_current_attempt_retryable(
     session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from datetime import UTC, datetime, timedelta
@@ -883,13 +892,16 @@ def test_stale_attempt_recovery_marks_only_current_attempt_retryable(
     monkeypatch.setattr(
         processing,
         "get_settings",
-        lambda: SimpleNamespace(processing_stale_after_seconds=60),
+        lambda: SimpleNamespace(
+            processing_stale_after_seconds=60,
+            processing_queue_grace_seconds=30,
+        ),
     )
 
-    recovered = processing.recover_stale_attempts(invoice_id=invoice.id, now=datetime.now(UTC))
+    queued = processing.recover_and_find_stale_attempts()
 
     session.expire_all()
-    assert recovered == 1
+    assert queued == []
     recovered_invoice = session.get(Invoice, invoice.id)
     assert recovered_invoice is not None
     assert recovered_invoice.status is InvoiceStatus.FAILED

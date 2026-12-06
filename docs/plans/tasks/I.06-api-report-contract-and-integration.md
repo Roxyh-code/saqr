@@ -24,7 +24,7 @@ Validation: API/frontend contract tests, phone smoke test and full CI.
 
 - A.05 reporting eligibility is not finalized in the maintained repository policy. In particular, there is no approved rule for which finding categories may appear as client summary actions or become SupplierNotes. The implemented summary is a count-only verified subset; it does not claim final tax-report eligibility. All SupplierNotes are withheld.
 - The Investigator defaults to disabled and synthetic demo batches remain excluded. If explicitly enabled with a configured provider, all runtime instances in one API process share the configured concurrency cap and each run receives a fresh bounded `ExecutionBudget`. The real EvidenceSource backends are unavailable, and runtime budgets have not been measured or approved for production; no provider-backed evidence retrieval is available.
-- Authentication and tenant authorization remain absent. All routes and report data are synthetic/demo-only and are not production multi-tenant security.
+- Authentication and tenant authorization remain absent. `APP_ENV=production` now fails closed with `503 AUTHORIZATION_NOT_CONFIGURED` on all data APIs (health endpoints remain available); this is a deployment guard, not authentication. Local development remains unauthenticated and must use synthetic data only. Implement real authentication and tenant scoping before opening data routes in production.
 
 ## Validation evidence
 

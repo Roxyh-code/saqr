@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
 from app.core.errors import (
+    AUTHORIZATION_NOT_CONFIGURED,
     INTERNAL_ERROR,
     REQUEST_VALIDATION_FAILED,
     UPLOAD_TOO_LARGE,
@@ -61,7 +62,25 @@ app.add_middleware(
 async def request_id_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
     request_id = uuid.uuid4().hex
     request.state.request_id = request_id
-    response = await call_next(request)
+    path = request.url.path
+    production_mode = settings.app_env.strip().lower() in {"prod", "production"}
+    public_health_paths = {"/api/v1/health", "/api/v1/health/llm"}
+    if production_mode and path.startswith("/api/v1/") and path not in public_health_paths:
+        response = JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "code": AUTHORIZATION_NOT_CONFIGURED,
+                    "message": (
+                        "API data access is disabled until authentication and tenant "
+                        "authorization are configured."
+                    ),
+                    "request_id": request_id,
+                }
+            },
+        )
+    else:
+        response = await call_next(request)
     if (
         response.status_code == 413
         and request.headers.get("content-type", "").lower().startswith("multipart/form-data")

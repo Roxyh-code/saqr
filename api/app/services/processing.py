@@ -912,7 +912,7 @@ async def queued_attempt_dispatcher() -> None:
     try:
         while True:
             try:
-                queued = await asyncio.to_thread(find_stale_queued_attempts)
+                queued = await asyncio.to_thread(recover_and_find_stale_attempts)
                 for invoice_id, attempt_id in queued:
                     task = asyncio.create_task(process_invoice_attempt(invoice_id, attempt_id))
                     in_flight.add(task)
@@ -981,3 +981,13 @@ def recover_stale_attempts(*, invoice_id: UUID | None = None, now: datetime | No
         for batch_id in affected_batches:
             _recompute_batch_rollup(session, batch_id)
     return recovered
+
+
+def recover_and_find_stale_attempts() -> list[tuple[UUID, UUID]]:
+    """Recover abandoned RUNNING work, then return old current QUEUED attempts.
+
+    This runs on every dispatcher cycle so a restart does not leave stale attempts
+    permanently RUNNING when no new invoice request arrives.
+    """
+    recover_stale_attempts()
+    return find_stale_queued_attempts()
