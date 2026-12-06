@@ -74,6 +74,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   const mounted = useRef(true);
   const [capturing, setCapturing] = useState(false);
   const [previewEnabled, setPreviewEnabled] = useState(false);
+  const [previewHeld, setPreviewHeld] = useState(false);
   const liveMode = process.env.NEXT_PUBLIC_API_MODE !== "mock";
   const [error, setError] = useState("");
   const regularPicker = useRef<HTMLInputElement>(null);
@@ -125,7 +126,7 @@ function ScanSession({ batch }: { batch: Batch }) {
 
   async function takePhoto() {
     const video = videoRef.current;
-    if (!video || cameraState.phase !== "live" || busy.current || uploadLock.current || remaining === 0) return;
+    if (!video || cameraState.phase !== "live" || previewHeld || busy.current || uploadLock.current || remaining === 0) return;
     busy.current = true;
     setCapturing(true);
     try {
@@ -234,7 +235,7 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>
           <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
             <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
-            {cameraState.phase === "live" ? <><ScanGuide />{liveMode && previewEnabled && !editingLocked && !capturing && remaining > 0 && <LiveScanPreview key={files.length} videoRef={videoRef} />}</> : (
+            {cameraState.phase === "live" ? <><ScanGuide />{liveMode && previewEnabled && !editingLocked && !capturing && remaining > 0 && <LiveScanPreview key={files.length} videoRef={videoRef} onHeldChange={setPreviewHeld} />}</> : (
               <div className="absolute inset-0 grid place-items-center p-5">
                 <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
               </div>
@@ -246,7 +247,7 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>}
           <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
             <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
-            <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
+            <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || previewHeld || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
               <span aria-hidden="true" className="size-14 rounded-pill bg-primary-foreground" />
             </IconButton>
             <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
