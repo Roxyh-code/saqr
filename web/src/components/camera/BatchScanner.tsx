@@ -242,7 +242,7 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>
           {liveMode && cameraState.phase === "live" && <div className="saqr-camera-controls grid gap-1 py-2">
             <Button variant="text" disabled={editingLocked || remaining === 0} aria-pressed={previewEnabled} onClick={() => setPreviewEnabled(value => !value)} className="!text-primary-foreground">{previewEnabled ? "Stop live preview" : "Enable live VAT preview"}</Button>
-            <p className="text-center text-label text-accent-soft">Optional: send stable camera frames to the local OCR backend. Preliminary only.</p>
+            <p className="text-center text-label text-accent-soft">Optional: send periodic camera frames to the local OCR backend. Preliminary only.</p>
           </div>}
           <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
             <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
