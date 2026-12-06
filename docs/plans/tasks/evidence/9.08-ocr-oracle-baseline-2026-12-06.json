@@ -1,0 +1,292 @@
+{
+  "dataset_version": "saqr-eval-v1",
+  "ruleset_version": "demo-provisional-2026-12-03",
+  "synthetic": true,
+  "mode": "ocr_oracle",
+  "results": [
+    {
+      "case": "TC01",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 423
+    },
+    {
+      "case": "TC02",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 384
+    },
+    {
+      "case": "TC03",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 393
+    },
+    {
+      "case": "TC04",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 383
+    },
+    {
+      "case": "TC05",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 361
+    },
+    {
+      "case": "TC06",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 380
+    },
+    {
+      "case": "TC07",
+      "mode": "ocr_oracle",
+      "passed": false,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "subtotal_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 386
+    },
+    {
+      "case": "TC08",
+      "mode": "ocr_oracle",
+      "passed": true,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 0,
+      "boxes_expected": 0,
+      "boxes_emitted": 0,
+      "issues": [
+        {
+          "field": "subtotal_fils",
+          "reason": "not_observed"
+        },
+        {
+          "field": "total_vat_fils",
+          "reason": "not_observed"
+        },
+        {
+          "field": "grand_total_fils",
+          "reason": "not_observed"
+        },
+        {
+          "field": "currency",
+          "reason": "explicit_aed_not_corroborated"
+        },
+        {
+          "field": "line_items",
+          "reason": "unsupported"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 178
+    },
+    {
+      "case": "TC09",
+      "mode": "ocr_oracle",
+      "passed": true,
+      "r2_ready": true,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 3,
+      "boxes_expected": 3,
+      "boxes_emitted": 3,
+      "issues": [],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 389
+    },
+    {
+      "case": "TC10",
+      "mode": "ocr_oracle",
+      "passed": true,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 610
+    },
+    {
+      "case": "TC11",
+      "mode": "ocr_oracle",
+      "passed": true,
+      "r2_ready": false,
+      "field_matches": {},
+      "fields_correct": 0,
+      "fields_scored": 0,
+      "boxes_correct": 2,
+      "boxes_expected": 3,
+      "boxes_emitted": 2,
+      "issues": [
+        {
+          "field": "total_vat_fils",
+          "reason": "low_confidence"
+        },
+        {
+          "field": "line_items",
+          "reason": "unsupported"
+        }
+      ],
+      "policy_version": "r2-source-gate-v1",
+      "admitted_calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 746
+    }
+  ],
+  "summary": {
+    "requested": 11,
+    "measured": 11,
+    "passed": 4,
+    "failures": 7,
+    "exact_field_accuracy": null,
+    "fields_scored": 0,
+    "amount_box_precision": 1,
+    "amount_box_recall": 0.7,
+    "r2_not_ready_rate": 0.9091,
+    "latency_ms_total": 4633,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": null,
+    "finding_metrics": null
+  }
+}
