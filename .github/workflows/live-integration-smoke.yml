@@ -1,0 +1,81 @@
+name: Remote full live integration smoke
+on:
+  push:
+    branches: [test/full-live-integration]
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.repository == 'Roxyh-code/saqr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: saqr_live_test
+          POSTGRES_USER: saqr
+          POSTGRES_PASSWORD: saqr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saqr -d saqr_live_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      WEB_ORIGIN: http://127.0.0.1:3100
+      DATABASE_URL: postgresql+psycopg://saqr:saqr_test@localhost:5432/saqr_live_test
+      UPLOAD_DIR: ./data/live-smoke/uploads
+      LLM_PROVIDER: mock
+      INVESTIGATOR_ENABLED: "false"
+      TTS_ENABLED: "false"
+      NEXT_PUBLIC_API_MODE: live
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000/api/v1
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: api/.python-version
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Migrate disposable database and prepare synthetic input
+        working-directory: api
+        run: |
+          uv sync --locked --group dev
+          uv run alembic upgrade head
+          uv run alembic current
+          uv run python -m app.services.evaluation_harness --generate-only --case TC01 --output-dir data/live-smoke
+      - name: Start official FastAPI server
+        working-directory: api
+        run: |
+          uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > data/live-smoke/api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          cat data/live-smoke/api.log
+          exit 1
+      - name: Install browser dependencies
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Live browser smoke (no frontend mocks)
+        working-directory: web
+        run: npx playwright test --config playwright.live.config.ts
+      - name: Synthetic smoke evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-smoke-${{ github.sha }}
+          path: |
+            web/live-report/
+            web/live-results/
+            api/data/live-smoke/api.log
+          retention-days: 7
+          if-no-files-found: warn
