@@ -1,7 +1,7 @@
 """Read-only preliminary arithmetic hints for a single live camera snapshot."""
 
-from collections import defaultdict
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Literal
 
@@ -119,7 +119,9 @@ def inspect_frame(page: OCRPage) -> Preview:
                 and (not separate or valid_words(amount_words))
             )
             if valid and fils is not None:
-                numbers = tuple(w for w in amount_words if _label(w.text) not in ("aed", "د.إ", "د.إ."))
+                numbers = tuple(
+                    w for w in amount_words if _label(w.text) not in ("aed", "د.إ", "د.إ.")
+                )
                 candidates[role].append(Amount(
                     fils, numbers, label in ("vat (5%)", "vat 5%", "vat @ 5%"),
                     label in ("taxable amount", "total taxable amount"),
