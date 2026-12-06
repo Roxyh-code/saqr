@@ -1,6 +1,11 @@
 export type PreviewBox = { field: "total_vat_fils" | "grand_total_fils"; x: number; y: number; width: number; height: number };
 export type PreviewResult = { status: "insufficient" | "no_hint" | "possible_mismatch"; boxes: PreviewBox[] };
 
+/** Public build-time opt-in; backend environment guard remains authoritative. */
+export function livePreviewEnabled(mode: string | undefined, flag: string | undefined): boolean {
+  return (mode === undefined || mode === "live") && flag === "true";
+}
+
 export function decodePreview(value: unknown): PreviewResult {
   if (!value || typeof value !== "object") throw new Error("Invalid preview");
   const result = value as Record<string, unknown>;
@@ -36,7 +41,7 @@ export function containRect(width: number,height: number,sourceWidth: number,sou
 }
 
 export async function requestPreview(frame: Blob, signal: AbortSignal): Promise<PreviewResult> {
-  if (process.env.NEXT_PUBLIC_API_MODE === "mock") throw new Error("Live backend required");
+  if (!livePreviewEnabled(process.env.NEXT_PUBLIC_API_MODE, process.env.NEXT_PUBLIC_LIVE_SCAN_PREVIEW_ENABLED)) throw new Error("Live preview disabled");
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (!base) throw new Error("Live backend required");
   const url = new URL(base);
