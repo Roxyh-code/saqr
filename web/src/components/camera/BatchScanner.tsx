@@ -257,7 +257,7 @@ function ScanSession({ batch }: { batch: Batch }) {
             <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
           </div>
           <div className="saqr-camera-sheet grid min-w-0 gap-4 bg-background text-foreground">
-            {previewReaction && <SaqrCallout {...{ autoPlay: true }} mood={previewReaction.status === "possible_mismatch" ? "suspicious" : "calm"} line={previewReaction.status === "possible_mismatch" ? (previewReaction.boxes[0]?.field === "total_vat_fils" ? "I spotted a possible VAT amount mismatch. Add this invoice to the batch for a full check." : "I spotted a possible total mismatch. Add this invoice to the batch for a full check.") : "I read the totals and found no arithmetic hint. Add this invoice for a full check."} />}
+            {previewReaction && <SaqrCallout autoPlay mood={previewReaction.status === "possible_mismatch" ? "suspicious" : "calm"} line={previewReaction.status === "possible_mismatch" ? (previewReaction.boxes[0]?.field === "total_vat_fils" ? "I spotted a possible VAT amount mismatch. Add this invoice to the batch for a full check." : "I spotted a possible total mismatch. Add this invoice to the batch for a full check.") : "I read the totals and found no arithmetic hint. Add this invoice for a full check."} />}
             {captures}
           </div>
         </div>
