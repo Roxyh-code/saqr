@@ -162,3 +162,74 @@ def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str, scale: 
         assert result.boxes[0].x > 0.65
         expected_y = 390 if expected == "total_vat_fils" else 510
         assert result.boxes[0].y == pytest.approx(expected_y / 850, abs=0.03)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(("vat", "total", "field"), [
+    ("٧٫٥٠", "١٥٧٫٥٠", None),
+    ("٧٫٠٠", "١٥٧٫٥٠", "total_vat_fils"),
+    ("٧٫٥٠", "١٥٧٫٠٠", "grand_total_fils"),
+])
+def test_arabic_inline_totals_and_digit_normalization(
+    reverse: bool, vat: str, total: str, field: str | None,
+) -> None:
+    rows = [
+        ("المبلغ الخاضع للضريبة", "١٥٠٫٠٠"),
+        ("ضريبة القيمة المضافة (٥٪)", vat),
+        ("الإجمالي شامل الضريبة", total),
+    ]
+    words = []
+    for i, (label, value) in enumerate(rows, 1):
+        tokens = (value + " د.إ " + label if reverse else label + " د.إ " + value).split()
+        for j, token in enumerate(tokens, 1):
+            words.append(OCRWord(token, 1, 1, i, j, j * 75, i * 50, 65, 20, 96))
+    result = inspect_frame(OCRPage(0, 800, 500, tuple(words)))
+    if field is None:
+        assert result.status == "no_hint" and not result.boxes
+    else:
+        assert result.status == "possible_mismatch"
+        assert result.boxes[0].field == field
+        assert result.boxes[0].x == pytest.approx(
+            (75 if reverse else len(rows[1 if field == "total_vat_fils" else 2][0].split()) * 75
+             + 150) / 800,
+        )
+
+
+def test_arabic_split_value_on_left() -> None:
+    labels = ["المبلغ الخاضع للضريبة", "ضريبة القيمة المضافة (٥٪)", "الإجمالي شامل الضريبة"]
+    values = ["١٥٠٫٠٠", "٧٫٠٠", "١٥٧٫٥٠"]
+    words = []
+    for i, (label, value) in enumerate(zip(labels, values, strict=True), 1):
+        for j, token in enumerate((label + " (AED)").split(), 1):
+            words.append(OCRWord(token, 1, 1, i, j, 750 - j * 75, i * 50, 65, 20, 96))
+        words.append(OCRWord(value, 2, 1, i, 1, 50, i * 50, 65, 20, 96))
+    result = inspect_frame(OCRPage(0, 800, 500, tuple(words)))
+    assert result.status == "possible_mismatch"
+    assert result.boxes[0].field == "total_vat_fils"
+    assert result.boxes[0].x == pytest.approx(50 / 800)
+
+
+@pytest.mark.parametrize("adjustment", [
+    "Shipping AED 10.00", "Discount AED 5.00", "Handling fee AED 2.00",
+    "Rounding AED 0.05", "Other charges AED 4.00", "خصم ٥٫٠٠ د.إ",
+    "رسوم الشحن ١٠٫٠٠ د.إ", "توصيل ١٠٫٠٠ د.إ",
+])
+def test_adjusted_invoices_abstain_even_when_totals_differ(adjustment: str) -> None:
+    source = page(total="167.50")
+    extra = tuple(
+        OCRWord(token, 1, 1, 4, j, j * 70, 200, 60, 20, 96)
+        for j, token in enumerate(adjustment.split(), 1)
+    )
+    result = inspect_frame(replace(source, words=(*source.words, *extra)))
+    assert result.status == "insufficient" and not result.boxes
+
+
+def test_generic_subtotal_and_grand_total_mismatch_abstains() -> None:
+    lines = ["Subtotal AED 150.00", "VAT AED 7.50", "Grand total AED 167.50"]
+    words = tuple(
+        OCRWord(token, 1, 1, i, j, j * 80, i * 50, 70, 20, 96)
+        for i, line in enumerate(lines, 1)
+        for j, token in enumerate(line.split(), 1)
+    )
+    result = inspect_frame(OCRPage(0, 800, 500, words))
+    assert result.status == "insufficient" and not result.boxes
