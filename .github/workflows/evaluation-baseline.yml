@@ -1,0 +1,73 @@
+name: Synthetic OCR evaluation baseline
+
+on:
+  push:
+    branches:
+      - test/evaluation-baseline
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/evaluation-baseline.yml
+
+permissions:
+  contents: read
+
+jobs:
+  oracle:
+    if: github.repository == 'Roxyh-code/saqr' && (github.ref == 'refs/heads/test/evaluation-baseline' || github.head_ref == 'test/evaluation-baseline')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    env:
+      APP_ENV: test
+      LLM_PROVIDER: mock
+      TTS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: api/.python-version
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e
+      - name: Install locked dependencies and independent OCR
+        run: |
+          uv sync --locked --group dev
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara fonts-dejavu-core
+          tesseract --version
+          tesseract --list-langs | grep -Fx eng
+          tesseract --list-langs | grep -Fx ara
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          uv run python -c 'import PIL; from PIL import features; print(PIL.__version__); assert features.check("raqm")'
+      - name: Run actual OCR against all 11 known-answer cases
+        run: |
+          mkdir -p data/eval-baseline
+          set +e
+          uv run python -m app.services.evaluation_harness --ocr-oracle \
+            --arabic-font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            --output-dir data/eval-baseline/fixtures > data/eval-baseline/results.json
+          status=$?
+          set -e
+          echo "Harness exit code: $status"
+          test "$status" -le 1
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("data/eval-baseline/results.json").read_text())
+          assert report["mode"] == "ocr_oracle" and report["synthetic"] is True
+          rows = report["results"]
+          assert len(rows) == 11 and {r["case"] for r in rows} == {f"TC{i:02}" for i in range(1, 12)}
+          print(json.dumps(report, indent=2))
+          assert all("r2_ready" in r for r in rows), "Unmeasured cases: inspect full JSON"
+          assert report["summary"]["measured"] == 11
+          print("All 11 cases measured; benchmark pass/fail is recorded separately from workflow success.")
+          PY
+      - name: Retain synthetic evaluation evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: synthetic-ocr-oracle-${{ github.sha }}
+          path: api/data/eval-baseline/
+          retention-days: 7
+          if-no-files-found: warn
