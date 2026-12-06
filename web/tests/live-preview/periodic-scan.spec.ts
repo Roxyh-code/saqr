@@ -78,6 +78,19 @@ test("a delayed mismatch holds the exact submitted image and resumes explicitly"
 
 test("confirmed scan stages one invoice and uses the ordinary batch upload", async ({ page }) => {
   await installCameraFixture(page, "live");
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: class {
+      constructor(public text: string) {}
+    } });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => [{ lang: "en-US", localService: true, default: true }],
+      speak: (utterance: { text: string; onstart?: () => void; onend?: () => void }) => {
+        document.documentElement.dataset.scanSpoken = utterance.text;
+        utterance.onstart?.(); utterance.onend?.();
+      },
+      cancel: () => {},
+    } });
+  });
   let uploads = 0;
   await page.route("**/test-api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -104,6 +117,7 @@ test("confirmed scan stages one invoice and uses the ordinary batch upload", asy
   await page.getByRole("button", { name: "Enable live VAT preview" }).click();
   await expect(page.getByRole("heading", { name: "Saqr says" })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("I read the totals and found no arithmetic hint. Add this invoice for a full check.")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-scan-spoken", "I read the totals and found no arithmetic hint. Add this invoice for a full check.");
   expect(uploads).toBe(0);
   await page.getByRole("button", { name: "Add to batch" }).click();
   await expect(page.getByText("1 captured", { exact: true })).toBeVisible();
