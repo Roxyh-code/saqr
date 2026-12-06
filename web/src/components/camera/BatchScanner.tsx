@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Loading";
 import { Saqr } from "@/components/saqr/Saqr";
 import { SaqrCallout } from "@/components/saqr/SaqrCallout";
-import type { PreviewResult } from "@/lib/live-scan-preview";
+import { livePreviewEnabled, type PreviewResult } from "@/lib/live-scan-preview";
 import { getBrowserApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/http";
 import { batchQuery, queryKeys } from "@/lib/api/queries";
@@ -78,7 +78,7 @@ function ScanSession({ batch }: { batch: Batch }) {
   const [previewEnabled, setPreviewEnabled] = useState(false);
   const [previewReaction, setPreviewReaction] = useState<PreviewResult | null>(null);
   const previewHeld = previewReaction !== null;
-  const liveMode = process.env.NEXT_PUBLIC_API_MODE !== "mock";
+  const liveMode = livePreviewEnabled(process.env.NEXT_PUBLIC_API_MODE, process.env.NEXT_PUBLIC_LIVE_SCAN_PREVIEW_ENABLED);
   const [error, setError] = useState("");
   const regularPicker = useRef<HTMLInputElement>(null);
   const nativePicker = useRef<HTMLInputElement>(null);
