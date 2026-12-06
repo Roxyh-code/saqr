@@ -1,10 +1,14 @@
 from io import BytesIO
+from dataclasses import replace
+import shutil
+import asyncio
 
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
-from app.integrations.ocr_tesseract import OCRPage, OCRWord
+from app.integrations.ocr_tesseract import OCRPage, OCRWord, TesseractOCR
+from app.integrations.llm_provider import VisionPage
 from app.main import app
 from app.services.scan_preview import inspect_frame
 
@@ -94,3 +98,61 @@ def test_production_does_not_expose_preview(monkeypatch: pytest.MonkeyPatch) -> 
     )
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "AUTHORIZATION_NOT_CONFIGURED"
+
+
+def test_split_columns_and_suffix_currency() -> None:
+    source = page(vat="7.00")
+    words = []
+    for line in (1, 2, 3):
+        row = [w for w in source.words if w.line == line]
+        label = row[:-1] if line == 2 else row[:-2]
+        for word in label:
+            words.append(word)
+        amount = row[-1]
+        words.append(replace(amount, block=2, number=1, left=550))
+        if line != 2:
+            words.append(replace(row[-2], block=2, number=2, left=650))
+    split = replace(source, words=tuple(words))
+    result = inspect_frame(split)
+    assert result.status == "possible_mismatch"
+    assert result.boxes[0].field == "total_vat_fils"
+    assert result.boxes[0].x == 550 / 800
+    # A competing amount on the same physical row is not a unique match.
+    competitor = replace(words[-1], block=3, number=1, line=2, top=100, left=700, text="8.00")
+    assert inspect_frame(replace(split, words=(*split.words, competitor))).status == "insufficient"
+
+
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="real OCR binary required")
+@pytest.mark.parametrize(("vat", "total", "expected"), [
+    ("7.50", "157.50", "no_hint"),
+    ("7.00", "157.50", "total_vat_fils"),
+    ("7.50", "157.00", "grand_total_fils"),
+])
+def test_real_tesseract_jpeg_totals(vat: str, total: str, expected: str) -> None:
+    # Actual raster, not mocked OCR. Large, separated columns like a camera frame.
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 44)
+    except OSError:
+        pytest.skip("DejaVuSans test font unavailable")
+    image = Image.new("RGB", (1400, 850), "white")
+    draw = ImageDraw.Draw(image)
+    draw.text((80, 65), "SYNTHETIC TAX INVOICE", font=font, fill="black")
+    for y, label, value in (
+        (270, "Taxable amount (AED)", "150.00"),
+        (390, "VAT (5%) (AED)", vat),
+        (510, "Grand total (AED)", total),
+    ):
+        draw.text((80, y), label, font=font, fill="black")
+        draw.text((1000, y), value, font=font, fill="black")
+    stream = BytesIO()
+    image.save(stream, format="JPEG", quality=90)
+    source = VisionPage(0, "image/jpeg", stream.getvalue(), 1400, 850)
+    observed = asyncio.run(TesseractOCR("eng").read(source, timeout_seconds=10))
+    result = inspect_frame(observed)
+    if expected == "no_hint":
+        assert result.status == "no_hint" and not result.boxes
+    else:
+        assert result.status == "possible_mismatch"
+        assert result.boxes[0].field == expected
+        assert result.boxes[0].x > 0.65
+        assert result.boxes[0].y == pytest.approx((390 if expected == "total_vat_fils" else 510) / 850, abs=0.03)
