@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { containRect, requestPreview, type PreviewResult } from "@/lib/live-scan-preview";
 
 const SAMPLE_MS = 250;
@@ -20,6 +20,7 @@ export function LiveScanPreview({ videoRef, onHeldChange, onAdd }: {
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [held, setHeld] = useState<{ url: string; width: number; height: number; blob: Blob } | null>(null);
   const [session, setSession] = useState(0);
+  const confirmedFrame = useRef<Blob | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -165,9 +166,11 @@ export function LiveScanPreview({ videoRef, onHeldChange, onAdd }: {
     onHeldChange(null); setSession(value => value + 1);
   }
   function add() {
-    if (!held) return;
+    if (!held || confirmedFrame.current === held.blob) return;
+    confirmedFrame.current = held.blob;
     const file = new File([held.blob], "scan-" + Date.now() + ".jpg", { type: "image/jpeg" });
     if (onAdd(file)) resume();
+    else confirmedFrame.current = null;
   }
   return <>
     {rect && phase === "checking" && <div aria-hidden="true" className="pointer-events-none absolute z-10 overflow-hidden" style={rect}>
