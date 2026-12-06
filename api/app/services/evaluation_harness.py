@@ -173,17 +173,21 @@ async def evaluate_case(
             })
             if live.ocr_error is not None:
                 result["passed"] = False
-    except (LLMError, OCRError, TimeoutError) as exc:
+    except (LLMError, OCRError, TimeoutError, ValueError) as exc:
         result = {
             "case": case.id, "mode": mode, "passed": False,
-            "error": exc.code if isinstance(exc, (LLMError, OCRError)) else "TIMEOUT",
+            "error": (
+                exc.code if isinstance(exc, (LLMError, OCRError))
+                else "TIMEOUT" if isinstance(exc, TimeoutError) else "INVALID_STAGE_INPUT"
+            ),
         }
     result["elapsed_ms"] = int((monotonic() - start) * 1000)
     return result
 
 
 def _sum(rows: Sequence[dict[str, object]], key: str) -> int:
-    return sum(int(value) for row in rows if type(value := row.get(key)) is int)
+    return sum(value for row in rows if isinstance(value := row.get(key), int)
+               and not isinstance(value, bool))
 
 
 def _complete_sum(rows: Sequence[dict[str, object]], key: str) -> int | None:
@@ -201,7 +205,9 @@ def summarize(rows: Sequence[dict[str, object]]) -> dict[str, object]:
         "fields_scored": _sum(rows, "fields_scored"),
         "amount_box_precision": ratio(_sum(rows, "boxes_correct"), _sum(rows, "boxes_emitted")),
         "amount_box_recall": ratio(_sum(rows, "boxes_correct"), _sum(rows, "boxes_expected")),
-        "r2_not_ready_rate": ratio(sum(row["r2_ready"] is False for row in measured), len(measured)),
+        "r2_not_ready_rate": ratio(
+            sum(row["r2_ready"] is False for row in measured), len(measured),
+        ),
         "latency_ms_total": _complete_sum(rows, "elapsed_ms"),
         "input_tokens": _complete_sum(rows, "input_tokens"),
         "output_tokens": _complete_sum(rows, "output_tokens"),
@@ -238,8 +244,8 @@ def score_app(observations: AppObservations, selected: Sequence[Case] = CASES) -
     expected_ids = {case.id for case in selected}
     if len(by_id) != len(observations.cases) or not by_id.keys() <= expected_ids:
         raise ValueError("Duplicate or unknown observation case")
-    results = []
-    tp = fp = fn = review = failed = unscored = 0
+    results: list[dict[str, object]] = []
+    tp = fp = fn = review = failed = unscored = evaluated = 0
     negative_cases = negative_fp = 0
     for case in selected:
         observed = by_id.get(case.id)
@@ -247,8 +253,11 @@ def score_app(observations: AppObservations, selected: Sequence[Case] = CASES) -
             (case.prior_case is not None or case.id == "TC07") and not observed.context_verified
         ):
             unscored += 1
-            results.append({"case": case.id, "passed": False, "reason": "missing_observation_or_context"})
+            results.append({
+                "case": case.id, "passed": False, "reason": "missing_observation_or_context",
+            })
             continue
+        evaluated += 1
         actual = {(finding.rule_id, finding.field_key) for finding in observed.findings}
         if len(actual) != len(observed.findings):
             raise ValueError("Duplicate observed finding")
@@ -270,7 +279,7 @@ def score_app(observations: AppObservations, selected: Sequence[Case] = CASES) -
             fp += len(actual)
         else:
             tp += len(expected & actual) if observed.status == "READY" else 0
-            fp += len(actual - expected)
+            fp += len(actual - expected) if observed.status == "READY" else len(actual)
             fn += len(expected - actual) if observed.status == "READY" else len(expected)
             if not expected and observed.status == "READY":
                 negative_cases += 1
@@ -287,7 +296,8 @@ def score_app(observations: AppObservations, selected: Sequence[Case] = CASES) -
         "results": results, "requested": len(selected),
         "passed": sum(row["passed"] is True for row in results),
         "unscored_or_abstained": unscored,
-        "manual_review_rate": ratio(review, len(by_id)),
+        "evaluated": evaluated,
+        "manual_review_rate": ratio(review, evaluated),
         "failed_count": failed, "tp": tp, "fp": fp, "fn": fn,
         "finding_precision": ratio(tp, tp + fp), "finding_recall": ratio(tp, tp + fn),
         "false_positive_invoice_rate": ratio(negative_fp, negative_cases),
@@ -300,7 +310,8 @@ def manifest(case: Case, rendered: Rendered, filename: str) -> dict[str, object]
         "printed_oracle": None if case.degraded else case.oracle().model_dump(mode="json"),
         "expected_findings_if_ready": list(case.findings),
         "requires_manual_review": case.degraded, "manual_review_allowed": case.review_allowed,
-        "prior_same_client_case": case.prior_case, "supporting_record_attached": case.supporting_record,
+        "prior_same_client_case": case.prior_case,
+        "supporting_record_attached": case.supporting_record,
         "amount_regions": [asdict(region) for region in rendered.regions],
     }
 
