@@ -19,6 +19,7 @@ import { MAX_BATCH_INVOICES, type Batch } from "@/lib/api/contracts";
 import { formatMoney } from "@/lib/format-money";
 import { acceptedCapture, captureFrame, type CameraFailure } from "@/lib/camera";
 import { useCamera } from "./useCamera";
+import { LiveScanPreview } from "./LiveScanPreview";
 import { CapturedFiles, type CapturedFile } from "./CapturedFiles";
 
 const browserBatch = { getBatch: (id: string, signal?: AbortSignal) => getBrowserApi().getBatch(id, signal) };
@@ -72,6 +73,8 @@ function ScanSession({ batch }: { batch: Batch }) {
   const busy = useRef(false);
   const mounted = useRef(true);
   const [capturing, setCapturing] = useState(false);
+  const [previewEnabled, setPreviewEnabled] = useState(false);
+  const liveMode = process.env.NEXT_PUBLIC_API_MODE !== "mock";
   const [error, setError] = useState("");
   const regularPicker = useRef<HTMLInputElement>(null);
   const nativePicker = useRef<HTMLInputElement>(null);
@@ -231,12 +234,16 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>
           <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
             <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
-            {cameraState.phase === "live" ? <ScanGuide /> : (
+            {cameraState.phase === "live" ? <><ScanGuide />{liveMode && previewEnabled && !editingLocked && !capturing && remaining > 0 && <LiveScanPreview key={files.length} videoRef={videoRef} />}</> : (
               <div className="absolute inset-0 grid place-items-center p-5">
                 <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
               </div>
             )}
           </div>
+          {liveMode && cameraState.phase === "live" && <div className="saqr-camera-controls grid gap-1 py-2">
+            <Button variant="text" disabled={editingLocked || remaining === 0} aria-pressed={previewEnabled} onClick={() => setPreviewEnabled(value => !value)} className="!text-primary-foreground">{previewEnabled ? "Stop live preview" : "Enable live VAT preview"}</Button>
+            <p className="text-center text-label text-accent-soft">Optional: send stable camera frames to the local OCR backend. Preliminary only.</p>
+          </div>}
           <div className="saqr-camera-controls grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
             <Button variant="text" aria-label="Choose files" disabled={editingLocked || remaining === 0} onClick={() => regularPicker.current?.click()} className="!px-2 !text-primary-foreground">Files</Button>
             <IconButton variant="text" aria-label="Take photo" disabled={editingLocked || cameraState.phase !== "live" || capturing || remaining === 0} onClick={() => void takePhoto()} className="size-[68px] border-[3px] border-primary-foreground !text-primary-foreground">
