@@ -8,13 +8,17 @@ const REQUEST_INTERVAL = 2000;
 type Phase = "waiting" | "checking" | "unavailable" | PreviewResult["status"];
 type Diagnostics = { ready: number; dimensions: string; samples: number; attempts: number; responses: number; stage: string };
 
-export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObject<HTMLVideoElement | null>; onHeldChange: (held: boolean) => void }) {
+export function LiveScanPreview({ videoRef, onHeldChange, onAdd }: {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  onHeldChange: (result: PreviewResult | null) => void;
+  onAdd: (file: File) => boolean;
+}) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [rect, setRect] = useState<ReturnType<typeof containRect>>(null);
   const [diagnostics, setDiagnostics] = useState<Diagnostics>({ ready: 0, dimensions: "0×0", samples: 0, attempts: 0, responses: 0, stage: "Starting" });
   const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const [held, setHeld] = useState<{ url: string; width: number; height: number } | null>(null);
+  const [held, setHeld] = useState<{ url: string; width: number; height: number; blob: Blob } | null>(null);
   const [session, setSession] = useState(0);
 
   useEffect(() => {
@@ -37,7 +41,7 @@ export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObjec
       heldUrl = null;
       heldSize = null;
       setHeld(null);
-      onHeldChange(false);
+      onHeldChange(null);
       setResult(null);
     }
     function invalidate() {
@@ -79,11 +83,11 @@ export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObjec
         stats.responses++;
         if (document.hidden || video !== videoRef.current) return;
         // Draw only on the identical JPEG submitted to OCR, never on a later live frame.
-        if (next.status === "possible_mismatch") {
+        if (next.status !== "insufficient") {
           heldUrl = URL.createObjectURL(blob);
           heldSize = { width: frame.width, height: frame.height };
-          setHeld({ url: heldUrl, ...heldSize });
-          onHeldChange(true);
+          setHeld({ url: heldUrl, ...heldSize, blob });
+          onHeldChange(next);
           layout();
         }
         setResult(next);
@@ -146,7 +150,7 @@ export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObjec
     return () => {
       active = false; epoch++; inflight?.abort(); clearInterval(interval); observer.disconnect();
       if (heldUrl) URL.revokeObjectURL(heldUrl);
-      onHeldChange(false);
+      onHeldChange(null);
       document.removeEventListener("visibilitychange", hidden);
     };
   }, [videoRef, onHeldChange, session]);
@@ -156,6 +160,15 @@ export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObjec
     : phase === "checking" ? "Scanning invoice…" : phase === "no_hint" ? "No arithmetic hint — full check still needed"
     : phase === "insufficient" ? "Couldn’t read all totals — retrying" : phase === "unavailable" ? "Live preview unavailable — retrying"
     : "Waiting for camera frame…";
+  function resume() {
+    setHeld(null); setResult(null); setPhase("waiting");
+    onHeldChange(null); setSession(value => value + 1);
+  }
+  function add() {
+    if (!held) return;
+    const file = new File([held.blob], "scan-" + Date.now() + ".jpg", { type: "image/jpeg" });
+    if (onAdd(file)) resume();
+  }
   return <>
     {rect && phase === "checking" && <div aria-hidden="true" className="pointer-events-none absolute z-10 overflow-hidden" style={rect}>
       <span className="absolute inset-x-0 top-1/2 h-0.5 bg-emerald-400 motion-safe:animate-pulse" />
@@ -167,8 +180,11 @@ export function LiveScanPreview({ videoRef, onHeldChange }: { videoRef: RefObjec
     </div>}
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 grid justify-items-center gap-1">
       <p role="status" className="max-w-full rounded-control bg-camera/95 px-3 py-2 text-center text-support font-semibold text-primary-foreground">{message}</p>
-      {result?.status === "possible_mismatch" && <p className="rounded-control bg-camera/95 px-2 py-1 text-center text-label text-primary-foreground">Scanned frame · preliminary only</p>}
-      {held && <button type="button" className="pointer-events-auto rounded-control bg-camera px-3 py-2 text-support font-semibold text-primary-foreground" onClick={() => { setHeld(null); setResult(null); setPhase("waiting"); onHeldChange(false); setSession(value => value + 1); }}>Resume live scan</button>}
+      {held && <p className="rounded-control bg-camera/95 px-2 py-1 text-center text-label text-primary-foreground">Scanned frame · preliminary only</p>}
+      {held && <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
+        <button type="button" className="rounded-control bg-primary-foreground px-3 py-2 text-support font-bold text-foreground" onClick={add}>Add to batch</button>
+        <button type="button" className="rounded-control bg-camera px-3 py-2 text-support font-semibold text-primary-foreground" onClick={resume}>Resume live scan</button>
+      </div>}
       {process.env.NODE_ENV === "development" && <>
         <button type="button" className="pointer-events-auto rounded-control bg-camera/95 px-3 py-2 text-label text-primary-foreground" aria-expanded={showDiagnostics} onClick={() => setShowDiagnostics(value => !value)}>Scan diagnostics</button>
         {showDiagnostics && <div data-scan-diagnostics="" className="rounded-control bg-camera/95 px-3 py-2 text-label text-primary-foreground">
