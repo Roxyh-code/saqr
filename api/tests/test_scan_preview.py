@@ -1,14 +1,14 @@
-from io import BytesIO
-from dataclasses import replace
-import shutil
 import asyncio
+import shutil
+from dataclasses import replace
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
-from app.integrations.ocr_tesseract import OCRPage, OCRWord, TesseractOCR
 from app.integrations.llm_provider import VisionPage
+from app.integrations.ocr_tesseract import OCRPage, OCRWord, TesseractOCR
 from app.main import app
 from app.services.scan_preview import inspect_frame
 
@@ -119,7 +119,8 @@ def test_split_columns_and_suffix_currency() -> None:
     assert result.boxes[0].x == 550 / 800
     # A competing amount on the same physical row is not a unique match.
     competitor = replace(words[-1], block=3, number=1, line=2, top=100, left=700, text="8.00")
-    assert inspect_frame(replace(split, words=(*split.words, competitor))).status == "insufficient"
+    ambiguous = replace(split, words=(*split.words, competitor))
+    assert inspect_frame(ambiguous).status == "insufficient"
 
 
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="real OCR binary required")
