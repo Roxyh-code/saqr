@@ -11,6 +11,8 @@ import { PrimaryCTA, PrimaryCTALink } from "@/components/ui/PrimaryCTA";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Loading";
 import { Saqr } from "@/components/saqr/Saqr";
+import { SaqrCallout } from "@/components/saqr/SaqrCallout";
+import type { PreviewResult } from "@/lib/live-scan-preview";
 import { getBrowserApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/http";
 import { batchQuery, queryKeys } from "@/lib/api/queries";
@@ -74,7 +76,8 @@ function ScanSession({ batch }: { batch: Batch }) {
   const mounted = useRef(true);
   const [capturing, setCapturing] = useState(false);
   const [previewEnabled, setPreviewEnabled] = useState(false);
-  const [previewHeld, setPreviewHeld] = useState(false);
+  const [previewReaction, setPreviewReaction] = useState<PreviewResult | null>(null);
+  const previewHeld = previewReaction !== null;
   const liveMode = process.env.NEXT_PUBLIC_API_MODE !== "mock";
   const [error, setError] = useState("");
   const regularPicker = useRef<HTMLInputElement>(null);
@@ -95,19 +98,20 @@ function ScanSession({ batch }: { batch: Batch }) {
   }, [files.length]);
 
   function addFiles(incoming: File[]) {
-    if (!incoming.length || !mounted.current || uploadLock.current) return;
+    if (!incoming.length || !mounted.current || uploadLock.current) return false;
     if (incoming.some(file => !acceptedCapture(file))) {
       setError("Choose a nonempty image or PDF.");
-      return;
+      return false;
     }
     if (batch.progress.total + filesRef.current.length + incoming.length > MAX_BATCH_INVOICES) {
       setError("You can add up to 20 invoices per batch.");
-      return;
+      return false;
     }
     setError("");
     const updated = [...filesRef.current, ...incoming.map(file => ({ id: ++nextId.current, file }))];
     filesRef.current = updated;
     setFiles(updated);
+    return true;
   }
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
@@ -235,7 +239,7 @@ function ScanSession({ batch }: { batch: Batch }) {
           </div>
           <div className="saqr-camera-viewfinder" data-camera-viewfinder="">
             <video ref={videoRef} aria-label="Live camera viewfinder" autoPlay muted playsInline className="absolute inset-0 h-full w-full object-contain" />
-            {cameraState.phase === "live" ? <><ScanGuide />{liveMode && previewEnabled && !editingLocked && !capturing && remaining > 0 && <LiveScanPreview key={files.length} videoRef={videoRef} onHeldChange={setPreviewHeld} />}</> : (
+            {cameraState.phase === "live" ? <><ScanGuide />{liveMode && previewEnabled && !editingLocked && !capturing && remaining > 0 && <LiveScanPreview key={files.length} videoRef={videoRef} onHeldChange={setPreviewReaction} onAdd={file => addFiles([file])} />}</> : (
               <div className="absolute inset-0 grid place-items-center p-5">
                 <p role="status" className="rounded-control bg-camera p-3 text-center text-support">Opening camera…</p>
               </div>
@@ -253,6 +257,7 @@ function ScanSession({ batch }: { batch: Batch }) {
             <Button variant="text" aria-label="Use native camera" disabled={editingLocked || remaining === 0} onClick={() => nativePicker.current?.click()} className="!px-2 !text-primary-foreground">Camera</Button>
           </div>
           <div className="saqr-camera-sheet grid min-w-0 gap-4 bg-background text-foreground">
+            {previewReaction && <SaqrCallout {...{ autoPlay: true }} mood={previewReaction.status === "possible_mismatch" ? "suspicious" : "calm"} line={previewReaction.status === "possible_mismatch" ? (previewReaction.boxes[0]?.field === "total_vat_fils" ? "I spotted a possible VAT amount mismatch. Add this invoice to the batch for a full check." : "I spotted a possible total mismatch. Add this invoice to the batch for a full check.") : "I read the totals and found no arithmetic hint. Add this invoice for a full check."} />}
             {captures}
           </div>
         </div>
