@@ -96,11 +96,12 @@ export function LiveScanPreview({ videoRef }: { videoRef: RefObject<HTMLVideoEle
         setResult(next);
         setPhase(next.status);
         publish(next.status);
-      } catch {
+      } catch (error) {
         if (active && generation === epoch) {
           clearOverlay();
           setPhase("unavailable");
-          publish(controller.signal.aborted ? "Request timed out" : stage + " failed");
+          const httpStatus = error instanceof Error && /^HTTP [1-5][0-9]{2}$/.test(error.message) ? error.message : null;
+          publish(controller.signal.aborted ? "Request timed out" : httpStatus ?? stage + " failed");
         }
       } finally {
         clearTimeout(deadline);
