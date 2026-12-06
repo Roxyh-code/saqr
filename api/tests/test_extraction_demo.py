@@ -1,4 +1,5 @@
 import asyncio
+import os
 import shutil
 from dataclasses import replace
 
@@ -44,12 +45,18 @@ def test_oracle_does_not_bypass_source_evidence():
     assert evaluate_case(case, oracle, wrong_row, mode="live")["passed"] is False
 
 
-@pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
 @pytest.mark.parametrize("case", CASES)
 def test_real_local_ocr_against_known_answers(case):
-    # Real local OCR, not a live LLM. OCR language availability is a prerequisite.
+    # Real local OCR, not a live LLM. CI must exercise both cases, never skip.
+    required = os.environ.get("CI", "").lower() in {"1", "true"} or (
+        os.environ.get("GITHUB_ACTIONS") == "true"
+    )
+    if shutil.which("tesseract") is None:
+        if required:
+            pytest.fail("Tesseract executable is required in CI")
+        pytest.skip("Tesseract not installed")
     report = asyncio.run(run_case(case, render_case(case), TesseractOCR("eng")))
-    if report.get("error") == "OCR_UNAVAILABLE":
+    if report.get("error") == "OCR_UNAVAILABLE" and not required:
         pytest.skip("English Tesseract data not installed")
     assert report["mode"] == "ocr_oracle"
     assert report["passed"] is True, report
