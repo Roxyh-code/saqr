@@ -167,12 +167,12 @@ def render(case: Case, arabic_font: Path | None = None) -> Rendered:
         if case.layout == "alternative" else ("Subtotal", "VAT total", "Grand total")
     )
     totals = (case.subtotal, case.vat, case.total)
-    for (key, y), label, value in zip(TOTAL_ROWS, labels, totals, strict=True):
+    for (key, y), label, total_fils in zip(TOTAL_ROWS, labels, totals, strict=True):
         prefix = f"{label}: "
         currency = "" if label.endswith("(AED)") else "AED "
-        line(page, y, prefix + currency + amount(value))
+        line(page, y, prefix + currency + amount(total_fils))
         x = 48 + draw.textlength(prefix + currency, font=font)
-        left, top, right, bottom = draw.textbbox((x, y), amount(value), font=font)
+        left, top, right, bottom = draw.textbbox((x, y), amount(total_fils), font=font)
         regions.append(Region(
             key, page, left / SIZE[0], top / SIZE[1],
             (right - left) / SIZE[0], (bottom - top) / SIZE[1],
