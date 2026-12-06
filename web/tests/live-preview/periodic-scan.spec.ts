@@ -41,3 +41,36 @@ test("opt-in sends JPEG frames and retries even with scene movement", async ({ p
   await page.waitForTimeout(2400);
   expect(requests).toBe(stopped);
 });
+
+
+test("a delayed mismatch holds the exact submitted image and resumes explicitly", async ({ page }) => {
+  await installCameraFixture(page, "live");
+  let requests = 0;
+  await page.route("**/test-api/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/scan-preview")) {
+      requests++;
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await route.fulfill({ json: { status: "possible_mismatch", boxes: [{ field: "total_vat_fils", x: .65, y: .5, width: .2, height: .1 }] } });
+    } else if (path.endsWith("/batches/test-batch")) {
+      await route.fulfill({ json: { id: "test-batch", client_id: "test-client", status: "CREATED", currency: "AED", progress: { total: 0, ready: 0, manual_review: 0, failed: 0 }, vat_at_risk_fils: 0, invoices: [] } });
+    } else {
+      await route.fulfill({ status: 404, json: {} });
+    }
+  });
+  await page.goto("/batches/test-batch/scan");
+  const shutter = await waitForLiveCamera(page);
+  await page.getByRole("button", { name: "Enable live VAT preview" }).click();
+  const held = page.locator("[data-held-preview]");
+  await expect(held).toBeVisible({ timeout: 15000 });
+  await expect(held.getByRole("img", { name: "Scanned invoice frame" })).toHaveCSS("background-image", /blob:/);
+  await expect(held.locator("[data-live-preview-box=total_vat_fils]")).toBeVisible();
+  await expect(shutter).toBeDisabled();
+  await page.waitForTimeout(2400);
+  expect(requests).toBe(1);
+  await page.getByRole("button", { name: "Resume live scan" }).click();
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(2);
+  await page.getByRole("button", { name: "Stop live preview" }).click();
+  await expect(held).toHaveCount(0);
+  await expect(shutter).toBeEnabled();
+});
