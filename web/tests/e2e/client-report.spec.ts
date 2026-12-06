@@ -15,14 +15,15 @@ test("demo client report groups only eligible synthetic findings and opens bilin
   await page.getByRole("button", { name: "Preview report" }).click();
   await expect(page.getByRole("heading", { name: "Ready to share." })).toBeVisible();
   await expect(page.getByText(/Synthetic demo summary only. Do not send this report/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open WhatsApp" })).toBeDisabled();
-  await expect(page.getByText("Sample report. Sharing is disabled.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open test WhatsApp" })).toBeVisible();
+  await expect(page.getByText("Synthetic demo only — never a real customer report.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open WhatsApp", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Copy report", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Copy supplier note/ }).first()).toBeDisabled();
   await page.getByRole("button", { name: "AR", exact: true }).click();
   await page.getByRole("button", { name: "إعداد التقرير" }).click();
   await expect(page.getByText(/مثال تجريبي فقط/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "فتح واتساب" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "فتح واتساب للاختبار" })).toBeVisible();
   await expect(page.locator("section[lang='ar'][dir='rtl']:visible")).toHaveCount(1);
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.getByText(/Synthetic demo summary only. Do not send this report/)).toBeVisible();

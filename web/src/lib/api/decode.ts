@@ -118,7 +118,7 @@ export function decodeInvoice(v: unknown): InvoiceDetail {
     ...(batchId === undefined ? {} : { batch_id: batchId }),
     ...(o.invoice_number === undefined ? {} : { invoice_number: nullable(o.invoice_number) }),
     ...(pages === undefined ? {} : { pages }),
-    saqr: s?.line_verified === true ? { mood: oneOf(s.mood, ["calm", "thinking", "suspicious", "alarmed"]), line: string(s.line), line_verified: true } : null,
+    saqr: s?.line_verified === true ? { mood: oneOf(s.mood, ["calm", "thinking", "suspicious", "alarmed"]), line: string(s.line), line_verified: true, ...(s.finding_id === undefined ? {} : { finding_id: nullable(s.finding_id) }) } : null,
   };
 }
 export function decodeUpload(v: unknown): UploadReceipt {

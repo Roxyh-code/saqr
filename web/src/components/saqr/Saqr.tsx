@@ -1,15 +1,15 @@
 // Aligned provisional vector artwork; approved clay assets remain task 7.01.
 import type { SaqrMood } from "@/lib/saqr-mood";
 
-type SaqrProps = { mood: SaqrMood; size?: number; className?: string };
+type SaqrProps = { mood: SaqrMood; size?: number; className?: string; speaking?: boolean };
 
-export function Saqr({ mood, size, className = "" }: SaqrProps) {
+export function Saqr({ mood, size, className = "", speaking = false }: SaqrProps) {
   const happy = mood === "wave" || mood === "celebrate";
   const alarmed = mood === "alarmed";
   const risk = alarmed || mood === "suspicious";
   const spread = alarmed || mood === "celebrate";
   return (
-    <svg aria-hidden="true" focusable="false" data-mood={mood} data-saqr-art="" viewBox="0 0 200 204" style={size === undefined ? undefined : { width: size, maxWidth: "100%" }} className={`block h-auto w-full ${className}`}>
+    <svg aria-hidden="true" focusable="false" data-mood={mood} data-speaking={speaking ? "true" : undefined} data-saqr-art="" viewBox="0 0 200 204" style={size === undefined ? undefined : { width: size, maxWidth: "100%" }} className={`block h-auto w-full ${className}`}>
       <g key={mood} className="saqr-pose">
       <g className="saqr-body-motion">
       <path className={spread ? "saqr-reaction-wing-right" : happy ? "saqr-raised-wing" : undefined} d={spread || happy ? "M146 118Q186 98 180 48Q156 76 132 108Z" : "M148 113Q179 144 156 178Q141 155 132 124Z"} fill="#8F5E2C"/>
@@ -30,7 +30,7 @@ export function Saqr({ mood, size, className = "" }: SaqrProps) {
         </g>}
       <ellipse cx="68" cy="102" rx="7" ry="4" fill="#F2A49A"/>
       <ellipse cx="132" cy="102" rx="7" ry="4" fill="#F2A49A"/>
-      {(mood === "talking" || alarmed || happy) && <ellipse cx="100" cy="107" rx="7" ry="5" fill="#7A3A2C"/>}
+      {(speaking || mood === "talking" || alarmed || happy) && <ellipse className="saqr-mouth" cx="100" cy="107" rx="7" ry="5" fill="#7A3A2C"/>}
       <path d="M93 98Q100 96 107 98Q107 103 100 106Q96 103 93 100Z" fill="#3A2A1E"/>
       <path d="M91 94Q100 89 109 94L106 99L94 99Z" fill="var(--saqr-gold)"/>
       </g>
