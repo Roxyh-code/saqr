@@ -1,0 +1,96 @@
+from io import BytesIO
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.integrations.ocr_tesseract import OCRPage, OCRWord
+from app.main import app
+from app.services.scan_preview import inspect_frame
+
+
+def page(
+    vat: str = "7.50", total: str = "157.50", *,
+    duplicate: bool = False, confidence: float = 96, rate: bool = True,
+) -> OCRPage:
+    lines = [
+        "Taxable amount: AED 150.00",
+        f"VAT (5%) (AED): {vat}" if rate else f"VAT total: AED {vat}",
+        f"Total including VAT: AED {total}",
+    ]
+    if duplicate:
+        lines.append("VAT total: AED 7.50")
+    words = []
+    for i, line in enumerate(lines, 1):
+        x = 20
+        for j, token in enumerate(line.split(), 1):
+            width = len(token) * 10
+            words.append(OCRWord(
+                token, 1, 1, i, j, x, i * 50, width, 20,
+                confidence if i == 2 else 96,
+            ))
+            x += width + 10
+    return OCRPage(0, 800, 500, tuple(words))
+
+
+def test_possible_vat_and_total_hints_use_original_amount_box() -> None:
+    result = inspect_frame(page(vat="7.00"))
+    assert result.status == "possible_mismatch"
+    assert len(result.boxes) == 1
+    box = result.boxes[0]
+    assert box.field == "total_vat_fils"
+    assert box.y == 100 / 500
+    assert box.height == 20 / 500
+    assert box.width == 40 / 800
+    assert inspect_frame(page(total="157.00")).boxes[0].field == "grand_total_fils"
+    assert inspect_frame(page()).status == "no_hint"
+
+
+def test_ambiguous_low_confidence_and_missing_data_abstain() -> None:
+    for source in (
+        page(duplicate=True), page(confidence=60), OCRPage(0, 800, 500, ()),
+    ):
+        result = inspect_frame(source)
+        assert result.status == "insufficient" and not result.boxes
+    # No assumption about VAT rate if not explicitly stated.
+    assert inspect_frame(page(vat="7.00", total="157.00", rate=False)).status == "no_hint"
+
+
+def test_preview_route_accepts_jpeg_and_returns_only_geometry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_read(self, source, *, timeout_seconds):  # type: ignore[no-untyped-def]
+        assert source.mime_type == "image/jpeg"
+        assert timeout_seconds == 5.0
+        return page(vat="7.00")
+
+    monkeypatch.setattr(
+        "app.api.v1.scan_preview.TesseractOCR.read", fake_read,
+    )
+    buffer = BytesIO()
+    Image.new("RGB", (800, 500), "white").save(buffer, format="JPEG")
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/scan-preview",
+        files={"frame": ("preview.jpg", buffer.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "possible_mismatch"
+    assert set(payload) == {"status", "boxes"}
+    assert set(payload["boxes"][0]) == {"field", "x", "y", "width", "height"}
+    invalid = client.post(
+        "/api/v1/scan-preview", files={"frame": ("bad.jpg", b"invalid", "image/jpeg")},
+    )
+    assert invalid.status_code == 422
+
+
+def test_production_does_not_expose_preview(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    response = TestClient(app).post(
+        "/api/v1/scan-preview", files={"frame": ("bad.jpg", b"x", "image/jpeg")},
+    )
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "AUTHORIZATION_NOT_CONFIGURED"
