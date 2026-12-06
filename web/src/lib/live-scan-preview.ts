@@ -44,6 +44,6 @@ export async function requestPreview(frame: Blob, signal: AbortSignal): Promise<
   const body = new FormData();
   body.append("frame",frame,"preview.jpg");
   const response = await fetch(url.toString().replace(/\/$/,"")+"/scan-preview",{method:"POST",body,signal,cache:"no-store",credentials:"omit",redirect:"error"});
-  if (!response.ok) throw new Error("Preview unavailable");
+  if (!response.ok) throw new Error("HTTP " + response.status);
   return decodePreview(await response.json());
 }
