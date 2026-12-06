@@ -12,6 +12,6 @@ export default defineConfig({
     url: "http://127.0.0.1:3101",
     reuseExistingServer: false,
     timeout: 120000,
-    env: { NEXT_PUBLIC_API_MODE: "live", NEXT_PUBLIC_API_BASE_URL: "http://127.0.0.1:3101/test-api/v1" },
+    env: { NEXT_PUBLIC_API_MODE: "live", NEXT_PUBLIC_LIVE_SCAN_PREVIEW_ENABLED: "true", NEXT_PUBLIC_API_BASE_URL: "http://127.0.0.1:3101/test-api/v1" },
   },
 });
