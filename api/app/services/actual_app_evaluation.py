@@ -22,8 +22,8 @@ import httpx
 from app.services.evaluation_dataset import (
     BY_ID,
     CASES,
-    Case,
     DATASET_VERSION,
+    Case,
     Rendered,
     RULESET_VERSION,
     render,
