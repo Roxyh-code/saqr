@@ -405,8 +405,10 @@ async def _main() -> int:
     except (ActualAppEvaluationError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))
-    scoring = report["scoring"]
-    return 0 if scoring["passed"] == scoring["requested"] else 1
+    scoring = _object(report.get("scoring"), "scoring report")
+    passed = scoring.get("passed")
+    requested = scoring.get("requested")
+    return 0 if type(passed) is int and type(requested) is int and passed == requested else 1
 
 
 if __name__ == "__main__":
