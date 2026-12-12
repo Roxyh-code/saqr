@@ -58,6 +58,7 @@ Do not invent screenshots or replace existing art. No public URL, metrics, or vo
 | Physical camera / speech | Device/browser, EN/AR audible tests | Pending |
 | WhatsApp rehearsal | Test-only destination/confirmation, no send | Pending |
 | Backend pipeline integration | Real worker + PostgreSQL disposable schema + deterministic mock Investigator + report endpoints | Covered by CI; not a real-provider/browser upload smoke |
+| Live upload and tenant authorization | Browser upload → configured real provider → findings → report, plus cross-tenant denial tests | Pending; authentication and tenant isolation are not implemented |
 | Evaluation | Versioned actual results and failure counts | Pending; 11-case harness exists, no live measurement recorded |
 | Public URL | Verified deployed mode and smoke | Pending |
 | Screenshots/submission | Actual files and official deadline/requirements | Pending |
