@@ -19,8 +19,6 @@ from urllib.parse import urlparse
 
 import httpx
 
-
-
 _TERMINAL = frozenset({"READY", "NEEDS_MANUAL_REVIEW", "FAILED"})
 _DEFAULT_API_BASE_URL = "http://127.0.0.1:8000/api/v1"
 
@@ -63,7 +61,7 @@ def _loopback_base_url(value: str) -> str:
 
 
 async def _request(
-    client: httpx.AsyncClient,
+    client: Any,
     method: str,
     path: str,
     **kwargs: Any,
@@ -126,7 +124,7 @@ def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[Any, ...]:
 
 
 def _observation(
-    case: Case,
+    case: Any,
     invoice_payload: dict[str, object],
     *,
     context_verified: bool,
@@ -159,7 +157,7 @@ def _observation(
 
 
 async def _wait_for_terminal_invoice(
-    client: httpx.AsyncClient,
+    client: Any,
     batch_id: str,
     invoice_id: str,
     *,
@@ -197,7 +195,7 @@ async def run_actual_app_evaluation(
     arabic_font: Path | None = None,
     timeout_seconds: float = 180.0,
     poll_interval_seconds: float = 1.0,
-    transport: httpx.AsyncBaseTransport | None = None,
+    transport: Any = None,
 ) -> dict[str, object]:
     """Upload each fixed fixture sequentially, collect sanitized findings and score them."""
     from app.services.evaluation_dataset import (
@@ -228,7 +226,7 @@ async def run_actual_app_evaluation(
     run_dir = output_dir / f"actual-app-{started_at.strftime('%Y%m%dT%H%M%SZ')}"
     fixture_dir = run_dir / "fixtures"
     fixture_dir.mkdir(parents=True, exist_ok=False)
-    prepared: list[tuple[Case, Path, dict[str, object]]] = []
+    prepared: list[tuple[Any, Path, dict[str, object]]] = []
     for case, rendered in rendered_cases:
         filename = write_fixture(case, rendered, fixture_dir)
         prepared.append((case, fixture_dir / filename, manifest(case, rendered, filename)))
