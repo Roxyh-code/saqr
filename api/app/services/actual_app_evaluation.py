@@ -19,7 +19,16 @@ from urllib.parse import urlparse
 
 import httpx
 
-import app.services.evaluation_dataset as dataset
+from app.services.evaluation_dataset import (
+    BY_ID,
+    CASES,
+    DATASET_VERSION,
+    RULESET_VERSION,
+    Case,
+    Rendered,
+    render,
+    write_fixture,
+)
 
 
 _TERMINAL = frozenset({"READY", "NEEDS_MANUAL_REVIEW", "FAILED"})
@@ -100,15 +109,15 @@ def _required_text(value: object, label: str) -> str:
     return value
 
 
-def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[dataset.Case, ...]:
+def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[Case, ...]:
     if selected_ids is not None:
         if len(selected_ids) != len(set(selected_ids)):
             raise ActualAppEvaluationError("Duplicate evaluation case selection")
-        unknown = set(selected_ids) - dataset.BY_ID.keys()
+        unknown = set(selected_ids) - BY_ID.keys()
         if unknown:
             raise ActualAppEvaluationError("Unknown evaluation case selection")
     selected = tuple(
-        case for case in dataset.CASES
+        case for case in CASES
         if selected_ids is None or case.id in selected_ids
     )
     if not selected:
@@ -125,7 +134,7 @@ def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[dataset.Case, .
 
 
 def _observation(
-    case: dataset.Case,
+    case: Case,
     invoice_payload: dict[str, object],
     *,
     context_verified: bool,
@@ -208,10 +217,10 @@ async def run_actual_app_evaluation(
 
     # Render every requested case before creating any application records. A missing Arabic
     # font or unavailable fixture therefore cannot leave a half-created evaluation batch.
-    rendered_cases: list[tuple[dataset.Case, dataset.Rendered]] = []
+    rendered_cases: list[tuple[Case, Rendered]] = []
     for case in selected:
         try:
-            rendered_cases.append((case, dataset.render(case, arabic_font)))
+            rendered_cases.append((case, render(case, arabic_font)))
         except (OSError, ValueError) as exc:
             raise ActualAppEvaluationError(
                 f"{case.id} fixture could not be rendered ({type(exc).__name__})"
@@ -221,9 +230,9 @@ async def run_actual_app_evaluation(
     run_dir = output_dir / f"actual-app-{started_at.strftime('%Y%m%dT%H%M%SZ')}"
     fixture_dir = run_dir / "fixtures"
     fixture_dir.mkdir(parents=True, exist_ok=False)
-    prepared: list[tuple[dataset.Case, Path, dict[str, object]]] = []
+    prepared: list[tuple[Case, Path, dict[str, object]]] = []
     for case, rendered in rendered_cases:
-        filename = dataset.write_fixture(case, rendered, fixture_dir)
+        filename = write_fixture(case, rendered, fixture_dir)
         prepared.append((case, fixture_dir / filename, manifest(case, rendered, filename)))
 
     observations = []
@@ -242,7 +251,7 @@ async def run_actual_app_evaluation(
             client,
             "POST",
             "/clients",
-            json={"display_name": f"Saqr synthetic evaluation {dataset.DATASET_VERSION}"},
+            json={"display_name": f"Saqr synthetic evaluation {DATASET_VERSION}"},
         ), "client")
         client_id = _required_text(client_payload.get("id"), "client ID")
 
@@ -324,8 +333,8 @@ async def run_actual_app_evaluation(
             })
 
     payload = AppObservations(
-        dataset_version=dataset.DATASET_VERSION,
-        ruleset_version=dataset.RULESET_VERSION,
+        dataset_version=DATASET_VERSION,
+        ruleset_version=RULESET_VERSION,
         source="actual_app",
         cases=observations,
     )
@@ -336,8 +345,8 @@ async def run_actual_app_evaluation(
     )
     run_report: dict[str, object] = {
         "mode": "actual_app_api",
-        "dataset_version": dataset.DATASET_VERSION,
-        "ruleset_version": dataset.RULESET_VERSION,
+        "dataset_version": DATASET_VERSION,
+        "ruleset_version": RULESET_VERSION,
         "base_url": base_url,
         "started_at": started_at.isoformat(),
         "finished_at": datetime.now(UTC).isoformat(),
@@ -365,8 +374,8 @@ async def run_actual_app_evaluation(
     )
     (run_dir / "manifest.json").write_text(
         json.dumps({
-            "dataset_version": dataset.DATASET_VERSION,
-            "ruleset_version": dataset.RULESET_VERSION,
+            "dataset_version": DATASET_VERSION,
+            "ruleset_version": RULESET_VERSION,
             "synthetic": True,
             "source": "actual_app",
             "cases": [item[2] for item in prepared],
