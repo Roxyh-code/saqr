@@ -23,9 +23,9 @@ from app.services.evaluation_dataset import (
     BY_ID,
     CASES,
     DATASET_VERSION,
+    RULESET_VERSION,
     Case,
     Rendered,
-    RULESET_VERSION,
     render,
     write_fixture,
 )
