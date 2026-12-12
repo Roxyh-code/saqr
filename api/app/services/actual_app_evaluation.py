@@ -14,7 +14,7 @@ import mimetypes
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import httpx
@@ -97,6 +97,14 @@ def _required_text(value: object, label: str) -> str:
     return value
 
 
+def _terminal_status(
+    value: object,
+) -> Literal["READY", "NEEDS_MANUAL_REVIEW", "FAILED"]:
+    if value in _TERMINAL:
+        return value  # type: ignore[return-value]
+    raise ActualAppEvaluationError("Invoice detail returned a non-terminal status")
+
+
 def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[Any, ...]:
     from app.services.evaluation_dataset import BY_ID, CASES
 
@@ -131,22 +139,22 @@ def _observation(
 ):
     from app.services.evaluation_harness import Observation, ObservedFinding
 
-    status = _required_text(invoice_payload.get("status"), "invoice detail status")
-    if status not in _TERMINAL:
-        raise ActualAppEvaluationError("Invoice detail returned a non-terminal status")
+    status = _terminal_status(invoice_payload.get("status"))
     raw_findings = invoice_payload.get("findings")
     if not isinstance(raw_findings, list):
         raise ActualAppEvaluationError("Invoice detail omitted findings")
     findings = []
     for raw in raw_findings:
         item = _object(raw, "finding")
+        field_value = item.get("field_key")
+        field_key = (
+            field_value.strip()
+            if isinstance(field_value, str) and field_value.strip()
+            else "__unknown_field__"
+        )
         findings.append(ObservedFinding(
             rule_id=_required_text(item.get("rule_id"), "finding rule ID"),
-            field_key=(
-                item["field_key"]
-                if isinstance(item.get("field_key"), str) and item["field_key"].strip()
-                else "__unknown_field__"
-            ),
+            field_key=field_key,
         ))
     return Observation(
         case_id=case.id,
