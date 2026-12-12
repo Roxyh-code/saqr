@@ -377,7 +377,7 @@ async def run_actual_app_evaluation(
 
 
 async def _main() -> int:
-    from app.services.evaluation_harness import dataset.BY_ID as HARNESS_CASES
+    from app.services.evaluation_harness import BY_ID as HARNESS_CASES
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default=_DEFAULT_API_BASE_URL)
