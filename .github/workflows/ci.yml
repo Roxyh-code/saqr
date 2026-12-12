@@ -93,6 +93,7 @@ jobs:
 
       - name: Run synthetic OCR and reliability smoke (oracle-labelled; no LLM)
         run: |
+          set -o pipefail
           mkdir -p data/eval-ci
           uv run python -m app.services.evaluation_harness \
             --ocr-oracle --output-dir data/eval-ci \
