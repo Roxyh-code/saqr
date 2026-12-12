@@ -22,10 +22,10 @@ import httpx
 from app.services.evaluation_dataset import (
     BY_ID,
     CASES,
-    DATASET_VERSION,
-    RULESET_VERSION,
     Case,
+    DATASET_VERSION,
     Rendered,
+    RULESET_VERSION,
     render,
     write_fixture,
 )
@@ -357,7 +357,10 @@ async def run_actual_app_evaluation(
             "Only synthetic fixtures are uploaded; no customer data is permitted.",
             "The runner measures API observations, not hidden model reasoning or legal compliance.",
             "TC06 is context-scored only after its same-client TC01 prerequisite completed READY.",
-            "Supplier CheckRecords are never uploaded; TC07 context is verified by runner isolation.",
+            (
+                "Supplier CheckRecords are never uploaded; "
+                "TC07 context is verified by runner isolation."
+            ),
         ],
     }
     (run_dir / "observations.json").write_text(
