@@ -19,16 +19,6 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.services.evaluation_dataset import (
-    BY_ID,
-    CASES,
-    DATASET_VERSION,
-    RULESET_VERSION,
-    Case,
-    Rendered,
-    render,
-    write_fixture,
-)
 
 
 _TERMINAL = frozenset({"READY", "NEEDS_MANUAL_REVIEW", "FAILED"})
@@ -109,7 +99,9 @@ def _required_text(value: object, label: str) -> str:
     return value
 
 
-def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[Case, ...]:
+def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[Any, ...]:
+    from app.services.evaluation_dataset import BY_ID, CASES
+
     if selected_ids is not None:
         if len(selected_ids) != len(set(selected_ids)):
             raise ActualAppEvaluationError("Duplicate evaluation case selection")
@@ -208,6 +200,12 @@ async def run_actual_app_evaluation(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> dict[str, object]:
     """Upload each fixed fixture sequentially, collect sanitized findings and score them."""
+    from app.services.evaluation_dataset import (
+        DATASET_VERSION,
+        RULESET_VERSION,
+        render,
+        write_fixture,
+    )
     from app.services.evaluation_harness import AppObservations, manifest, score_app
 
     base_url = _loopback_base_url(api_base_url)
@@ -217,7 +215,7 @@ async def run_actual_app_evaluation(
 
     # Render every requested case before creating any application records. A missing Arabic
     # font or unavailable fixture therefore cannot leave a half-created evaluation batch.
-    rendered_cases: list[tuple[Case, Rendered]] = []
+    rendered_cases: list[tuple[Any, Any]] = []
     for case in selected:
         try:
             rendered_cases.append((case, render(case, arabic_font)))
