@@ -1,5 +1,5 @@
+import asyncio
 import json
-from collections.abc import Callable
 
 import httpx
 import pytest
@@ -47,18 +47,17 @@ def _mock_api() -> tuple[httpx.MockTransport, list[str], list[str]]:
             invoice_id = f"invoice-{index}"
             uploaded.append(invoice_id)
             upload_paths.append(path)
-            status = "READY"
             findings: list[dict[str, str]] = []
             if index == 2:
                 findings.append({
                     "rule_id": "R4_POSSIBLE_DUPLICATE",
                     "field_key": "invoice_number",
                 })
-            statuses.append({"id": invoice_id, "status": status})
+            statuses.append({"id": invoice_id, "status": "READY"})
             invoice_details[invoice_id] = {
                 "id": invoice_id,
                 "batch_id": "batch-1",
-                "status": status,
+                "status": "READY",
                 "findings": findings,
             }
             return httpx.Response(202, json={
@@ -78,17 +77,19 @@ def _mock_api() -> tuple[httpx.MockTransport, list[str], list[str]]:
     return httpx.MockTransport(handler), uploaded, upload_paths
 
 
-@pytest.mark.asyncio
-async def test_runner_uploads_sequentially_and_collects_only_sanitized_findings(tmp_path):
-    transport, uploaded, upload_paths = _mock_api()
-    report = await run_actual_app_evaluation(
-        api_base_url="http://127.0.0.1:8000/api/v1",
-        output_dir=tmp_path,
-        selected_ids=("TC01", "TC06"),
-        transport=transport,
-        poll_interval_seconds=0.05,
-    )
+def test_runner_uploads_sequentially_and_collects_only_sanitized_findings(tmp_path):
+    async def execute():
+        transport, uploaded, upload_paths = _mock_api()
+        report = await run_actual_app_evaluation(
+            api_base_url="http://127.0.0.1:8000/api/v1",
+            output_dir=tmp_path,
+            selected_ids=("TC01", "TC06"),
+            transport=transport,
+            poll_interval_seconds=0.05,
+        )
+        return report, uploaded, upload_paths
 
+    report, uploaded, upload_paths = asyncio.run(execute())
     assert uploaded == ["invoice-1", "invoice-2"]
     assert upload_paths == [
         "/api/v1/batches/batch-1/invoices",
@@ -112,18 +113,19 @@ async def test_runner_uploads_sequentially_and_collects_only_sanitized_findings(
     assert "client-1" not in serialized
 
 
-@pytest.mark.asyncio
-async def test_runner_marks_new_tc07_record_prerequisite_verified_without_uploading_records(
-    tmp_path,
-):
-    transport, _uploaded, upload_paths = _mock_api()
-    report = await run_actual_app_evaluation(
-        api_base_url="http://localhost:8000/api/v1",
-        output_dir=tmp_path,
-        selected_ids=("TC07",),
-        transport=transport,
-        poll_interval_seconds=0.05,
-    )
+def test_runner_marks_new_tc07_record_prerequisite_verified_without_uploading_records(tmp_path):
+    async def execute():
+        transport, _uploaded, upload_paths = _mock_api()
+        report = await run_actual_app_evaluation(
+            api_base_url="http://localhost:8000/api/v1",
+            output_dir=tmp_path,
+            selected_ids=("TC07",),
+            transport=transport,
+            poll_interval_seconds=0.05,
+        )
+        return report, upload_paths
+
+    report, upload_paths = asyncio.run(execute())
     run_dir = tmp_path / report["output_dir"].split("/")[-1]
     observations = json.loads((run_dir / "observations.json").read_text())
     assert observations["cases"][0]["context_verified"] is True
