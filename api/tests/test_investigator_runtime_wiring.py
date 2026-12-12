@@ -227,8 +227,11 @@ def test_default_runtime_uses_scoped_persisted_vat_calculation() -> None:
     assert checked.snapshot.tool_calls == 1
     assert checked.recommendation.verified is True
     assert transport.calls == 2
-    first = json.loads(transport.requests[0].text_context or "{}")
-    second = json.loads(transport.requests[1].text_context or "{}")
+    first_context = transport.requests[0].text_context
+    second_context = transport.requests[1].text_context
+    assert first_context is not None and second_context is not None
+    first = json.loads(first_context)
+    second = json.loads(second_context)
     assert "vat_calculator" in first["available_tools"]
     assert second["lookup_status"]["vat_calculator"] == "found"
     calculation = next(
@@ -242,5 +245,5 @@ def test_default_runtime_uses_scoped_persisted_vat_calculation() -> None:
     }
     # The candidate still has to cite the original rule-owned facts.
     assert checked.recommendation.fact_ids == ("f1:stated_vat", "f1:expected_vat")
-    assert "client_id" not in transport.requests[1].text_context
-    assert "invoice_id" not in transport.requests[1].text_context
+    assert "client_id" not in second_context
+    assert "invoice_id" not in second_context
