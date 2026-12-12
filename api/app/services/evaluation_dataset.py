@@ -164,7 +164,7 @@ def render(case: Case, arabic_font: Path | None = None) -> Rendered:
 
     labels = (
         ("Taxable amount", "VAT (5%) (AED)", "Total including VAT")
-        if case.layout == "alternative" else ("Subtotal", "VAT total", "Grand total")
+        if case.layout == "alternative" else ("Subtotal", "Total VAT", "Grand total")
     )
     totals = (case.subtotal, case.vat, case.total)
     for (key, y), label, total_fils in zip(TOTAL_ROWS, labels, totals, strict=True):

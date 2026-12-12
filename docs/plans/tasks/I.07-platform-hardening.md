@@ -1,9 +1,9 @@
 # I.07 — Upload, queue and repository hardening
 
 - Task IDs / owner / priority: I.07 / Ibrahim / P0 reliability; production blockers tracked separately.
-- Status: Implemented; all PR CI gates pass; cross-owner review and merge pending.
+- Status: Merged into canonical `main` on 2026-12-12. The merge commit is `1654cf1b3c354ade62c1ac5a8d0bc5ec7d431a71`; PR [#35](https://github.com/ibrahimMohamed124/saqr/pull/35) is closed and merged.
 - Base / working branch / PR: `e56d550d24805a0f75cd3c9b87c4dc56ef7321d0` / `fix/upload-and-runtime-hardening` / [upstream PR #35](https://github.com/ibrahimMohamed124/saqr/pull/35).
-- Last verified checkpoint: 2026-12-12; implementation/test head `41a9d3e3c531a223c621bad3e764010239acd475`; complete GitHub CI, browser regression and upstream freshness checks passed in [run #49002215916](https://github.com/ibrahimMohamed124/saqr/actions/runs/49002215916). PR remains unmerged and Draft pending human review.
+- Final merged-main verification: CI run [#49006738791](https://github.com/ibrahimMohamed124/saqr/actions/runs/49006738791) completed successfully on the merge commit. Backend, Frontend, Chromium and WebKit jobs all passed; CodeQL run [#49006738808](https://github.com/ibrahimMohamed124/saqr/actions/runs/49006738808) also passed. The earlier feature-head CI run is historical implementation evidence, not the final merged-head check.
 
 ## Objective and references
 
@@ -46,7 +46,8 @@ Dependencies/open decisions: The repo currently has no authentication or tenant 
 - [x] Update owning docs
 - [x] Record available validation evidence and remaining environment / product blockers
 - [x] Open scoped upstream PR #35 and reconcile the actual branch/base/head state
-- [ ] Complete independent human review, coordinate the shared frontend file with Roxy, and merge only after the required review/protection gates are satisfied
+- [x] Merge PR #35 into canonical `main` (merge commit `1654cf1b3c354ade62c1ac5a8d0bc5ec7d431a71`).
+- [ ] Record a separate post-merge review of the shared `BatchScanner.tsx` upload/camera integration and verify repository branch-protection settings; the PR merge itself is not evidence that those governance controls were completed.
 
 ## Validation and handoff
 
@@ -60,11 +61,11 @@ Dependencies/open decisions: The repo currently has no authentication or tenant 
 - Mobile Chromium and WebKit browser regression/layout audits and dedicated live-preview browser tests passed, with browser evidence uploaded.
 - Dependency Review and Collaboration Guard passed. The dependency job found no newly introduced dependency; fallback lockfile audits were skipped, not failed. Collaboration Guard verifies canonical upstream freshness and merge simulation; it does not inspect fork-only PRs.
 
-**Integration review still required before merge:**
-- Fork PR [#72](https://github.com/Roxyh-code/saqr/pull/72) also changes `web/src/components/camera/BatchScanner.tsx`. Its currently inspected diff changes the capture/live-preview flow in separate hunks from this PR's partial-upload recovery handler; this is a same-file integration dependency, not a confirmed textual conflict. Roxy must review the combined behavior against the current upstream baseline before merge.
+**Post-merge integration and governance follow-up:**
+- Fork PR [#72](https://github.com/Roxyh-code/saqr/pull/72) also changes `web/src/components/camera/BatchScanner.tsx`. Its inspected hunks are separate from PR #35's partial-upload recovery handler, so this is a same-file integration dependency rather than a confirmed textual conflict. Before any later merge that incorporates PR #72's capture/live-preview changes, an independent reviewer should validate the combined behavior against the then-current upstream baseline. This follow-up does not block the documentation/CI scope of PR #36.
 - Fork PR [#62](https://github.com/Roxyh-code/saqr/pull/62) overlaps backend files but its own description explicitly says **temporary, do not merge** and it is based on a stale fork baseline. It is not a merge dependency and must not be merged or cherry-picked. Fork PR [#61](https://github.com/Roxyh-code/saqr/pull/61) is also an older draft with a documentation overlap; reconcile only if it is later promoted for handoff.
-- No human approval is recorded on PR #35; CodeRabbit's check was skipped. The upstream `main` branch currently reports `protected: false`; the available GitHub connection cannot read branch protection settings (403) and exposes no administrative write action to configure them. A repository administrator must enable protection/rulesets requiring review, required CI, conversation resolution, and an up-to-date branch.
+- An independent human approval was not captured in PR #35 metadata, and CodeRabbit's check was skipped. The current GitHub branch endpoint reports `main` as `protected: false`, and the repository-level rulesets endpoint returns an empty list; organization-level rules could not be verified. A repository administrator should enable and verify rules requiring independent review, required CI, conversation resolution and an up-to-date branch.
 
 **Release blockers unchanged:** authentication/tenant isolation is not implemented; production data routes remain fail-closed. UAE FTA/VAT approval remains a product/legal decision. The dispatcher remains an in-process MVP pool and must run as one API worker; it is not a durable external queue. This PR does not claim production readiness.
 
-The original source ZIP remains untouched. The PR remains based on canonical `main` at `e56d550d24805a0f75cd3c9b87c4dc56ef7321d0`. Follow-up commits update I.07 and the master plan and make the concurrency-sensitive R4 integration test deterministic; no production VAT rules or authentication semantics were changed. No merge was performed. GitHub rejected a formal review request for `Roxyh-code` because that account is not a collaborator on the upstream repository. A repository administrator must add the collaborator or nominate an existing collaborator to complete the shared-file review.
+The source changes remain scoped to upload chunking, bounded dispatch, line-ending policy, tests and operational docs. No production VAT rules or authentication semantics were changed. The merge completed; the outstanding work is post-merge shared-file review and repository governance, not I.07 implementation.

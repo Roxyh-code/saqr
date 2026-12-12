@@ -1,6 +1,6 @@
 # A.08–A.09 — Synthetic invoice evaluation dataset and harness
 
-Owner: Roxy. Status: In review; independent CI pending. Base: canonical main 08f65b2, same fork main. Planned paths independent of active fork PRs #58–63 and Ibrahim I.04/I.05 as checked before edits. No production worker, API, rules, DB, CI or shared master-plan changes.
+Owner: Roxy. Status: Implemented on canonical main; fixture and scorer tests are included in the passing CI suite. Live-provider execution and actual-app observation scoring remain pending. The CI OCR/reliability smoke uses a known synthetic oracle and is not an AI accuracy benchmark.
 
 ## Acceptance
 - Generate fixed synthetic invoice documents, explicit printed-field oracle, expected provisional rule/field pairs, known amount regions and contextual prerequisites. Cover clear, VAT/subtotal/grand errors, missing TRN, duplicate, large purchase missing record, degraded input, layout, Arabic, multiple pages. Duplicate requires separate same-client prior upload; large purchase requires absence of accepted attached record. Not tax advice or approved legal rules.
