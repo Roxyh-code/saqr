@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.services import evaluation_dataset as dataset
+import app.services.evaluation_dataset as dataset
 
 
 _TERMINAL = frozenset({"READY", "NEEDS_MANUAL_REVIEW", "FAILED"})
@@ -107,7 +107,10 @@ def _select_cases(selected_ids: tuple[str, ...] | None) -> tuple[dataset.Case, .
         unknown = set(selected_ids) - dataset.BY_ID.keys()
         if unknown:
             raise ActualAppEvaluationError("Unknown evaluation case selection")
-    selected = tuple(case for case in dataset.CASES if selected_ids is None or case.id in selected_ids)
+    selected = tuple(
+        case for case in dataset.CASES
+        if selected_ids is None or case.id in selected_ids
+    )
     if not selected:
         raise ActualAppEvaluationError("No evaluation cases selected")
     selected_ids_set = {case.id for case in selected}
