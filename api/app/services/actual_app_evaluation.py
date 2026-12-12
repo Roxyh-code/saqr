@@ -100,8 +100,12 @@ def _required_text(value: object, label: str) -> str:
 def _terminal_status(
     value: object,
 ) -> Literal["READY", "NEEDS_MANUAL_REVIEW", "FAILED"]:
-    if value in _TERMINAL:
-        return value  # type: ignore[return-value]
+    if value == "READY":
+        return "READY"
+    if value == "NEEDS_MANUAL_REVIEW":
+        return "NEEDS_MANUAL_REVIEW"
+    if value == "FAILED":
+        return "FAILED"
     raise ActualAppEvaluationError("Invoice detail returned a non-terminal status")
 
 
