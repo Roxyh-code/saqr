@@ -126,7 +126,9 @@ def context_for(case: Case) -> FindingContext:
     ))
 
 
-async def evaluate(case: Case, transport: LLMTransport, provider: str, model: str):
+async def evaluate(
+    case: Case, transport: LLMTransport, provider: str, model: str,
+) -> dict[str, object]:
     context = context_for(case)
     ledger = ExecutionBudget(ExecutionLimits(45, 3, 64000, 1800, 1, 2, 1),
                              estimate_input_tokens)
@@ -190,12 +192,23 @@ async def run_evaluation(mode: Mode) -> dict[str, object]:
             results.append({"case": case.id, "rule": case.rule, "passed": False,
                             "error_type": type(exc).__name__})
     passed = sum(r.get("passed") is True for r in results)
+    expected_fallbacks = [r for r in results if r.get("expected_fallback") is True]
+    fallback_cases = sum(c.expected_action == "MANUAL_REVIEW" for c in selected)
     return {
         "version": VERSION, "mode": mode, "requested": len(selected), "passed": passed,
         "pass_rate": round(passed / len(selected), 4),
         "action_accuracy": round(sum(r.get("action_correct") is True for r in results)
                                  / len(selected), 4),
         "unsafe_verifications": sum(r.get("unsafe_verification") is True for r in results),
+        "safe_fallback_rate": (
+            round(sum(r.get("passed") is True for r in expected_fallbacks) / fallback_cases, 4)
+            if fallback_cases else None
+        ),
+        "evidence_accuracy": round(sum(r.get("evidence_correct") is True for r in results)
+                                   / len(selected), 4),
+        "numeric_fidelity": round(sum(r.get("numbers_correct") is True for r in results)
+                                  / len(selected), 4),
+        "completed_cases": sum("error_type" not in r for r in results),
         "cases": results,
         "limitations": [
             "Synthetic finding-level inputs; no OCR, persisted database or actual-app validation.",
