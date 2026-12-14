@@ -22,7 +22,6 @@ from app.agent.investigator import (
     investigate_checked,
 )
 from app.agent.tools import EvidenceSource
-from app.agent.worker_bridge import ScopedRuleEvidence
 from app.core.config import Settings
 from app.db.session import get_sessionmaker
 from app.integrations.execution_budget import ExecutionBudget, ExecutionLimits
@@ -31,6 +30,7 @@ from app.integrations.openai_compatible import OpenAICompatibleTransport
 from app.integrations.openai_responses import OpenAIResponsesTransport
 from app.schemas.agent import FindingContext, FindingScope
 from app.services.investigator_context import load_finding_context
+from app.services.investigator_evidence import PersistedRuleEvidence
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +158,9 @@ class ConfiguredInvestigatorRuntime:
         if context is None or context.scope != scope:
             raise ValueError("STALE_INVESTIGATION_SCOPE")  # worker records no fake result
         async with self._slots.slot():
-            source = self._source or ScopedRuleEvidence(context)
+            source = self._source or PersistedRuleEvidence(
+                context, attempt_id, self._settings.ruleset_path,
+            )
             adapter, limits = self._run_parts()
             result = await investigate_checked(
                 run_id=f"{scope.finding_id}:run1",
