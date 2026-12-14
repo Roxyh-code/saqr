@@ -324,6 +324,12 @@ async def investigate(
         )
         facts.update((fact.id, fact) for fact in additions)
         lookups[tool] = status
+        if (
+            callable(capability) and tool == "similar_invoices"
+            and context.scope.rule_id == "R4_POSSIBLE_DUPLICATE" and status != "found"
+        ):
+            # A failed current recheck cannot be ignored in favor of older rule evidence.
+            return await fallback("manual_review")
 
 
 async def recover_interrupted(
