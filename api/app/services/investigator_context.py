@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.worker_bridge import TrustedFinding, prepare_context
 from app.models.batch import Batch
 from app.models.enums import FindingStatus, InvoiceStatus, ProcessingAttemptStatus
 from app.models.finding import InvoiceFinding
@@ -50,10 +51,14 @@ def rule_fact_values(
         if field_key in _TRN_FIELDS:
             # The rule records an extraction gap with source absence NOT confirmed, so the
             # honest status is "uncertain"; "missing" would overstate the evidence.
-            if evidence.get("source_document_absence_confirmed") is False:
+            if (
+                evidence.get("field_state") == "extraction_gap"
+                and evidence.get("source_document_absence_confirmed") is False
+            ):
                 return {_TRN_FIELDS[field_key]: "uncertain"}
             return {}
-        return {"missing_field": field_key}
+        # Extraction gaps never establish source-document absence.
+        return {}
     if rule_id == "R3_CHECK_RECORD":
         attached, required = evidence.get("check_record_attached"), evidence.get("requires_record")
         if type(attached) is bool and type(required) is bool:
@@ -115,4 +120,54 @@ def load_finding_context(
         or finding.ruleset_version != scope.ruleset_version
     ):
         return None
-    return build_context(scope, finding.evidence_json or {}, finding.field_key)
+    evidence = finding.evidence_json or {}
+    eligible_ids: tuple[str, ...] = ()
+    if scope.rule_id == "R4_POSSIBLE_DUPLICATE" and invoice.supplier_key:
+        candidates = evidence.get("candidates")
+        ids: list[UUID] = []
+        if isinstance(candidates, list) and 1 <= len(candidates) <= 128:
+            for candidate in candidates:
+                ref = candidate.get("candidate_invoice_id") if isinstance(candidate, dict) else None
+                if not isinstance(ref, str):
+                    continue
+                try:
+                    ids.append(UUID(ref))
+                except ValueError:
+                    continue
+        if ids:
+            eligible_ids = tuple(str(value) for value in session.scalars(
+                select(Invoice.id)
+                .join(Batch, Batch.id == Invoice.batch_id)
+                .join(ProcessingAttempt, ProcessingAttempt.id == Invoice.current_attempt_id)
+                .where(
+                    Invoice.id.in_(ids),
+                    Invoice.id != invoice.id,
+                    Batch.client_id == batch.client_id,
+                    Invoice.supplier_key == invoice.supplier_key,
+                    Invoice.deleted_at.is_(None),
+                    Invoice.status == InvoiceStatus.READY,
+                    Invoice.extracted_data_json.is_not(None),
+                    ProcessingAttempt.invoice_id == Invoice.id,
+                    ProcessingAttempt.status == ProcessingAttemptStatus.SUCCEEDED,
+                )
+            ))
+    checked = prepare_context(TrustedFinding(
+        scope=scope,
+        attempt_id=str(attempt_id),
+        current_attempt_id=str(invoice.current_attempt_id),
+        status=finding.status.value,
+        invoice_status=invoice.status.value,
+        field_key=finding.field_key,
+        message_template_id=finding.message_template_id,
+        evidence=evidence,
+        authorized=True,  # Scope bound to persisted rows above; not tenant authentication.
+        eligible_duplicate_ids=eligible_ids,
+    ))
+    if checked is None:
+        return FindingContext(scope=scope, facts=())
+    # Preserve existing runtime IDs for persisted recommendation references.
+    return FindingContext(scope=scope, facts=tuple(
+        Fact(id=f"{scope.finding_id}:{fact.role}", role=fact.role,
+             value=fact.value, scope=scope, source="rule")
+        for fact in sorted(checked.facts, key=lambda fact: fact.role)
+    ))
