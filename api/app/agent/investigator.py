@@ -138,8 +138,13 @@ async def investigate(
     source: EvidenceSource,
     budget: InvestigatorBudget,
     checkpoint: Checkpoint | None = None,
+    max_transient_retries: int = 0,
 ) -> InvestigationResult:
-    """One bounded run; no retries or continuation of an interrupted run ID."""
+    """One bounded run; transient retries share its ledger and event stream."""
+    if type(max_transient_retries) is not int or not 0 <= max_transient_retries <= 3:
+        raise ValueError("Invalid transient retry limit")
+    retries = 0
+    retry_next = False
     seconds = budget.timeout_seconds
     shared = adapter.execution_budget
     if shared is not None:
@@ -201,7 +206,7 @@ async def investigate(
                 model=adapter.model, instructions=INSTRUCTIONS, schema=Decision.model_json_schema(),
                 pages=(), prompt_version=PROMPT_VERSION, schema_version=SCHEMA_VERSION,
                 timeout_seconds=remaining(), max_output_tokens=budget.max_output_tokens_per_call,
-                text_context=text, correlation_id=call_id,
+                text_context=text, correlation_id=call_id, is_retry=retry_next,
             ))
         except LLMError as exc:
             failure: Outcome = "timeout" if exc.code == "PROVIDER_TIMEOUT" else "failed"
@@ -209,10 +214,24 @@ async def investigate(
                 "model_result", call_id=call_id, outcome=failure,
                 duration_ms=int((monotonic() - started) * 1000),
             )
+            if (
+                exc.code in ("PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "RATE_LIMITED")
+                and exc.admitted is not False
+                and retries < max_transient_retries
+                and can_admit_model()
+                and shared is not None
+                and shared.remaining_seconds > 0
+                and shared.retries < shared.limits.max_retries
+                and shared.model_calls < shared.limits.max_model_calls
+            ):
+                retries += 1
+                retry_next = True
+                continue
             return await fallback(
                 "budget_exhausted" if exc.code == "EXECUTION_BUDGET_EXHAUSTED" else failure,
             )
 
+        retry_next = False
         observation = _observation(reply.metadata)
         try:
             if len(reply.text.encode("utf-8")) > budget.max_context_bytes:
@@ -329,13 +348,14 @@ async def investigate_checked(
     source: EvidenceSource,
     budget: InvestigatorBudget,
     checkpoint: Checkpoint | None = None,
+    max_transient_retries: int = 0,
 ) -> CheckedInvestigation:
     """Worker entry point: shared admission plus deterministic semantic verification."""
     if adapter.execution_budget is None:
         raise ValueError("Checked investigation requires a shared execution budget")
     result = await investigate(
         run_id=run_id, context=context, adapter=adapter, source=source,
-        budget=budget, checkpoint=checkpoint,
+        budget=budget, checkpoint=checkpoint, max_transient_retries=max_transient_retries,
     )
     if result.snapshot.status != "candidate_pending_guard":
         return CheckedInvestigation(result.snapshot, manual_review())
