@@ -28,6 +28,64 @@ def _is_int(value: object) -> bool:
     return type(value) is int
 
 
+# Same retained-candidate statuses as the deterministic R4 rule (processing.py).
+RETAINED_CANDIDATE_STATUSES = (InvoiceStatus.READY, InvoiceStatus.NEEDS_MANUAL_REVIEW)
+
+
+def candidate_ids(evidence: dict[str, Any]) -> tuple[UUID, ...]:
+    """Persisted R4 candidate references; any malformed entry fails closed."""
+    candidates = evidence.get("candidates")
+    if (
+        evidence.get("scope") != "same_client_all_batches"
+        or not isinstance(candidates, list) or not 1 <= len(candidates) <= 128
+    ):
+        return ()
+    ids: list[UUID] = []
+    for candidate in candidates:
+        ref = candidate.get("candidate_invoice_id") if isinstance(candidate, dict) else None
+        if not isinstance(ref, str):
+            return ()
+        try:
+            ids.append(UUID(ref))
+        except ValueError:
+            return ()
+    return tuple(dict.fromkeys(ids))
+
+
+def _extraction_complete(row: Invoice) -> bool:
+    processing = (row.extracted_data_json or {}).get("processing")
+    return isinstance(processing, dict) and processing.get("extraction_complete") is True
+
+
+def eligible_duplicate_candidates(
+    session: Session, *, subject: Invoice, client_id: UUID, evidence: dict[str, Any],
+) -> list[Invoice]:
+    """Single eligibility definition for persisted R4 candidates, shared by context and tool.
+
+    Mirrors the rule's retained set: same client and supplier, not deleted, retained status,
+    current successful attempt and complete extraction.
+    """
+    ids = candidate_ids(evidence)
+    if not ids or not subject.supplier_key:
+        return []
+    rows = session.scalars(
+        select(Invoice)
+        .join(Batch, Batch.id == Invoice.batch_id)
+        .join(ProcessingAttempt, ProcessingAttempt.id == Invoice.current_attempt_id)
+        .where(
+            Invoice.id.in_(ids),
+            Invoice.id != subject.id,
+            Batch.client_id == client_id,
+            Invoice.supplier_key == subject.supplier_key,
+            Invoice.deleted_at.is_(None),
+            Invoice.status.in_(RETAINED_CANDIDATE_STATUSES),
+            ProcessingAttempt.invoice_id == Invoice.id,
+            ProcessingAttempt.status == ProcessingAttemptStatus.SUCCEEDED,
+        )
+    )
+    return [row for row in rows if _extraction_complete(row)]
+
+
 def rule_fact_values(
     rule_id: str, field_key: str, evidence: dict[str, Any]
 ) -> dict[str, FactValue]:
@@ -122,35 +180,12 @@ def load_finding_context(
         return None
     evidence = finding.evidence_json or {}
     eligible_ids: tuple[str, ...] = ()
-    if scope.rule_id == "R4_POSSIBLE_DUPLICATE" and invoice.supplier_key:
-        candidates = evidence.get("candidates")
-        ids: list[UUID] = []
-        if isinstance(candidates, list) and 1 <= len(candidates) <= 128:
-            for candidate in candidates:
-                ref = candidate.get("candidate_invoice_id") if isinstance(candidate, dict) else None
-                if not isinstance(ref, str):
-                    continue
-                try:
-                    ids.append(UUID(ref))
-                except ValueError:
-                    continue
-        if ids:
-            eligible_ids = tuple(str(value) for value in session.scalars(
-                select(Invoice.id)
-                .join(Batch, Batch.id == Invoice.batch_id)
-                .join(ProcessingAttempt, ProcessingAttempt.id == Invoice.current_attempt_id)
-                .where(
-                    Invoice.id.in_(ids),
-                    Invoice.id != invoice.id,
-                    Batch.client_id == batch.client_id,
-                    Invoice.supplier_key == invoice.supplier_key,
-                    Invoice.deleted_at.is_(None),
-                    Invoice.status == InvoiceStatus.READY,
-                    Invoice.extracted_data_json.is_not(None),
-                    ProcessingAttempt.invoice_id == Invoice.id,
-                    ProcessingAttempt.status == ProcessingAttemptStatus.SUCCEEDED,
-                )
-            ))
+    if scope.rule_id == "R4_POSSIBLE_DUPLICATE":
+        eligible_ids = tuple(
+            str(row.id) for row in eligible_duplicate_candidates(
+                session, subject=invoice, client_id=batch.client_id, evidence=evidence,
+            )
+        )
     checked = prepare_context(TrustedFinding(
         scope=scope,
         attempt_id=str(attempt_id),

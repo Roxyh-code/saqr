@@ -201,6 +201,10 @@ async def investigate(
             <= budget.max_total_output_tokens
         )
 
+    if not facts:
+        # No server-owned fact can ground a recommendation: skip the paid model call.
+        return await fallback("manual_review")
+
     while True:
         if not can_admit_model() or len(facts) > budget.max_facts:
             return await fallback("budget_exhausted")

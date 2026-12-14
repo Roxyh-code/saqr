@@ -5,20 +5,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.tools import ToolResult
 from app.agent.worker_bridge import ScopedRuleEvidence
 from app.db.session import get_sessionmaker
-from app.models.batch import Batch
-from app.models.enums import InvoiceStatus, ProcessingAttemptStatus
 from app.models.finding import InvoiceFinding
-from app.models.invoice import Invoice, ProcessingAttempt
+from app.models.invoice import Invoice
 from app.rules.duplicate import InvoiceIdentity, find_duplicates
 from app.rules.ruleset import load_ruleset
 from app.schemas.agent import Fact, FindingContext, ToolName
-from app.services.investigator_context import load_finding_context
+from app.services.investigator_context import (
+    eligible_duplicate_candidates,
+    load_finding_context,
+)
 
 
 def _identity(row: Invoice, client_id: str) -> InvoiceIdentity:
@@ -31,25 +31,6 @@ def _identity(row: Invoice, client_id: str) -> InvoiceIdentity:
         grand_total_fils=row.grand_total_fils, extraction_complete=complete,
         deleted=row.deleted_at is not None, batch_id=str(row.batch_id),
     )
-
-
-def _candidate_ids(evidence: dict[str, object]) -> tuple[UUID, ...]:
-    candidates = evidence.get("candidates")
-    if (
-        evidence.get("scope") != "same_client_all_batches"
-        or not isinstance(candidates, list) or not 1 <= len(candidates) <= 128
-    ):
-        return ()
-    ids: list[UUID] = []
-    for candidate in candidates:
-        ref = candidate.get("candidate_invoice_id") if isinstance(candidate, dict) else None
-        if not isinstance(ref, str):
-            return ()
-        try:
-            ids.append(UUID(ref))
-        except ValueError:
-            return ()
-    return tuple(dict.fromkeys(ids))
 
 
 def _similar_count(
@@ -69,9 +50,6 @@ def _similar_count(
         or finding.message_template_id != "r4.possible_duplicate"
     ):
         return None
-    ids = _candidate_ids(finding.evidence_json or {})
-    if not ids:
-        return None
     path = Path(ruleset_path)
     if not path.is_absolute() and not path.is_file():
         path = Path(__file__).resolve().parents[2] / path
@@ -79,20 +57,8 @@ def _similar_count(
     if ruleset.version != context.scope.ruleset_version or not ruleset.possible_duplicate.enabled:
         return None
     client_id = UUID(context.scope.client_id)
-    rows = session.scalars(
-        select(Invoice)
-        .join(Batch, Batch.id == Invoice.batch_id)
-        .join(ProcessingAttempt, ProcessingAttempt.id == Invoice.current_attempt_id)
-        .where(
-            Invoice.id.in_(ids),
-            Invoice.id != subject.id,
-            Batch.client_id == client_id,
-            Invoice.supplier_key == subject.supplier_key,
-            Invoice.deleted_at.is_(None),
-            Invoice.status.in_((InvoiceStatus.READY, InvoiceStatus.NEEDS_MANUAL_REVIEW)),
-            ProcessingAttempt.invoice_id == Invoice.id,
-            ProcessingAttempt.status == ProcessingAttemptStatus.SUCCEEDED,
-        )
+    rows = eligible_duplicate_candidates(
+        session, subject=subject, client_id=client_id, evidence=finding.evidence_json or {},
     )
     identity = _identity(subject, str(client_id))
     if identity.extraction_complete is not True:

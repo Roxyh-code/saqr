@@ -17,12 +17,9 @@ from app.models.finding import InvoiceFinding
 from app.models.invoice import Invoice, ProcessingAttempt
 from app.rules.ruleset import DEFAULT_RULESET_PATH
 from app.schemas.agent import Fact, FindingContext, FindingScope
+from app.services.investigator_context import candidate_ids as _candidate_ids
 from app.services.investigator_context import load_finding_context
-from app.services.investigator_evidence import (
-    PersistedRuleEvidence,
-    _candidate_ids,
-    _similar_count,
-)
+from app.services.investigator_evidence import PersistedRuleEvidence, _similar_count
 
 
 def context(rule: str) -> FindingContext:
@@ -118,8 +115,13 @@ def test_hidden_or_repeated_tool_cannot_dispatch(tool, calls):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize(
+    "candidate_status", [InvoiceStatus.READY, InvoiceStatus.NEEDS_MANUAL_REVIEW],
+)
 @pytest.mark.parametrize("change", ["deleted", "incomplete", "foreign", "supplier", "signals"])
-def test_persisted_candidate_rechecked_against_current_database(session: Session, change):
+def test_persisted_candidate_rechecked_against_current_database(
+    session: Session, change, candidate_status,
+):
     client = Client(display_name="Synthetic client")
     batch = Batch(client=client)
     other_batch = Batch(client=client)
@@ -132,6 +134,8 @@ def test_persisted_candidate_rechecked_against_current_database(session: Session
         )
         for b in (batch, other_batch)
     ]
+    # The R4 rule retains READY and NEEDS_MANUAL_REVIEW candidates; context and tool must agree.
+    candidate.status = candidate_status
     session.add_all([subject, candidate, foreign_batch])
     session.flush()
     for invoice in (subject, candidate):
@@ -178,3 +182,46 @@ def test_persisted_candidate_rechecked_against_current_database(session: Session
         candidate.grand_total_fils = 50000
     session.flush()
     assert _similar_count(session, ctx, attempt_id, str(DEFAULT_RULESET_PATH)) in (0, None)
+
+
+def test_extraction_incomplete_candidate_is_not_eligible_for_context(session: Session):
+    client = Client(display_name="Synthetic client")
+    batch = Batch(client=client)
+    subject, candidate = [
+        Invoice(
+            batch=batch, status=InvoiceStatus.READY, supplier_key="synthetic-supplier",
+            invoice_number="SYN-001", invoice_date=date(2026, 1, 1), grand_total_fils=10500,
+            extracted_data_json={"processing": {"extraction_complete": complete}},
+        )
+        for complete in (True, False)
+    ]
+    session.add_all([subject, candidate])
+    session.flush()
+    for invoice in (subject, candidate):
+        attempt = ProcessingAttempt(
+            invoice_id=invoice.id, attempt_number=1, status=ProcessingAttemptStatus.SUCCEEDED,
+        )
+        session.add(attempt)
+        session.flush()
+        invoice.current_attempt_id = attempt.id
+    finding = InvoiceFinding(
+        invoice_id=subject.id, attempt_id=subject.current_attempt_id,
+        rule_id="R4_POSSIBLE_DUPLICATE", field_key="invoice_number",
+        severity=Severity.MEDIUM, message="Possible duplicate",
+        message_template_id="r4.possible_duplicate",
+        evidence_json={
+            "scope": "same_client_all_batches",
+            "candidates": [{"candidate_invoice_id": str(candidate.id)}],
+        },
+        source_ref="synthetic", ruleset_version="demo-provisional-2026-12-03",
+    )
+    session.add(finding)
+    session.flush()
+    scope = FindingScope(
+        client_id=str(client.id), batch_id=str(batch.id), invoice_id=str(subject.id),
+        finding_id=str(finding.id), rule_id="R4_POSSIBLE_DUPLICATE",
+        ruleset_version=finding.ruleset_version,
+    )
+    assert subject.current_attempt_id is not None
+    ctx = load_finding_context(session, scope=scope, attempt_id=subject.current_attempt_id)
+    assert ctx is not None and ctx.facts == ()

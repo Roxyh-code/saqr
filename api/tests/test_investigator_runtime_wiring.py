@@ -8,7 +8,7 @@ import pytest
 
 from app.core.config import Settings
 from app.integrations.llm_provider import LLMError, LLMReply, LLMRequest, TokenUsage
-from app.schemas.agent import FindingScope
+from app.schemas.agent import FindingContext, FindingScope
 from app.services import processing
 from app.services.investigator_context import build_context
 from app.services.investigator_runtime import (
@@ -310,3 +310,14 @@ def test_retry_cannot_reset_input_reservation(monkeypatch: pytest.MonkeyPatch) -
     assert not checked.recommendation.verified
     assert transport.calls == 1
     assert checked.snapshot.events[-1].outcome == "budget_exhausted"
+
+
+def test_context_without_facts_skips_model_call() -> None:
+    transport = FakeTransport(GOOD)
+    rt = runtime(transport)
+    rt._load = lambda s, _a: FindingContext(scope=s, facts=())  # type: ignore[method-assign]
+    _, checked = asyncio.run(rt.run_checked(scope=scope(), attempt_id=uuid4()))
+    assert transport.calls == 0
+    assert not checked.recommendation.verified
+    assert checked.snapshot.model_calls == 0
+    assert checked.snapshot.events[-1].outcome == "manual_review"
