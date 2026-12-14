@@ -153,7 +153,10 @@ async def evaluate(
     model_records = [r for r in ledger.records if r.kind == "model"]
 
     def usage(field: Literal["input_tokens", "output_tokens"]) -> int | None:
-        counts = [getattr(r, field) for r in model_records]
+        counts = [
+            r.input_tokens if field == "input_tokens" else r.output_tokens
+            for r in model_records
+        ]
         return sum(v for v in counts if v is not None) if None not in counts else None
 
     return {
