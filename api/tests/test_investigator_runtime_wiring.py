@@ -165,9 +165,9 @@ def test_malformed_provider_output_never_verifies() -> None:
 
 def test_timeout_retries_are_bounded_and_fall_back() -> None:
     transport = FakeTransport(LLMError("PROVIDER_TIMEOUT"), LLMError("PROVIDER_TIMEOUT"))
-    _ctx, checked = asyncio.run(runtime(transport, investigator_max_retries=1,
-                                      investigator_max_input_tokens=64000).run_checked(
-        scope=scope(), attempt_id=uuid4()))
+    _ctx, checked = asyncio.run(runtime(
+        transport, investigator_max_retries=1, investigator_max_input_tokens=64000,
+    ).run_checked(scope=scope(), attempt_id=uuid4()))
     assert transport.calls == 2 and not checked.recommendation.verified
     assert checked.snapshot.model_calls == 2
     assert [request.is_retry for request in transport.requests] == [False, True]
@@ -297,3 +297,16 @@ def test_retry_preserves_previous_tool_trace() -> None:
     assert checked.snapshot.tool_calls == 1
     assert [request.is_retry for request in transport.requests] == [False, False, True]
     assert transport.requests[1].text_context == transport.requests[2].text_context
+
+
+def test_retry_cannot_reset_input_reservation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.investigator_runtime.estimate_input_tokens", lambda _request: 100,
+    )
+    transport = FakeTransport(LLMError("PROVIDER_UNAVAILABLE"), GOOD)
+    _, checked = asyncio.run(runtime(
+        transport, investigator_max_input_tokens=150,
+    ).run_checked(scope=scope(), attempt_id=uuid4()))
+    assert not checked.recommendation.verified
+    assert transport.calls == 1
+    assert checked.snapshot.events[-1].outcome == "budget_exhausted"
