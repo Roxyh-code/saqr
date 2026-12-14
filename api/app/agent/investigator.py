@@ -96,12 +96,13 @@ class InvestigationResult:
 
 def _projection(
     context: FindingContext, facts: dict[str, Fact], lookups: dict[ToolName, LookupStatus],
+    available_tools: tuple[ToolName, ...],
 ) -> str:
     return json.dumps({
         "rule_id": context.scope.rule_id,
         "ruleset_version": context.scope.ruleset_version,
         "facts": [fact.projection() for fact in facts.values()],
-        "available_tools": TOOLS,
+        "available_tools": available_tools,
         "allowed_templates": template_catalog(context.scope.rule_id),
         "lookup_status": lookups,
     }, ensure_ascii=False, separators=(",", ":"))
@@ -152,6 +153,18 @@ async def investigate(
     deadline = monotonic() + seconds
     facts = {fact.id: fact for fact in context.facts}
     lookups: dict[ToolName, LookupStatus] = {}
+    capability = getattr(source, "available_tools", None)
+    # Older explicitly injected test/integration sources retain their full interface.
+    advertised = capability(context) if callable(capability) else TOOLS
+    allowed = tuple(tool for tool in TOOLS if tool in advertised)
+
+    def available() -> tuple[ToolName, ...]:
+        if snapshot.tool_calls >= budget.max_tool_calls:
+            return ()
+        if shared is not None and shared.tool_calls >= shared.limits.max_tool_calls:
+            return ()
+        return tuple(tool for tool in allowed if not callable(capability) or tool not in lookups)
+
     snapshot = RunSnapshot(
         run_id=run_id, scope=context.scope, events=(RunEvent(sequence=1, kind="started"),),
     )
@@ -191,7 +204,7 @@ async def investigate(
     while True:
         if not can_admit_model() or len(facts) > budget.max_facts:
             return await fallback("budget_exhausted")
-        text = _projection(context, facts, lookups)
+        text = _projection(context, facts, lookups, available())
         if len(text.encode("utf-8")) > budget.max_context_bytes:
             return await fallback("budget_exhausted")
 
@@ -259,9 +272,9 @@ async def investigate(
             return InvestigationResult(snapshot, decision, tuple(facts.values()))
 
         tool = decision.tool
-        if tool is None:
+        if tool is None or tool not in allowed:
             return await fallback("invalid_decision")
-        if snapshot.tool_calls >= budget.max_tool_calls or not can_admit_model():
+        if tool not in available() or not can_admit_model():
             return await fallback("budget_exhausted")
         tool_call_id = f"{run_id}:tool:{snapshot.tool_calls + 1}"
         await record("tool_admitted", call_id=tool_call_id, tool=tool)
@@ -288,9 +301,8 @@ async def investigate(
             )
             proposed = {**facts, **{fact.id: fact for fact in additions}}
             proposed_status = {**lookups, tool: status}
-            if len(_projection(context, proposed, proposed_status).encode("utf-8")) > (
-                budget.max_context_bytes
-            ):
+            projected = _projection(context, proposed, proposed_status, available())
+            if len(projected.encode("utf-8")) > budget.max_context_bytes:
                 status, additions = "rejected", ()
         except LLMError as exc:
             if exc.code == "EXECUTION_BUDGET_EXHAUSTED":
@@ -312,6 +324,12 @@ async def investigate(
         )
         facts.update((fact.id, fact) for fact in additions)
         lookups[tool] = status
+        if (
+            callable(capability) and tool == "similar_invoices"
+            and context.scope.rule_id == "R4_POSSIBLE_DUPLICATE" and status != "found"
+        ):
+            # A failed current recheck cannot be ignored in favor of older rule evidence.
+            return await fallback("manual_review")
 
 
 async def recover_interrupted(
